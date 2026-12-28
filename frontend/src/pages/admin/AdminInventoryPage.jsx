@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { Download, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import SeoHead from '../../components/common/SeoHead.jsx';
+import { Badge, Button, DataTable, Dialog, Input } from '../../components/common/index.js';
+import {
+  useAdjustInventoryMutation,
+  useGetAdminInventoryQuery,
+} from '../../features/admin/adminApi.js';
+import { exportToCsv } from '../../utils/exportCsv.js';
+
+export default function AdminInventoryPage() {
+  const [target, setTarget] = useState(null);
+  const [delta, setDelta] = useState(5);
+  const [reason, setReason] = useState('Restock');
+
+  const { data, isLoading } = useGetAdminInventoryQuery();
+  const [adjustStock, { isLoading: adjusting }] = useAdjustInventoryMutation();
+
+  const inventory = data?.data?.inventory || [];
+
+  const handleAdjust = async (e) => {
+    e.preventDefault();
+    try {
+      await adjustStock({
+        productId: target.productId,
+        sku: target.sku,
+        delta: Number(delta),
+        reason,
+      }).unwrap();
+      toast.success('Inventory updated');
+      setTarget(null);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to adjust stock');
+    }
+  };
+
+  const columns = [
+    { key: 'productName', header: 'Product', render: (r) => <span className="font-semibold">{r.productName}</span> },
+    { key: 'sku', header: 'SKU', render: (r) => <span className="font-mono text-xs">{r.sku}</span> },
+    { key: 'stock', header: 'On Hand' },
+    { key: 'reservedStock', header: 'Reserved' },
+    {
+      key: 'available',
+      header: 'Available',
+      render: (r) => (
+        <Badge variant={r.available <= r.lowStockThreshold ? 'danger' : 'sage'}>
+          {r.available}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Adjust',
+      render: (r) => (
+        <Button variant="secondary" size="sm" onClick={() => setTarget(r)}>
+          <Plus className="h-3.5 w-3.5" />
+          Adjust
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Inventory — Tummala Admin" />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-espresso-900">Inventory Management</h1>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => exportToCsv('tummala-inventory.csv', inventory)}
+        >
+          <Download className="h-4 w-4" />
+          Export CSV
+        </Button>
+      </div>
+
+      <DataTable columns={columns} data={inventory} isLoading={isLoading} emptyTitle="No inventory SKUs" />
+
+      <Dialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title={`Adjust Stock — ${target?.sku}`}
+      >
+        <form onSubmit={handleAdjust} className="space-y-4">
+          <Input
+            label="Quantity Delta (use negative to deduct)"
+            type="number"
+            value={delta}
+            onChange={(e) => setDelta(e.target.value)}
+          />
+          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setTarget(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" isLoading={adjusting}>Save Adjustment</Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

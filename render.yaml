@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: tummala-group-api
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm run start --workspace=backend
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: COOKIE_DOMAIN
+        sync: false
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        value: tummala_group
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: RAZORPAY_MODE
+        value: test
+      - key: SHIPROCKET_MODE
+        value: sandbox

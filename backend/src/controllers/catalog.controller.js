@@ -1,0 +1,253 @@
+import ApiError from '../utils/ApiError.js';
+import ApiResponse from '../utils/ApiResponse.js';
+import asyncHandler from '../utils/asyncHandler.js';
+import { isDbReady } from '../config/db.js';
+import { Category, Product, Review, SiteSettings, SizeChart } from '../models/index.js';
+import { checkPincodeServiceability as shiprocketServiceability } from '../services/shiprocket.service.js';
+
+export const listCategories = asyncHandler(async (_req, res) => {
+  if (!isDbReady()) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { dbConnected: false, categories: [] }, 'Categories'));
+  }
+
+  const categories = await Category.find({ isActive: true })
+    .sort({ sortOrder: 1, name: 1 })
+    .lean();
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { dbConnected: true, categories }, 'Categories fetched'));
+});
+
+export const listSizeCharts = asyncHandler(async (_req, res) => {
+  if (!isDbReady()) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { dbConnected: false, sizeCharts: [] }, 'Size charts'));
+  }
+
+  const sizeCharts = await SizeChart.find({ isActive: true }).sort({ name: 1 }).lean();
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { dbConnected: true, sizeCharts }, 'Size charts fetched'));
+});
+
+export const listProducts = asyncHandler(async (req, res) => {
+  const {
+    q = '',
+    category = '',
+    color = '',
+    size = '',
+    minPrice,
+    maxPrice,
+    inStock,
+    featured,
+    bestseller,
+    sort = 'newest',
+    page = 1,
+    limit = 12,
+  } = req.query;
+
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.min(48, Math.max(1, Number(limit) || 12));
+
+  if (!isDbReady()) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          dbConnected: false,
+          products: [],
+          pagination: { page: pageNum, limit: limitNum, total: 0, totalPages: 0 },
+          facets: { colors: [], sizes: [] },
+        },
+        'Products (database not connected)'
+      )
+    );
+  }
+
+  const filter = { status: 'published' };
+
+  if (q && q.trim()) {
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: regex }, { description: regex }, { leatherMaterial: regex }];
+  }
+
+  if (category) {
+    const catDoc = await Category.findOne({ slug: category.toLowerCase(), isActive: true }).lean();
+    if (catDoc) {
+      filter.$or = [
+        ...(filter.$or ? [] : []),
+        { category: catDoc._id },
+        { subcategory: catDoc._id },
+      ];
+      if (q && q.trim()) {
+        const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        delete filter.$or;
+        filter.$and = [
+          { $or: [{ name: regex }, { description: regex }, { leatherMaterial: regex }] },
+          { $or: [{ category: catDoc._id }, { subcategory: catDoc._id }] },
+        ];
+      }
+    } else {
+      return res.status(200).json(
+        new ApiResponse(
+          200,
+          {
+            dbConnected: true,
+            products: [],
+            pagination: { page: pageNum, limit: limitNum, total: 0, totalPages: 0 },
+            facets: { colors: [], sizes: [] },
+          },
+          'No products in this category'
+        )
+      );
+    }
+  }
+
+  if (featured === 'true') filter.isFeatured = true;
+  if (bestseller === 'true') filter.isBestseller = true;
+
+  const variantMatch = { isActive: true };
+  if (color) variantMatch.color = new RegExp(`^${color.trim()}$`, 'i');
+  if (size) variantMatch.size = new RegExp(`^${size.trim()}$`, 'i');
+  if (minPrice !== undefined && minPrice !== '') {
+    variantMatch.sellingPricePaise = {
+      ...variantMatch.sellingPricePaise,
+      $gte: Math.round(Number(minPrice) * 100),
+    };
+  }
+  if (maxPrice !== undefined && maxPrice !== '') {
+    variantMatch.sellingPricePaise = {
+      ...variantMatch.sellingPricePaise,
+      $lte: Math.round(Number(maxPrice) * 100),
+    };
+  }
+  if (inStock === 'true') {
+    variantMatch.$expr = { $gt: ['$stock', '$reservedStock'] };
+  }
+
+  if (Object.keys(variantMatch).length > 1) {
+    filter.variants = { $elemMatch: variantMatch };
+  }
+
+  const sortMap = {
+    newest: { createdAt: -1 },
+    price_asc: { 'variants.0.sellingPricePaise': 1, createdAt: -1 },
+    price_desc: { 'variants.0.sellingPricePaise': -1, createdAt: -1 },
+    rating: { ratingsAverage: -1, ratingsCount: -1 },
+  };
+  const sortOption = sortMap[sort] || sortMap.newest;
+
+  const [products, total, publishedVariants] = await Promise.all([
+    Product.find(filter)
+      .populate('category', 'name slug')
+      .sort(sortOption)
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(),
+    Product.countDocuments(filter),
+    Product.find({ status: 'published' }).select('variants.color variants.size').lean(),
+  ]);
+
+  const colorSet = new Set();
+  const sizeSet = new Set();
+  for (const doc of publishedVariants) {
+    for (const v of doc.variants || []) {
+      if (v.color) colorSet.add(v.color);
+      if (v.size) sizeSet.add(v.size);
+    }
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        dbConnected: true,
+        products,
+        pagination: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          totalPages: Math.ceil(total / limitNum),
+        },
+        facets: {
+          colors: Array.from(colorSet).sort(),
+          sizes: Array.from(sizeSet).sort(),
+        },
+      },
+      'Products fetched successfully'
+    )
+  );
+});
+
+export const getProductBySlug = asyncHandler(async (req, res) => {
+  if (!isDbReady()) {
+    throw new ApiError(503, 'Database is not connected');
+  }
+
+  const product = await Product.findOne({
+    slug: req.params.slug.toLowerCase(),
+    status: 'published',
+  })
+    .populate('category', 'name slug')
+    .populate('subcategory', 'name slug')
+    .populate('sizeChart')
+    .lean();
+
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  const [reviews, relatedProducts] = await Promise.all([
+    Review.find({ product: product._id, status: 'approved' })
+      .populate('user', 'name')
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean(),
+    Product.find({
+      status: 'published',
+      category: product.category?._id || product.category,
+      _id: { $ne: product._id },
+    })
+      .sort({ isFeatured: -1, createdAt: -1 })
+      .limit(4)
+      .lean(),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        product,
+        reviews,
+        relatedProducts,
+      },
+      'Product details fetched'
+    )
+  );
+});
+
+export const checkPincodeServiceability = asyncHandler(async (req, res) => {
+  const { pincode } = req.params;
+  const settings = isDbReady() ? await SiteSettings.findOne({ key: 'default' }).lean() : null;
+  const pickupPincode = settings?.pickupPincode || '500033';
+
+  const result = await shiprocketServiceability({
+    pickupPincode,
+    deliveryPincode: pincode,
+    weightKg: Number(req.query.weightKg) || 0.5,
+  });
+
+  if (!result.serviceable) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, result, `Delivery is currently unavailable to ${pincode}`));
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, `Delivery available to ${pincode}`));
+});

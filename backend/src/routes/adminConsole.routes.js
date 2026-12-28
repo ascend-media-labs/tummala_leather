@@ -1,0 +1,79 @@
+import { Router } from 'express';
+import {
+  adjustInventoryStock,
+  createAdminCategory,
+  createAdminProduct,
+  createAdminRefund,
+  createAdminSizeChart,
+  deleteAdminCategory,
+  deleteAdminProduct,
+  deleteAdminSizeChart,
+  getAdminAnalyticsOverview,
+  getAdminCustomerDetails,
+  getAdminSettings,
+  listAdminAuditLogs,
+  listAdminCategories,
+  listAdminCustomers,
+  listAdminInventory,
+  listAdminNewsletterSubscribers,
+  listAdminNotifications,
+  listAdminPrivacyRequests,
+  listAdminProducts,
+  listAdminRefunds,
+  listAdminReturns,
+  listAdminReviews,
+  listAdminSizeCharts,
+  markAdminNotificationsRead,
+  moderateAdminReview,
+  reconcileAdminRefunds,
+  updateAdminProduct,
+  updateAdminPrivacyRequest,
+  updateAdminReturnStatus,
+  updateAdminSettings,
+} from '../controllers/adminConsole.controller.js';
+
+const router = Router();
+
+router.get('/analytics/overview', getAdminAnalyticsOverview);
+
+router.get('/products', listAdminProducts);
+router.post('/products', createAdminProduct);
+router.patch('/products/:id', updateAdminProduct);
+router.delete('/products/:id', deleteAdminProduct);
+
+router.get('/categories', listAdminCategories);
+router.post('/categories', createAdminCategory);
+router.delete('/categories/:id', deleteAdminCategory);
+
+router.get('/size-charts', listAdminSizeCharts);
+router.post('/size-charts', createAdminSizeChart);
+router.delete('/size-charts/:id', deleteAdminSizeChart);
+
+router.get('/inventory', listAdminInventory);
+router.post('/inventory/adjust', adjustInventoryStock);
+
+router.get('/customers', listAdminCustomers);
+router.get('/customers/:id', getAdminCustomerDetails);
+
+router.get('/returns', listAdminReturns);
+router.patch('/returns/:id/status', updateAdminReturnStatus);
+
+router.get('/refunds', listAdminRefunds);
+router.post('/refunds', createAdminRefund);
+router.post('/refunds/reconcile', reconcileAdminRefunds);
+
+router.get('/reviews', listAdminReviews);
+router.patch('/reviews/:id', moderateAdminReview);
+
+router.get('/settings', getAdminSettings);
+router.patch('/settings', updateAdminSettings);
+router.get('/newsletter', listAdminNewsletterSubscribers);
+router.get('/privacy-requests', listAdminPrivacyRequests);
+router.patch('/privacy-requests/:id', updateAdminPrivacyRequest);
+
+router.get('/audit-logs', listAdminAuditLogs);
+
+router.get('/notifications', listAdminNotifications);
+router.patch('/notifications/read-all', markAdminNotificationsRead);
+
+export default router;

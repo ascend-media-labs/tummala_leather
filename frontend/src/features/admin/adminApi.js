@@ -1,0 +1,174 @@
+import { baseApi } from '../../app/baseApi.js';
+
+export const adminApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getAdminOverview: builder.query({
+      query: ({ from = '', to = '' } = {}) => {
+        const params = new URLSearchParams();
+        if (from) params.set('from', from);
+        if (to) params.set('to', to);
+        const qs = params.toString();
+        return qs ? `/admin/analytics/overview?${qs}` : '/admin/analytics/overview';
+      },
+      providesTags: ['Analytics', 'Order', 'Product'],
+    }),
+    getAdminProducts: builder.query({
+      query: ({ q = '', status = '', page = 1 } = {}) => {
+        const params = new URLSearchParams({ page: String(page) });
+        if (q) params.set('q', q);
+        if (status) params.set('status', status);
+        return `/admin/products?${params.toString()}`;
+      },
+      providesTags: ['Product'],
+    }),
+    createAdminProduct: builder.mutation({
+      query: (body) => ({ url: '/admin/products', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    updateAdminProduct: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/products/${id}`, method: 'PATCH', body }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    deleteAdminProduct: builder.mutation({
+      query: (id) => ({ url: `/admin/products/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    getAdminCategories: builder.query({
+      query: () => '/admin/categories',
+      providesTags: ['Category'],
+    }),
+    createAdminCategory: builder.mutation({
+      query: (body) => ({ url: '/admin/categories', method: 'POST', body }),
+      invalidatesTags: ['Category'],
+    }),
+    deleteAdminCategory: builder.mutation({
+      query: (id) => ({ url: `/admin/categories/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Category'],
+    }),
+    getAdminSizeCharts: builder.query({
+      query: () => '/admin/size-charts',
+      providesTags: ['SizeChart'],
+    }),
+    createAdminSizeChart: builder.mutation({
+      query: (body) => ({ url: '/admin/size-charts', method: 'POST', body }),
+      invalidatesTags: ['SizeChart'],
+    }),
+    deleteAdminSizeChart: builder.mutation({
+      query: (id) => ({ url: `/admin/size-charts/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['SizeChart'],
+    }),
+    getAdminInventory: builder.query({
+      query: () => '/admin/inventory',
+      providesTags: ['Product'],
+    }),
+    adjustInventory: builder.mutation({
+      query: (body) => ({ url: '/admin/inventory/adjust', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    getAdminCustomers: builder.query({
+      query: ({ q = '', page = 1 } = {}) => {
+        const params = new URLSearchParams({ page: String(page) });
+        if (q) params.set('q', q);
+        return `/admin/customers?${params.toString()}`;
+      },
+    }),
+    getAdminCustomerDetail: builder.query({
+      query: (id) => `/admin/customers/${id}`,
+    }),
+    getAdminReturns: builder.query({
+      query: () => '/admin/returns',
+      providesTags: ['Return'],
+    }),
+    updateAdminReturnStatus: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/returns/${id}/status`, method: 'PATCH', body }),
+      invalidatesTags: ['Return', 'Order'],
+    }),
+    getAdminRefunds: builder.query({
+      query: () => '/admin/refunds',
+      providesTags: ['Return', 'Order'],
+    }),
+    createAdminRefund: builder.mutation({
+      query: (body) => ({ url: '/admin/refunds', method: 'POST', body }),
+      invalidatesTags: ['Return', 'Order', 'Analytics'],
+    }),
+    reconcileAdminRefunds: builder.mutation({
+      query: () => ({ url: '/admin/refunds/reconcile', method: 'POST' }),
+      invalidatesTags: ['Return', 'Order'],
+    }),
+    getAdminReviews: builder.query({
+      query: () => '/admin/reviews',
+      providesTags: ['Review'],
+    }),
+    moderateAdminReview: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/reviews/${id}`, method: 'PATCH', body }),
+      invalidatesTags: ['Review'],
+    }),
+    getAdminSettings: builder.query({
+      query: () => '/admin/settings',
+    }),
+    updateAdminSettings: builder.mutation({
+      query: (body) => ({ url: '/admin/settings', method: 'PATCH', body }),
+      invalidatesTags: ['Storefront'],
+    }),
+    getAdminNewsletter: builder.query({
+      query: () => '/admin/newsletter',
+    }),
+    getAdminPrivacyRequests: builder.query({
+      query: () => '/admin/privacy-requests',
+    }),
+    updateAdminPrivacyRequest: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/admin/privacy-requests/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+    }),
+    createAssistedSocialOrder: builder.mutation({
+      query: (body) => ({ url: '/admin/orders/assisted', method: 'POST', body }),
+      invalidatesTags: ['Order', 'Product', 'Analytics'],
+    }),
+    getAdminAuditLogs: builder.query({
+      query: () => '/admin/audit-logs',
+    }),
+    getAdminNotifications: builder.query({
+      query: () => '/admin/notifications',
+    }),
+    markAdminNotificationsRead: builder.mutation({
+      query: () => ({ url: '/admin/notifications/read-all', method: 'PATCH' }),
+    }),
+  }),
+});
+
+export const {
+  useGetAdminOverviewQuery,
+  useGetAdminProductsQuery,
+  useCreateAdminProductMutation,
+  useUpdateAdminProductMutation,
+  useDeleteAdminProductMutation,
+  useGetAdminCategoriesQuery,
+  useCreateAdminCategoryMutation,
+  useDeleteAdminCategoryMutation,
+  useGetAdminSizeChartsQuery,
+  useCreateAdminSizeChartMutation,
+  useDeleteAdminSizeChartMutation,
+  useGetAdminInventoryQuery,
+  useAdjustInventoryMutation,
+  useGetAdminCustomersQuery,
+  useGetAdminCustomerDetailQuery,
+  useGetAdminReturnsQuery,
+  useUpdateAdminReturnStatusMutation,
+  useGetAdminRefundsQuery,
+  useCreateAdminRefundMutation,
+  useReconcileAdminRefundsMutation,
+  useGetAdminReviewsQuery,
+  useModerateAdminReviewMutation,
+  useGetAdminSettingsQuery,
+  useUpdateAdminSettingsMutation,
+  useGetAdminNewsletterQuery,
+  useGetAdminPrivacyRequestsQuery,
+  useUpdateAdminPrivacyRequestMutation,
+  useCreateAssistedSocialOrderMutation,
+  useGetAdminAuditLogsQuery,
+  useGetAdminNotificationsQuery,
+  useMarkAdminNotificationsReadMutation,
+} = adminApi;

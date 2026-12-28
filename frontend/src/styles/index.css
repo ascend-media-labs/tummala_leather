@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory-50: #fdfbf8;
+  --color-ivory-100: #faf7f2;
+  --color-ivory-200: #f4ede4;
+
+  --color-beige-100: #f5ebe3;
+  --color-beige-200: #e8d5c4;
+  --color-beige-300: #dcc2ad;
+
+  --color-rose-100: #f6ebe6;
+  --color-rose-300: #d6b5a5;
+  --color-rose-400: #c59b88;
+
+  --color-leather-400: #ba8f74;
+  --color-leather-500: #a8795c;
+  --color-leather-600: #654536;
+  --color-leather-700: #52372b;
+  --color-leather-800: #3d281f;
+
+  --color-espresso-700: #6c615b;
+  --color-espresso-800: #463e3a;
+  --color-espresso-900: #292421;
+
+  --color-pastel-sage: #6f8f69;
+  --color-pastel-blush: #d6b5a5;
+  --color-pastel-honey: #c8964e;
+  --color-pastel-terracotta: #b85d4b;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --shadow-soft: 0 8px 24px -10px rgba(41, 36, 33, 0.08);
+  --shadow-card: 0 4px 16px -4px rgba(101, 69, 54, 0.12);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-ivory-100);
+    color: var(--color-espresso-900);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+    color: var(--color-espresso-900);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-leather-500);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-leather-600 px-6 py-3 text-sm font-medium text-ivory-50 shadow-card transition-all duration-200 hover:bg-leather-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-beige-200 bg-ivory-50 px-6 py-3 text-sm font-medium text-espresso-900 transition-all duration-200 hover:bg-beige-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .card-pastel {
+    @apply rounded-2xl border border-beige-200 bg-ivory-50 shadow-soft;
+  }
+}

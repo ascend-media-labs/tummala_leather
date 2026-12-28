@@ -1,0 +1,472 @@
+import { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Eye, Search, SlidersHorizontal } from 'lucide-react';
+import toast from 'react-hot-toast';
+import SeoHead from '../../components/common/SeoHead.jsx';
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Dialog,
+  Drawer,
+  Input,
+  Pagination,
+  ProductCard,
+  ProductCardSkeleton,
+  SelectDropdown,
+} from '../../components/common/index.js';
+import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
+import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
+import {
+  useGetCategoriesQuery,
+  useGetProductsQuery,
+  useGetWishlistQuery,
+  useToggleWishlistMutation,
+} from '../../features/customer/catalogApi.js';
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest Arrivals' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'rating', label: 'Top Rated' },
+];
+
+const PRICE_RANGES = [
+  { label: 'Under ₹2,000', min: '', max: '2000' },
+  { label: '₹2,000 – ₹5,000', min: '2000', max: '5000' },
+  { label: 'Above ₹5,000', min: '5000', max: '' },
+];
+
+function formatInr(paise) {
+  if (typeof paise !== 'number') return '₹—';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(paise / 100);
+}
+
+export default function ShopPage({ mode = 'shop' }) {
+  const { slug: routeCategorySlug } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [quickPreviewProduct, setQuickPreviewProduct] = useState(null);
+
+  const navigate = useNavigate();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+
+  const filters = useMemo(
+    () => ({
+      q: searchParams.get('q') || '',
+      category: routeCategorySlug || searchParams.get('category') || '',
+      color: searchParams.get('color') || '',
+      size: searchParams.get('size') || '',
+      minPrice: searchParams.get('minPrice') || '',
+      maxPrice: searchParams.get('maxPrice') || '',
+      inStock: searchParams.get('inStock') || '',
+      sort: searchParams.get('sort') || 'newest',
+      page: Number(searchParams.get('page')) || 1,
+    }),
+    [routeCategorySlug, searchParams]
+  );
+
+  const { data: catData } = useGetCategoriesQuery();
+  const { data, isLoading, isError, refetch } = useGetProductsQuery(filters);
+  const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
+  const [toggleWishlist] = useToggleWishlistMutation();
+
+  const categories = catData?.data?.categories || [];
+  const products = data?.data?.products || [];
+  const pagination = data?.data?.pagination || { page: 1, totalPages: 0, total: 0 };
+  const facets = data?.data?.facets || { colors: [], sizes: [] };
+
+  const wishlistedIds = useMemo(
+    () => new Set((wishlistData?.data?.items || []).map((i) => i.product?._id || i.product)),
+    [wishlistData]
+  );
+
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === '' || value === null || value === undefined) {
+      next.delete(key);
+    } else {
+      next.set(key, String(value));
+    }
+    if (key !== 'page') {
+      next.delete('page');
+    }
+    setSearchParams(next);
+  };
+
+  const resetAllFilters = () => {
+    setSearchParams(new URLSearchParams());
+    if (routeCategorySlug) {
+      navigate('/shop');
+    }
+  };
+
+  const handleWishlistToggle = async (product) => {
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await toggleWishlist({ productId: product._id }).unwrap();
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update wishlist');
+    }
+  };
+
+  const pageTitle =
+    mode === 'search'
+      ? filters.q
+        ? `Search: "${filters.q}"`
+        : 'Search Collection'
+      : filters.category
+        ? categories.find((c) => c.slug === filters.category)?.name || 'Category Collection'
+        : 'Leather Collection';
+
+  const filterSidebarContent = (
+    <div className="space-y-6">
+      <div>
+        <div className="flex items-center justify-between">
+          <h3 className="font-serif text-base font-semibold text-espresso-900">Category</h3>
+          {filters.category && (
+            <button
+              type="button"
+              onClick={() => updateFilter('category', '')}
+              className="text-xs text-leather-600 hover:underline"
+            >
+              reset
+            </button>
+          )}
+        </div>
+        <div className="mt-2.5 space-y-2">
+          {categories.map((cat) => (
+            <label key={cat._id} className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <input
+                type="radio"
+                name="categoryFilter"
+                checked={filters.category === cat.slug}
+                onChange={() => updateFilter('category', cat.slug)}
+                className="accent-leather-600"
+              />
+              <span className="text-espresso-800">{cat.name}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {facets.colors.length > 0 && (
+        <div className="border-t border-beige-200 pt-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif text-base font-semibold text-espresso-900">Color</h3>
+            {filters.color && (
+              <button
+                type="button"
+                onClick={() => updateFilter('color', '')}
+                className="text-xs text-leather-600 hover:underline"
+              >
+                reset
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {facets.colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => updateFilter('color', filters.color === c ? '' : c)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  filters.color === c
+                    ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                    : 'border-beige-200 bg-ivory-50 text-espresso-800 hover:bg-beige-100'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {facets.sizes.length > 0 && (
+        <div className="border-t border-beige-200 pt-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif text-base font-semibold text-espresso-900">Size</h3>
+            {filters.size && (
+              <button
+                type="button"
+                onClick={() => updateFilter('size', '')}
+                className="text-xs text-leather-600 hover:underline"
+              >
+                reset
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {facets.sizes.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => updateFilter('size', filters.size === s ? '' : s)}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  filters.size === s
+                    ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                    : 'border-beige-200 bg-ivory-50 text-espresso-800 hover:bg-beige-100'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="border-t border-beige-200 pt-5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-serif text-base font-semibold text-espresso-900">Price</h3>
+          {(filters.minPrice || filters.maxPrice) && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('minPrice');
+                next.delete('maxPrice');
+                next.delete('page');
+                setSearchParams(next);
+              }}
+              className="text-xs text-leather-600 hover:underline"
+            >
+              reset
+            </button>
+          )}
+        </div>
+        <div className="mt-2.5 space-y-2">
+          {PRICE_RANGES.map((range) => {
+            const active = filters.minPrice === range.min && filters.maxPrice === range.max;
+            return (
+              <button
+                key={range.label}
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  if (range.min) next.set('minPrice', range.min);
+                  else next.delete('minPrice');
+                  if (range.max) next.set('maxPrice', range.max);
+                  else next.delete('maxPrice');
+                  next.delete('page');
+                  setSearchParams(next);
+                }}
+                className={`block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-beige-200 text-espresso-900'
+                    : 'text-espresso-700 hover:bg-beige-100'
+                }`}
+              >
+                {range.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="border-t border-beige-200 pt-5">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={filters.inStock === 'true'}
+            onChange={(e) => updateFilter('inStock', e.target.checked ? 'true' : '')}
+            className="accent-leather-600"
+          />
+          <span className="text-espresso-800">In Stock Only</span>
+        </label>
+      </div>
+
+      <Button variant="secondary" size="sm" className="w-full" onClick={resetAllFilters}>
+        Clear All Filters
+      </Button>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <SeoHead
+        title={`${pageTitle} — Tummala Group`}
+        description={`Browse ${pageTitle} — handcrafted leather bags, wallets, and accessories by Tummala Group.`}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: '/' },
+            { '@type': 'ListItem', position: 2, name: pageTitle },
+          ],
+        }}
+      />
+
+      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: pageTitle }]} />
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-6">
+        <div>
+          <h1 className="text-3xl font-semibold text-espresso-900 sm:text-4xl">{pageTitle}</h1>
+          <p className="mt-1 text-sm text-espresso-700">
+            {pagination.total} handcrafted leather piece{pagination.total === 1 ? '' : 's'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-52 sm:w-60">
+            <Input
+              value={filters.q}
+              onChange={(e) => updateFilter('q', e.target.value)}
+              placeholder="Search products..."
+              leftIcon={<Search className="h-4 w-4" />}
+            />
+          </div>
+
+          <div className="w-44">
+            <SelectDropdown
+              value={filters.sort}
+              onChange={(e) => updateFilter('sort', e.target.value)}
+              options={SORT_OPTIONS}
+              aria-label="Sort products"
+            />
+          </div>
+
+          <Button
+            variant="secondary"
+            size="md"
+            className="lg:hidden"
+            onClick={() => setMobileFiltersOpen(true)}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <aside className="hidden lg:col-span-3 lg:block">{filterSidebarContent}</aside>
+
+        <div className="lg:col-span-9">
+          {isLoading ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <ProductCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : isError ? (
+            <ErrorState
+              title="Unable to load products"
+              message="Please check your connection and try again."
+              onRetry={refetch}
+            />
+          ) : products.length === 0 ? (
+            <EmptyState
+              title="No matching leather pieces found"
+              description="Try clearing some filters or searching with a different keyword."
+              action={
+                <Button variant="secondary" size="sm" onClick={resetAllFilters}>
+                  Reset Filters
+                </Button>
+              }
+            />
+          ) : (
+            <div className="space-y-8">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {products.map((product) => (
+                  <div key={product._id} className="relative">
+                    <ProductCard
+                      product={product}
+                      isWishlisted={wishlistedIds.has(product._id)}
+                      onWishlistToggle={handleWishlistToggle}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setQuickPreviewProduct(product)}
+                      aria-label={`Quick preview ${product.name}`}
+                      className="absolute left-3 bottom-20 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
+                    >
+                      <Eye className="h-3 w-3" />
+                      Quick View
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onPageChange={(nextPage) => updateFilter('page', nextPage)}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Drawer
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        side="left"
+        title="Filter Collection"
+      >
+        {filterSidebarContent}
+      </Drawer>
+
+      <Dialog
+        open={Boolean(quickPreviewProduct)}
+        onClose={() => setQuickPreviewProduct(null)}
+        title={quickPreviewProduct?.name}
+        description={quickPreviewProduct?.leatherMaterial}
+        maxWidth="max-w-xl"
+      >
+        {quickPreviewProduct && (
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="aspect-[4/5] overflow-hidden rounded-xl border border-beige-200 bg-beige-100/50">
+              {quickPreviewProduct.images?.[0]?.url ? (
+                <img
+                  src={quickPreviewProduct.images[0].url}
+                  alt={quickPreviewProduct.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-espresso-700">
+                  [DEV PLACEHOLDER]
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col justify-between">
+              <div>
+                <p className="text-lg font-semibold text-espresso-900">
+                  {formatInr(quickPreviewProduct.variants?.[0]?.sellingPricePaise)}
+                </p>
+                <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-espresso-700">
+                  {quickPreviewProduct.shortDescription || quickPreviewProduct.description}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {(quickPreviewProduct.variants || []).map((v) => (
+                    <Badge key={v.sku} variant="default">
+                      {v.color} • {v.size}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              <Link
+                to={`/product/${quickPreviewProduct.slug}`}
+                onClick={() => setQuickPreviewProduct(null)}
+                className="mt-6 block"
+              >
+                <Button variant="editorial" className="w-full">
+                  View Full Details
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </Dialog>
+    </div>
+  );
+}

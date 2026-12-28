@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Check, MapPin, Plus, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import SeoHead from '../../components/common/SeoHead.jsx';
+import { Badge, Button, Card, Dialog, Input } from '../../components/common/index.js';
+import { EmptyState } from '../../components/FeedbackStates.jsx';
+import {
+  useCreateAddressMutation,
+  useDeleteAddressMutation,
+  useGetAddressesQuery,
+  useSetDefaultAddressMutation,
+} from '../../features/customer/orderApi.js';
+
+const addressSchema = z.object({
+  label: z.enum(['Home', 'Work', 'Other']).default('Home'),
+  fullName: z.string().trim().min(2, 'Full name is required'),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
+  line1: z.string().trim().min(4, 'Address line 1 is required'),
+  city: z.string().trim().min(2, 'City is required'),
+  state: z.string().trim().min(2, 'State is required'),
+  pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
+});
+
+export default function AccountAddressesPage() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const { data, isLoading } = useGetAddressesQuery();
+  const [createAddress, { isLoading: saving }] = useCreateAddressMutation();
+  const [deleteAddress] = useDeleteAddressMutation();
+  const [setDefault] = useSetDefaultAddressMutation();
+
+  const addresses = data?.data?.addresses || [];
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(addressSchema),
+    defaultValues: { label: 'Home', fullName: '', phone: '', line1: '', city: '', state: '', pincode: '' },
+  });
+
+  const onSave = async (values) => {
+    try {
+      await createAddress({ ...values, isDefault: addresses.length === 0 }).unwrap();
+      toast.success('Address saved');
+      reset();
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to save address');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Saved Addresses — Tummala Group" />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-semibold text-espresso-900">Saved Addresses</h2>
+        <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Add Address
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <p className="text-sm text-espresso-700">Loading addresses...</p>
+      ) : addresses.length === 0 ? (
+        <EmptyState
+          title="No saved addresses"
+          description="Save your Pan-India delivery addresses for faster checkout."
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {addresses.map((addr) => (
+            <Card key={addr._id} className="flex flex-col justify-between p-5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-espresso-900">
+                    <MapPin className="h-4 w-4 text-leather-600" />
+                    {addr.fullName}
+                  </span>
+                  <Badge variant={addr.isDefault ? 'sage' : 'default'}>
+                    {addr.isDefault ? 'Default' : addr.label}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-xs text-espresso-700">
+                  {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
+                </p>
+                <p className="mt-1 text-xs text-espresso-700">Mobile: {addr.phone}</p>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2 border-t border-beige-200 pt-3">
+                {!addr.isDefault && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setDefault(addr._id)}
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Set Default
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => deleteAddress(addr._id)}
+                  aria-label="Delete address"
+                  className="ml-auto rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Add Shipping Address">
+        <form onSubmit={handleSubmit(onSave)} className="space-y-4">
+          <Input label="Full Name" {...register('fullName')} error={errors.fullName?.message} />
+          <Input label="Mobile Number" {...register('phone')} error={errors.phone?.message} />
+          <Input label="Address Line 1" {...register('line1')} error={errors.line1?.message} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Input label="City" {...register('city')} error={errors.city?.message} />
+            <Input label="State" {...register('state')} error={errors.state?.message} />
+            <Input label="Pincode" {...register('pincode')} error={errors.pincode?.message} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={saving}>
+              Save
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

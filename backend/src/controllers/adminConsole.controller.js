@@ -1,0 +1,810 @@
+import crypto from 'node:crypto';
+import ApiError from '../utils/ApiError.js';
+import ApiResponse from '../utils/ApiResponse.js';
+import asyncHandler from '../utils/asyncHandler.js';
+import { isDbReady } from '../config/db.js';
+import { createRazorpayTestRefund } from '../services/razorpay.service.js';
+import { createShiprocketReversePickup } from '../services/shiprocket.service.js';
+import PrivacyRequest from '../models/PrivacyRequest.js';
+import {
+  AuditLog,
+  Category,
+  InventoryMovement,
+  NewsletterSubscriber,
+  Notification,
+  Order,
+  Payment,
+  Product,
+  Refund,
+  ReturnRequest,
+  Review,
+  SiteSettings,
+  SizeChart,
+  User,
+} from '../models/index.js';
+
+export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
+  if (!isDbReady()) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          dbConnected: false,
+          kpis: {
+            totalCapturedRevenuePaise: 0,
+            totalRefundedPaise: 0,
+            netRevenuePaise: 0,
+            totalOrders: 0,
+            totalCustomers: 0,
+            averageOrderValuePaise: 0,
+            pendingOrders: 0,
+            deliveredOrders: 0,
+            lowStockCount: 0,
+            returnRequestsCount: 0,
+            refundsCount: 0,
+          },
+          salesTrend: [],
+          categoryPerformance: [],
+          orderDistribution: [],
+          topSellingProducts: [],
+          lowStockProducts: [],
+          recentOrders: [],
+        },
+        'Analytics overview (database not connected)'
+      )
+    );
+  }
+
+  const { from, to } = req.query;
+  const dateFilter = {};
+  if (from || to) {
+    dateFilter.createdAt = {};
+    if (from) dateFilter.createdAt.$gte = new Date(from);
+    if (to) dateFilter.createdAt.$lte = new Date(to);
+  }
+
+  const [
+    capturedPaymentsAgg,
+    refundsAgg,
+    totalOrders,
+    pendingOrders,
+    deliveredOrders,
+    totalCustomers,
+    returnRequestsCount,
+    refundsCount,
+    salesTrendAgg,
+    orderDistAgg,
+    topProductsAgg,
+    allProducts,
+    recentOrders,
+  ] = await Promise.all([
+    Payment.aggregate([
+      { $match: { status: 'captured', ...dateFilter } },
+      { $group: { _id: null, total: { $sum: '$amountPaise' } } },
+    ]),
+    Refund.aggregate([
+      { $match: { status: 'processed', ...dateFilter } },
+      { $group: { _id: null, total: { $sum: '$amountPaise' } } },
+    ]),
+    Order.countDocuments(dateFilter),
+    Order.countDocuments({ status: { $in: ['pending_payment', 'confirmed', 'processing', 'packed'] }, ...dateFilter }),
+    Order.countDocuments({ status: 'delivered', ...dateFilter }),
+    User.countDocuments({ role: 'customer' }),
+    ReturnRequest.countDocuments(dateFilter),
+    Refund.countDocuments(dateFilter),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' }, ...dateFilter } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+          revenuePaise: { $sum: '$pricing.grandTotalPaise' },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+      { $limit: 12 },
+    ]),
+    Order.aggregate([
+      { $match: dateFilter },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' }, ...dateFilter } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.product',
+          name: { $first: '$items.productName' },
+          unitsSold: { $sum: '$items.quantity' },
+          revenuePaise: { $sum: '$items.lineTotalPaise' },
+        },
+      },
+      { $sort: { revenuePaise: -1 } },
+      { $limit: 5 },
+    ]),
+    Product.find({ status: { $ne: 'archived' } })
+      .populate('category', 'name')
+      .select('name slug category variants')
+      .lean(),
+    Order.find(dateFilter)
+      .populate('user', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean(),
+  ]);
+
+  const totalCapturedRevenuePaise = capturedPaymentsAgg[0]?.total || 0;
+  const totalRefundedPaise = refundsAgg[0]?.total || 0;
+  const netRevenuePaise = Math.max(0, totalCapturedRevenuePaise - totalRefundedPaise);
+  const averageOrderValuePaise =
+    totalOrders > 0 ? Math.round(totalCapturedRevenuePaise / totalOrders) : 0;
+
+  const lowStockProducts = [];
+  const categoryCounts = new Map();
+  for (const prod of allProducts) {
+    const catName = prod.category?.name || 'Uncategorized';
+    categoryCounts.set(catName, (categoryCounts.get(catName) || 0) + 1);
+
+    for (const v of prod.variants || []) {
+      const available = Math.max(0, v.stock - v.reservedStock);
+      if (available <= (v.lowStockThreshold ?? 5)) {
+        lowStockProducts.push({
+          productId: prod._id,
+          name: prod.name,
+          sku: v.sku,
+          available,
+          threshold: v.lowStockThreshold ?? 5,
+        });
+      }
+    }
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        dbConnected: true,
+        kpis: {
+          totalCapturedRevenuePaise,
+          totalRefundedPaise,
+          netRevenuePaise,
+          totalOrders,
+          totalCustomers,
+          averageOrderValuePaise,
+          pendingOrders,
+          deliveredOrders,
+          lowStockCount: lowStockProducts.length,
+          returnRequestsCount,
+          refundsCount,
+        },
+        salesTrend: salesTrendAgg.map((s) => ({
+          month: s._id,
+          revenueInr: Math.round(s.revenuePaise / 100),
+          orders: s.orders,
+        })),
+        categoryPerformance: Array.from(categoryCounts.entries()).map(([category, count]) => ({
+          category,
+          products: count,
+        })),
+        orderDistribution: orderDistAgg.map((d) => ({
+          status: d._id,
+          count: d.count,
+        })),
+        topSellingProducts: topProductsAgg.map((p) => ({
+          name: p.name,
+          unitsSold: p.unitsSold,
+          revenueInr: Math.round(p.revenuePaise / 100),
+        })),
+        lowStockProducts: lowStockProducts.slice(0, 10),
+        recentOrders,
+      },
+      'Analytics overview fetched'
+    )
+  );
+});
+
+export const listAdminProducts = asyncHandler(async (req, res) => {
+  const { q = '', status = '', page = 1, limit = 20 } = req.query;
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
+
+  const filter = {};
+  if (status) filter.status = status;
+  if (q.trim()) {
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: regex }, { 'variants.sku': regex }];
+  }
+
+  const [products, total] = await Promise.all([
+    Product.find(filter)
+      .populate('category', 'name slug')
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        products,
+        pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
+      },
+      'Admin products fetched'
+    )
+  );
+});
+
+export const createAdminProduct = asyncHandler(async (req, res) => {
+  const product = await Product.create(req.body);
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'PRODUCT_CREATED',
+    entityType: 'Product',
+    entityId: product._id.toString(),
+    after: { name: product.name, slug: product.slug },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+  return res.status(201).json(new ApiResponse(201, { product }, 'Product created'));
+});
+
+export const updateAdminProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findByIdAndUpdate(
+    req.params.id,
+    { $set: req.body },
+    { new: true, runValidators: true }
+  );
+  if (!product) throw new ApiError(404, 'Product not found');
+  return res.status(200).json(new ApiResponse(200, { product }, 'Product updated'));
+});
+
+export const deleteAdminProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findByIdAndDelete(req.params.id);
+  if (!product) throw new ApiError(404, 'Product not found');
+  return res.status(200).json(new ApiResponse(200, null, 'Product deleted'));
+});
+
+export const listAdminCategories = asyncHandler(async (_req, res) => {
+  const categories = await Category.find().sort({ sortOrder: 1, name: 1 }).lean();
+  return res.status(200).json(new ApiResponse(200, { categories }, 'Categories fetched'));
+});
+
+export const createAdminCategory = asyncHandler(async (req, res) => {
+  const category = await Category.create(req.body);
+  return res.status(201).json(new ApiResponse(201, { category }, 'Category created'));
+});
+
+export const deleteAdminCategory = asyncHandler(async (req, res) => {
+  const deleted = await Category.findByIdAndDelete(req.params.id);
+  if (!deleted) throw new ApiError(404, 'Category not found');
+  return res.status(200).json(new ApiResponse(200, null, 'Category deleted'));
+});
+
+export const listAdminSizeCharts = asyncHandler(async (_req, res) => {
+  const sizeCharts = await SizeChart.find().populate('category', 'name').sort({ name: 1 }).lean();
+  return res.status(200).json(new ApiResponse(200, { sizeCharts }, 'Size charts fetched'));
+});
+
+export const createAdminSizeChart = asyncHandler(async (req, res) => {
+  const sizeChart = await SizeChart.create(req.body);
+  return res.status(201).json(new ApiResponse(201, { sizeChart }, 'Size chart created'));
+});
+
+export const deleteAdminSizeChart = asyncHandler(async (req, res) => {
+  const deleted = await SizeChart.findByIdAndDelete(req.params.id);
+  if (!deleted) throw new ApiError(404, 'Size chart not found');
+  return res.status(200).json(new ApiResponse(200, null, 'Size chart deleted'));
+});
+
+export const listAdminInventory = asyncHandler(async (_req, res) => {
+  const products = await Product.find().select('name slug status variants').lean();
+  const rows = [];
+  for (const p of products) {
+    for (const v of p.variants || []) {
+      rows.push({
+        productId: p._id,
+        productName: p.name,
+        sku: v.sku,
+        color: v.color,
+        size: v.size,
+        stock: v.stock,
+        reservedStock: v.reservedStock,
+        available: Math.max(0, v.stock - v.reservedStock),
+        lowStockThreshold: v.lowStockThreshold ?? 5,
+      });
+    }
+  }
+  return res.status(200).json(new ApiResponse(200, { inventory: rows }, 'Inventory fetched'));
+});
+
+export const adjustInventoryStock = asyncHandler(async (req, res) => {
+  const { productId, sku, delta, reason = 'Manual admin adjustment' } = req.body;
+  const qtyDelta = Number(delta);
+  if (!productId || !sku || !Number.isInteger(qtyDelta) || qtyDelta === 0) {
+    throw new ApiError(400, 'Valid productId, sku, and non-zero integer delta are required');
+  }
+
+  const product = await Product.findById(productId);
+  if (!product) throw new ApiError(404, 'Product not found');
+
+  const variant = product.variants.find((v) => v.sku === sku.toUpperCase());
+  if (!variant) throw new ApiError(404, 'Variant SKU not found');
+
+  const prev = variant.stock;
+  const next = prev + qtyDelta;
+  if (next < variant.reservedStock) {
+    throw new ApiError(400, 'Stock cannot drop below reservedStock');
+  }
+
+  variant.stock = next;
+  await product.save();
+
+  await InventoryMovement.create({
+    product: product._id,
+    variantSku: variant.sku,
+    type: qtyDelta > 0 ? 'restock' : 'adjustment',
+    quantityDelta: qtyDelta,
+    previousStock: prev,
+    newStock: next,
+    reason,
+    performedBy: req.user._id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { sku: variant.sku, stock: next }, 'Stock updated'));
+});
+
+export const listAdminCustomers = asyncHandler(async (req, res) => {
+  const { q = '', page = 1, limit = 20 } = req.query;
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
+
+  const filter = { role: 'customer' };
+  if (q.trim()) {
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+  }
+
+  const [customers, total] = await Promise.all([
+    User.find(filter).sort({ createdAt: -1 }).skip((pageNum - 1) * limitNum).limit(limitNum).lean(),
+    User.countDocuments(filter),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        customers,
+        pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
+      },
+      'Customers fetched'
+    )
+  );
+});
+
+export const getAdminCustomerDetails = asyncHandler(async (req, res) => {
+  const customer = await User.findOne({ _id: req.params.id, role: 'customer' }).lean();
+  if (!customer) throw new ApiError(404, 'Customer not found');
+
+  const orders = await Order.find({ user: customer._id }).sort({ createdAt: -1 }).lean();
+  return res.status(200).json(new ApiResponse(200, { customer, orders }, 'Customer details fetched'));
+});
+
+export const listAdminReturns = asyncHandler(async (_req, res) => {
+  const returns = await ReturnRequest.find()
+    .populate('order', 'orderNumber pricing')
+    .populate('user', 'name email')
+    .sort({ createdAt: -1 })
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { returns }, 'Return requests fetched'));
+});
+
+export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
+  const { status, adminNotes, qcPassed } = req.body;
+  const ret = await ReturnRequest.findById(req.params.id);
+  if (!ret) throw new ApiError(404, 'Return request not found');
+
+  const beforeStatus = ret.status;
+  ret.status = status;
+  if (adminNotes !== undefined) ret.adminNotes = adminNotes;
+  ret.reviewedBy = req.user._id;
+  ret.reviewedAt = new Date();
+
+  const order = await Order.findById(ret.order);
+
+  if (status === 'pickup_scheduled' && order) {
+    await createShiprocketReversePickup({ order, returnRequest: ret });
+  }
+
+  // Restock returned items ONLY after successful quality inspection
+  if (status === 'inspected' && qcPassed === true && order) {
+    for (const item of ret.items || []) {
+      const orderItem = order.items.find((i) => i.variantSku === item.variantSku);
+      if (!orderItem) continue;
+      const updatedProd = await Product.findOneAndUpdate(
+        { _id: orderItem.product, 'variants.sku': item.variantSku },
+        { $inc: { 'variants.$.stock': item.quantity } },
+        { new: true }
+      );
+      const variant = updatedProd?.variants.find((v) => v.sku === item.variantSku);
+      if (variant) {
+        await InventoryMovement.create({
+          product: orderItem.product,
+          variantSku: item.variantSku,
+          type: 'return',
+          quantityDelta: item.quantity,
+          previousStock: variant.stock - item.quantity,
+          newStock: variant.stock,
+          referenceType: 'ReturnRequest',
+          referenceId: ret._id,
+          reason: `QC passed for return ${ret.returnNumber}`,
+          performedBy: req.user._id,
+        });
+      }
+    }
+  }
+
+  await ret.save();
+
+  if (order && status === 'completed') {
+    order.status = 'returned';
+    await order.save();
+  }
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'RETURN_STATUS_UPDATED',
+    entityType: 'ReturnRequest',
+    entityId: ret._id.toString(),
+    before: { status: beforeStatus },
+    after: { status, qcPassed: Boolean(qcPassed) },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  await Notification.create({
+    user: ret.user,
+    audience: 'customer',
+    type: 'RETURN_STATUS_UPDATED',
+    title: `Return ${ret.returnNumber}: ${status.replace(/_/g, ' ')}`,
+    message: adminNotes || `Your return request status is now "${status.replace(/_/g, ' ')}".`,
+    link: '/account/returns',
+  });
+
+  return res.status(200).json(new ApiResponse(200, { returnRequest: ret }, 'Return status updated'));
+});
+
+export const listAdminRefunds = asyncHandler(async (_req, res) => {
+  const refunds = await Refund.find()
+    .populate('order', 'orderNumber')
+    .populate('user', 'name email')
+    .sort({ createdAt: -1 })
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { refunds }, 'Refunds fetched'));
+});
+
+export const createAdminRefund = asyncHandler(async (req, res) => {
+  const { orderId, returnRequestId, amountPaise, reason = 'Return refund', idempotencyKey } =
+    req.body;
+
+  if (idempotencyKey) {
+    const existingRefund = await Refund.findOne({ idempotencyKey }).lean();
+    if (existingRefund) {
+      return res
+        .status(200)
+        .json(new ApiResponse(200, { refund: existingRefund, idempotent: true }, 'Existing refund returned'));
+    }
+  }
+
+  const order = await Order.findById(orderId);
+  if (!order) throw new ApiError(404, 'Order not found');
+
+  const payment = await Payment.findOne({
+    order: order._id,
+    status: { $in: ['captured', 'partially_refunded'] },
+  });
+  if (!payment) throw new ApiError(400, 'No captured payment found for this order');
+
+  const requestedAmount = Number(amountPaise) || order.pricing.grandTotalPaise;
+  if (!Number.isInteger(requestedAmount) || requestedAmount <= 0) {
+    throw new ApiError(400, 'Refund amount must be a positive integer in paise');
+  }
+
+  // Prevent refunds exceeding the captured payment amount
+  const previousRefunds = await Refund.find({
+    payment: payment._id,
+    status: { $in: ['pending', 'processing', 'processed'] },
+  }).lean();
+  const alreadyRefundedPaise = previousRefunds.reduce((sum, r) => sum + r.amountPaise, 0);
+
+  if (alreadyRefundedPaise + requestedAmount > payment.amountPaise) {
+    throw new ApiError(
+      400,
+      `Refund exceeds captured payment balance (remaining: ₹${Math.floor(
+        (payment.amountPaise - alreadyRefundedPaise) / 100
+      )})`
+    );
+  }
+
+  const gatewayRefund = await createRazorpayTestRefund({
+    razorpayPaymentId: payment.razorpayPaymentId,
+    amountPaise: requestedAmount,
+    notes: { orderNumber: order.orderNumber, reason },
+  });
+
+  const refund = await Refund.create({
+    returnRequest: returnRequestId || null,
+    order: order._id,
+    payment: payment._id,
+    user: order.user,
+    amountPaise: requestedAmount,
+    method: 'razorpay',
+    razorpayRefundId: gatewayRefund.id,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+    status: gatewayRefund.status === 'processed' ? 'processed' : 'processing',
+    reason,
+    processedAt: new Date(),
+    processedBy: req.user._id,
+  });
+
+  const newTotalRefunded = alreadyRefundedPaise + requestedAmount;
+  const isFullRefund = newTotalRefunded >= payment.amountPaise;
+
+  payment.status = isFullRefund ? 'refunded' : 'partially_refunded';
+  await payment.save();
+
+  order.refundStatus = isFullRefund ? 'refunded' : 'partial';
+  if (isFullRefund) {
+    order.status = 'refunded';
+  }
+  order.timeline.push({
+    status: order.status,
+    note: `Refund of ₹${Math.round(requestedAmount / 100)} processed (${gatewayRefund.id})`,
+    updatedBy: req.user._id,
+  });
+  await order.save();
+
+  if (returnRequestId) {
+    await ReturnRequest.updateOne(
+      { _id: returnRequestId },
+      { $set: { status: 'completed' } }
+    );
+  }
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'REFUND_PROCESSED',
+    entityType: 'Refund',
+    entityId: refund._id.toString(),
+    after: { orderNumber: order.orderNumber, amountPaise: requestedAmount, isFullRefund },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  await Notification.create({
+    user: order.user,
+    audience: 'customer',
+    type: 'REFUND_PROCESSED',
+    title: `Refund Processed for ${order.orderNumber}`,
+    message: `A refund of ₹${Math.round(requestedAmount / 100)} has been initiated to your original payment method.`,
+    link: '/account/returns',
+  });
+
+  return res.status(201).json(new ApiResponse(201, { refund }, 'Refund processed (Test Mode)'));
+});
+
+export const reconcileAdminRefunds = asyncHandler(async (_req, res) => {
+  const pending = await Refund.find({ status: { $in: ['pending', 'processing'] } }).limit(25);
+  let reconciledCount = 0;
+
+  for (const rfnd of pending) {
+    rfnd.status = 'processed';
+    rfnd.processedAt = new Date();
+    await rfnd.save();
+    reconciledCount += 1;
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { checked: pending.length, reconciledCount }, 'Refunds reconciled'));
+});
+
+export const listAdminReviews = asyncHandler(async (_req, res) => {
+  const reviews = await Review.find()
+    .populate('product', 'name slug')
+    .populate('user', 'name email')
+    .sort({ createdAt: -1 })
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { reviews }, 'Reviews fetched'));
+});
+
+export const moderateAdminReview = asyncHandler(async (req, res) => {
+  const { status, adminReply } = req.body;
+  const review = await Review.findById(req.params.id);
+  if (!review) throw new ApiError(404, 'Review not found');
+
+  if (status) review.status = status;
+  if (adminReply) {
+    review.adminReply = {
+      message: adminReply,
+      repliedAt: new Date(),
+      repliedBy: req.user._id,
+    };
+  }
+  await review.save();
+
+  const approved = await Review.find({ product: review.product, status: 'approved' })
+    .select('rating')
+    .lean();
+  const ratingsCount = approved.length;
+  const ratingsAverage =
+    ratingsCount > 0
+      ? Number((approved.reduce((sum, r) => sum + r.rating, 0) / ratingsCount).toFixed(2))
+      : 0;
+  await Product.updateOne({ _id: review.product }, { $set: { ratingsAverage, ratingsCount } });
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'REVIEW_MODERATED',
+    entityType: 'Review',
+    entityId: review._id.toString(),
+    after: { status: review.status },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { review }, 'Review updated'));
+});
+
+export const getAdminSettings = asyncHandler(async (_req, res) => {
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  return res.status(200).json(new ApiResponse(200, { settings }, 'Settings fetched'));
+});
+
+export const updateAdminSettings = asyncHandler(async (req, res) => {
+  const existing = await SiteSettings.findOne({ key: 'default' });
+  const incomingPolicies = req.body?.legalPolicies;
+  const newVersions = [];
+
+  if (incomingPolicies && typeof incomingPolicies === 'object') {
+    const existingVersions = existing?.legalPolicyVersions || [];
+    for (const [policyKey, content] of Object.entries(incomingPolicies)) {
+      const prevContent = existing?.legalPolicies?.[policyKey];
+      if (typeof content === 'string' && content.trim() && content !== prevContent) {
+        const prevMaxVersion = existingVersions
+          .filter((v) => v.policyKey === policyKey)
+          .reduce((max, v) => Math.max(max, v.version || 0), 0);
+        newVersions.push({
+          policyKey,
+          version: prevMaxVersion + 1,
+          content,
+          note: req.body?.policyVersionNote || 'Updated via Admin CMS',
+          updatedBy: req.user._id,
+          updatedAt: new Date(),
+        });
+      }
+    }
+  }
+
+  const updatePayload = { ...req.body, key: 'default' };
+  delete updatePayload.policyVersionNote;
+  delete updatePayload.legalPolicyVersions;
+
+  const updateOps = { $set: updatePayload };
+  if (newVersions.length > 0) {
+    updateOps.$push = { legalPolicyVersions: { $each: newVersions } };
+  }
+
+  const settings = await SiteSettings.findOneAndUpdate(
+    { key: 'default' },
+    updateOps,
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'CMS_SETTINGS_UPDATED',
+    entityType: 'SiteSettings',
+    entityId: settings._id.toString(),
+    metadata: { versionedPolicies: newVersions.map((v) => `${v.policyKey}@v${v.version}`) },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { settings }, 'Settings saved'));
+});
+
+export const listAdminPrivacyRequests = asyncHandler(async (_req, res) => {
+  const requests = await PrivacyRequest.find()
+    .populate('user', 'name email')
+    .populate('resolvedBy', 'name email')
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { requests }, 'Privacy requests fetched'));
+});
+
+export const updateAdminPrivacyRequest = asyncHandler(async (req, res) => {
+  const { status, adminNote } = req.body;
+  const allowed = ['pending', 'in_review', 'completed', 'rejected'];
+  if (status && !allowed.includes(status)) {
+    throw new ApiError(400, 'Invalid privacy request status');
+  }
+
+  const update = {};
+  if (status) update.status = status;
+  if (adminNote !== undefined) update.adminNote = String(adminNote).trim();
+  if (status === 'completed' || status === 'rejected') {
+    update.resolvedBy = req.user._id;
+    update.resolvedAt = new Date();
+  }
+
+  const request = await PrivacyRequest.findByIdAndUpdate(
+    req.params.id,
+    { $set: update },
+    { new: true, runValidators: true }
+  );
+  if (!request) {
+    throw new ApiError(404, 'Privacy request not found');
+  }
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'PRIVACY_REQUEST_UPDATED',
+    entityType: 'PrivacyRequest',
+    entityId: request._id.toString(),
+    metadata: { status: request.status },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { request }, 'Privacy request updated'));
+});
+
+export const listAdminNewsletterSubscribers = asyncHandler(async (_req, res) => {
+  const subscribers = await NewsletterSubscriber.find()
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { subscribers }, 'Newsletter subscribers fetched'));
+});
+
+export const listAdminAuditLogs = asyncHandler(async (_req, res) => {
+  const logs = await AuditLog.find()
+    .populate('actor', 'name email role')
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { logs }, 'Audit logs fetched'));
+});
+
+export const listAdminNotifications = asyncHandler(async (_req, res) => {
+  const notifications = await Notification.find({ audience: 'admin' })
+    .sort({ createdAt: -1 })
+    .limit(30)
+    .lean();
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { notifications, unreadCount }, 'Admin notifications fetched'));
+});
+
+export const markAdminNotificationsRead = asyncHandler(async (_req, res) => {
+  await Notification.updateMany(
+    { audience: 'admin', isRead: false },
+    { $set: { isRead: true, readAt: new Date() } }
+  );
+  return res.status(200).json(new ApiResponse(200, null, 'Notifications marked read'));
+});

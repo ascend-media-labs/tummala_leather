@@ -1,0 +1,439 @@
+import crypto from 'node:crypto';
+import mongoose from 'mongoose';
+import ApiError from '../utils/ApiError.js';
+import {
+  Address,
+  Cart,
+  InventoryMovement,
+  Notification,
+  Order,
+  Payment,
+  Product,
+  SiteSettings,
+  StockReservation,
+} from '../models/index.js';
+import { revalidateAndSummarizeCart } from './cart.service.js';
+import { redeemCouponAtomically } from './coupon.service.js';
+import { createRazorpayTestOrder } from './razorpay.service.js';
+
+const RESERVATION_TTL_MINUTES = 15;
+
+function generateOrderNumber() {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const rand = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `TG-${datePart}-${rand}`;
+}
+
+async function runWithOptionalTransaction(work) {
+  let session = null;
+  try {
+    session = await mongoose.startSession();
+    let result;
+    await session.withTransaction(async () => {
+      result = await work(session);
+    });
+    return result;
+  } catch (err) {
+    const isUnsupportedTxn =
+      err?.codeName === 'IllegalOperation' ||
+      err?.message?.includes('Transaction numbers are only allowed on a replica set');
+    if (isUnsupportedTxn) {
+      return work(null);
+    }
+    throw err;
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
+  }
+}
+
+export async function calculateCheckoutQuote({ userId, pincode }) {
+  const cart = await Cart.findOne({ user: userId });
+  if (!cart || cart.items.length === 0) {
+    throw new ApiError(400, 'Your shopping bag is empty');
+  }
+
+  const cartState = await revalidateAndSummarizeCart(cart);
+  if (cartState.items.length === 0) {
+    throw new ApiError(400, 'No available items in your bag');
+  }
+
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const taxRateBps = settings?.taxRateBps ?? 1800;
+
+  const items = cartState.items.map((item) => {
+    const lineTotalPaise = item.unitPricePaise * item.quantity;
+    const taxAmountPaise = Math.round((lineTotalPaise * taxRateBps) / (10000 + taxRateBps));
+    return {
+      productId: item.product._id.toString(),
+      productName: item.product.name,
+      variantSku: item.variantSku,
+      color: item.color,
+      size: item.size,
+      quantity: item.quantity,
+      unitPricePaise: item.unitPricePaise,
+      taxAmountPaise,
+      lineTotalPaise,
+    };
+  });
+
+  const taxTotalPaise = items.reduce((sum, i) => sum + i.taxAmountPaise, 0);
+
+  return {
+    items,
+    appliedCouponCode: cartState.appliedCouponCode,
+    notices: cartState.notices,
+    delivery: pincode
+      ? {
+          pincode,
+          serviceable: true,
+          estimatedDaysMin: 3,
+          estimatedDaysMax: 6,
+        }
+      : null,
+    summary: {
+      ...cartState.summary,
+      taxTotalPaise,
+    },
+  };
+}
+
+export async function placeOrderFromCart({
+  user,
+  addressId,
+  shippingAddressInput,
+  paymentMethod = 'upi',
+  channel = 'website',
+  idempotencyKey = null,
+  notes = '',
+  io = null,
+}) {
+  if (idempotencyKey) {
+    const existingOrder = await Order.findOne({ user: user._id, idempotencyKey }).lean();
+    if (existingOrder) {
+      const existingPayment = await Payment.findOne({ order: existingOrder._id }).lean();
+      return {
+        order: existingOrder,
+        payment: existingPayment,
+        gatewayOrder: existingPayment?.razorpayOrderId
+          ? { id: existingPayment.razorpayOrderId, amount: existingPayment.amountPaise }
+          : null,
+        idempotentReplay: true,
+      };
+    }
+  }
+
+  const cart = await Cart.findOne({ user: user._id });
+  if (!cart || cart.items.length === 0) {
+    throw new ApiError(400, 'Your shopping bag is empty');
+  }
+
+  const cartState = await revalidateAndSummarizeCart(cart);
+  if (cartState.items.length === 0) {
+    throw new ApiError(400, 'No available items in your bag to checkout');
+  }
+
+  let addressSnapshot;
+  if (addressId) {
+    const saved = await Address.findOne({ _id: addressId, user: user._id }).lean();
+    if (!saved) {
+      throw new ApiError(404, 'Selected shipping address not found');
+    }
+    addressSnapshot = {
+      fullName: saved.fullName,
+      phone: saved.phone,
+      line1: saved.line1,
+      line2: saved.line2 || '',
+      landmark: saved.landmark || '',
+      city: saved.city,
+      state: saved.state,
+      pincode: saved.pincode,
+      country: saved.country || 'India',
+    };
+  } else if (shippingAddressInput) {
+    addressSnapshot = { ...shippingAddressInput, country: 'India' };
+  } else {
+    throw new ApiError(400, 'Shipping address is required');
+  }
+
+  const isCod = paymentMethod === 'cod';
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const taxRateBps = settings?.taxRateBps ?? 1800;
+
+  const orderItems = cartState.items.map((item) => {
+    const lineTotalPaise = item.unitPricePaise * item.quantity;
+    const taxAmountPaise = Math.round((lineTotalPaise * taxRateBps) / (10000 + taxRateBps));
+    return {
+      product: item.product._id,
+      productName: item.product.name,
+      productSlug: item.product.slug,
+      variantSku: item.variantSku,
+      color: item.color,
+      size: item.size,
+      imageUrl: item.product.images?.[0]?.url || '',
+      quantity: item.quantity,
+      regularPricePaise: item.regularPricePaise,
+      unitPricePaise: item.unitPricePaise,
+      taxRateBps,
+      taxAmountPaise,
+      lineTotalPaise,
+    };
+  });
+
+  const taxTotalPaise = orderItems.reduce((sum, i) => sum + i.taxAmountPaise, 0);
+  const orderNumber = generateOrderNumber();
+
+  let gatewayOrder = null;
+  if (!isCod) {
+    gatewayOrder = await createRazorpayTestOrder({
+      amountPaise: cartState.summary.grandTotalPaise,
+      receipt: orderNumber,
+    });
+  }
+
+  const { order, payment } = await runWithOptionalTransaction(async (session) => {
+    const sessionOpts = session ? { session } : {};
+
+    for (const item of cartState.items) {
+      const updateOp = isCod
+        ? { $inc: { 'variants.$.stock': -item.quantity } }
+        : { $inc: { 'variants.$.reservedStock': item.quantity } };
+
+      const updatedProduct = await Product.findOneAndUpdate(
+        {
+          _id: item.product._id,
+          status: 'published',
+          variants: {
+            $elemMatch: {
+              sku: item.variantSku,
+              isActive: true,
+              $expr: {
+                $gte: [{ $subtract: ['$stock', '$reservedStock'] }, item.quantity],
+              },
+            },
+          },
+        },
+        updateOp,
+        { new: true, ...sessionOpts }
+      );
+
+      if (!updatedProduct) {
+        throw new ApiError(
+          409,
+          `Insufficient stock for "${item.product.name}" (${item.variantSku})`
+        );
+      }
+    }
+
+    if (cartState.appliedCouponCode) {
+      await redeemCouponAtomically(cartState.appliedCouponCode);
+    }
+
+    const [createdOrder] = await Order.create(
+      [
+        {
+          orderNumber,
+          ...(idempotencyKey ? { idempotencyKey } : {}),
+          user: user._id,
+          channel,
+          items: orderItems,
+          shippingAddress: addressSnapshot,
+          pricing: {
+            subtotalPaise: cartState.summary.subtotalPaise,
+            discountPaise: cartState.summary.discountPaise,
+            couponCode: cartState.appliedCouponCode,
+            shippingFeePaise: cartState.summary.shippingFeePaise,
+            taxTotalPaise,
+            grandTotalPaise: cartState.summary.grandTotalPaise,
+          },
+          status: isCod ? 'confirmed' : 'pending_payment',
+          paymentStatus: 'created',
+          shipmentStatus: 'pending',
+          refundStatus: 'none',
+          timeline: [
+            {
+              status: isCod ? 'confirmed' : 'pending_payment',
+              note: isCod
+                ? 'Order confirmed (Cash on Delivery)'
+                : 'Stock reserved for 15 minutes awaiting payment',
+              updatedBy: user._id,
+            },
+          ],
+          notes,
+        },
+      ],
+      sessionOpts
+    );
+
+    if (!isCod) {
+      const expiresAt = new Date(Date.now() + RESERVATION_TTL_MINUTES * 60 * 1000);
+      for (const item of cartState.items) {
+        await StockReservation.create(
+          [
+            {
+              product: item.product._id,
+              variantSku: item.variantSku,
+              quantity: item.quantity,
+              user: user._id,
+              order: createdOrder._id,
+              status: 'active',
+              expiresAt,
+            },
+          ],
+          sessionOpts
+        );
+      }
+    } else {
+      for (const item of cartState.items) {
+        await InventoryMovement.create(
+          [
+            {
+              product: item.product._id,
+              variantSku: item.variantSku,
+              type: 'sale',
+              quantityDelta: -item.quantity,
+              previousStock: 0,
+              newStock: 0,
+              referenceType: 'Order',
+              referenceId: createdOrder._id,
+              reason: `COD Order ${orderNumber}`,
+              performedBy: user._id,
+            },
+          ],
+          sessionOpts
+        );
+      }
+    }
+
+    const [createdPayment] = await Payment.create(
+      [
+        {
+          order: createdOrder._id,
+          user: user._id,
+          gateway: isCod ? 'cod' : 'razorpay',
+          method: paymentMethod,
+          amountPaise: createdOrder.pricing.grandTotalPaise,
+          currency: 'INR',
+          status: 'created',
+          ...(gatewayOrder?.id ? { razorpayOrderId: gatewayOrder.id } : {}),
+        },
+      ],
+      sessionOpts
+    );
+
+    cart.items = [];
+    cart.appliedCouponCode = null;
+    await cart.save(sessionOpts);
+
+    return { order: createdOrder, payment: createdPayment };
+  });
+
+  await Notification.create({
+    audience: 'admin',
+    type: 'ORDER_PLACED',
+    title: `New Order ${orderNumber}`,
+    message: `${user.name} placed an order of ₹${Math.round(order.pricing.grandTotalPaise / 100)}`,
+    link: '/admin/orders',
+    metadata: { orderId: order._id.toString(), orderNumber },
+  });
+
+  if (io) {
+    io.to('admin-room').emit('order:created', {
+      orderId: order._id.toString(),
+      orderNumber,
+      status: order.status,
+    });
+  }
+
+  return { order, payment, gatewayOrder, idempotentReplay: false };
+}
+
+export async function commitOrderPaymentReservations({ orderId, userId }) {
+  const reservations = await StockReservation.find({
+    order: orderId,
+    status: 'active',
+  });
+
+  for (const resv of reservations) {
+    const updatedProduct = await Product.findOneAndUpdate(
+      { _id: resv.product, 'variants.sku': resv.variantSku },
+      {
+        $inc: {
+          'variants.$.stock': -resv.quantity,
+          'variants.$.reservedStock': -resv.quantity,
+        },
+      },
+      { new: true }
+    );
+
+    const variant = updatedProduct?.variants.find((v) => v.sku === resv.variantSku);
+    if (variant) {
+      await InventoryMovement.create({
+        product: resv.product,
+        variantSku: resv.variantSku,
+        type: 'sale',
+        quantityDelta: -resv.quantity,
+        previousStock: variant.stock + resv.quantity,
+        newStock: variant.stock,
+        referenceType: 'Order',
+        referenceId: orderId,
+        reason: 'Payment captured & stock reservation committed',
+        performedBy: userId,
+      });
+    }
+
+    resv.status = 'committed';
+    await resv.save();
+  }
+}
+
+export async function releaseExpiredStockReservations() {
+  const now = new Date();
+  const expiredList = await StockReservation.find({
+    status: 'active',
+    expiresAt: { $lte: now },
+  });
+
+  let releasedCount = 0;
+  for (const resv of expiredList) {
+    await Product.updateOne(
+      {
+        _id: resv.product,
+        variants: {
+          $elemMatch: {
+            sku: resv.variantSku,
+            reservedStock: { $gte: resv.quantity },
+          },
+        },
+      },
+      { $inc: { 'variants.$.reservedStock': -resv.quantity } }
+    );
+
+    resv.status = 'expired';
+    await resv.save();
+    releasedCount += 1;
+
+    if (resv.order) {
+      await Order.updateOne(
+        { _id: resv.order, status: 'pending_payment' },
+        {
+          $set: { status: 'cancelled', paymentStatus: 'failed' },
+          $push: {
+            timeline: {
+              status: 'cancelled',
+              note: 'Payment window expired; stock reservation released',
+              timestamp: now,
+            },
+          },
+        }
+      );
+      await Payment.updateOne(
+        { order: resv.order, status: 'created' },
+        { $set: { status: 'failed', failureReason: 'Reservation expired' } }
+      );
+    }
+  }
+
+  return releasedCount;
+}

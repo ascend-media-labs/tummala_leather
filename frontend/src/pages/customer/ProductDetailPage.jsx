@@ -1,0 +1,789 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  Check,
+  Heart,
+  MessageCircle,
+  Minus,
+  Plus,
+  Ruler,
+  Share2,
+  ShoppingBag,
+  Star,
+  Truck,
+  ZoomIn,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import SeoHead from '../../components/common/SeoHead.jsx';
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  Dialog,
+  Input,
+  ProductCard,
+  SkeletonBox,
+} from '../../components/common/index.js';
+import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
+import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
+import { addGuestItem } from '../../features/customer/guestCartSlice.js';
+import {
+  useAddToCartMutation,
+  useGetProductBySlugQuery,
+  useGetWishlistQuery,
+  useLazyCheckPincodeQuery,
+  useSubmitProductReviewMutation,
+  useToggleWishlistMutation,
+} from '../../features/customer/catalogApi.js';
+import { buildUtmShareUrl } from '../../utils/utm.js';
+import { trackAddToCart, trackViewItem } from '../../utils/analytics.js';
+
+function formatInr(paise) {
+  if (typeof paise !== 'number') return '₹—';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(paise / 100);
+}
+
+export default function ProductDetailPage() {
+  const { slug } = useParams();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+
+  const { data, isLoading, isError, refetch } = useGetProductBySlugQuery(slug);
+  const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
+  const [toggleWishlist] = useToggleWishlistMutation();
+  const [addToCart, { isLoading: addingToCart }] = useAddToCartMutation();
+  const [checkPincode, { data: pincodeData, isFetching: checkingPincode, error: pincodeError }] =
+    useLazyCheckPincodeQuery();
+
+  const product = data?.data?.product;
+  const reviews = data?.data?.reviews || [];
+  const relatedProducts = data?.data?.relatedProducts || [];
+
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [zoomImageUrl, setZoomImageUrl] = useState(null);
+  const [sizeChartOpen, setSizeChartOpen] = useState(false);
+  const [pincode, setPincode] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [submitReview, { isLoading: submittingReview }] = useSubmitProductReviewMutation();
+
+  const variants = useMemo(
+    () => (product?.variants || []).filter((v) => v.isActive !== false),
+    [product]
+  );
+
+  useEffect(() => {
+    if (!variants.length) return;
+    const firstAvailable =
+      variants.find((v) => v.stock - v.reservedStock > 0) || variants[0];
+    setSelectedColor(firstAvailable.color);
+    setSelectedSize(firstAvailable.size);
+    setQuantity(1);
+  }, [variants]);
+
+  const colors = useMemo(() => {
+    const map = new Map();
+    for (const v of variants) {
+      if (!map.has(v.color)) {
+        map.set(v.color, {
+          color: v.color,
+          colorHex: v.colorHex || '#A8795C',
+          hasStock: variants.some(
+            (item) => item.color === v.color && item.stock - item.reservedStock > 0
+          ),
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [variants]);
+
+  const sizesForColor = useMemo(() => {
+    const sizeMap = new Map();
+    for (const v of variants) {
+      if (!sizeMap.has(v.size)) {
+        const match = variants.find(
+          (item) => item.color === selectedColor && item.size === v.size
+        );
+        const available = match ? match.stock - match.reservedStock > 0 : false;
+        sizeMap.set(v.size, { size: v.size, available, existsForColor: Boolean(match) });
+      }
+    }
+    return Array.from(sizeMap.values());
+  }, [variants, selectedColor]);
+
+  const activeVariant = useMemo(
+    () =>
+      variants.find((v) => v.color === selectedColor && v.size === selectedSize) ||
+      variants.find((v) => v.color === selectedColor) ||
+      variants[0],
+    [variants, selectedColor, selectedSize]
+  );
+
+  const availableStock = activeVariant
+    ? Math.max(0, activeVariant.stock - activeVariant.reservedStock)
+    : 0;
+
+  useEffect(() => {
+    if (product?._id && activeVariant?.sku) {
+      trackViewItem(product, activeVariant);
+    }
+  }, [product?._id, activeVariant?.sku]);
+
+  const isWishlisted = useMemo(
+    () =>
+      Boolean(
+        product &&
+          (wishlistData?.data?.items || []).some(
+            (i) => (i.product?._id || i.product) === product._id
+          )
+      ),
+    [wishlistData, product]
+  );
+
+  const galleryImages = useMemo(() => {
+    const imgs = [
+      ...(activeVariant?.images || []),
+      ...(product?.images || []),
+    ];
+    return imgs;
+  }, [activeVariant, product]);
+
+  const handleSelectColor = (colorObj) => {
+    if (!colorObj.hasStock) return;
+    setSelectedColor(colorObj.color);
+    const matchingSize = variants.find(
+      (v) =>
+        v.color === colorObj.color &&
+        v.size === selectedSize &&
+        v.stock - v.reservedStock > 0
+    );
+    if (!matchingSize) {
+      const firstAvail = variants.find(
+        (v) => v.color === colorObj.color && v.stock - v.reservedStock > 0
+      );
+      if (firstAvail) setSelectedSize(firstAvail.size);
+    }
+    setQuantity(1);
+  };
+
+  const handleAddToCart = async (redirectToCart = false) => {
+    if (!activeVariant || availableStock < 1) {
+      toast.error('Selected variant is out of stock');
+      return;
+    }
+    if (!isAuthenticated) {
+      dispatch(
+        addGuestItem({
+          productId: product._id,
+          variantSku: activeVariant.sku,
+          quantity,
+          productName: product.name,
+          productSlug: product.slug,
+          unitPricePaise: activeVariant.sellingPricePaise,
+        })
+      );
+      toast.success(`Added ${product.name} to your bag`);
+      trackAddToCart(product, activeVariant, quantity);
+      if (redirectToCart) navigate('/cart');
+      return;
+    }
+    try {
+      await addToCart({
+        productId: product._id,
+        variantSku: activeVariant.sku,
+        quantity,
+      }).unwrap();
+      toast.success(`Added ${product.name} to your bag`);
+      trackAddToCart(product, activeVariant, quantity);
+      if (redirectToCart) {
+        navigate('/cart');
+      }
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to add item to bag');
+    }
+  };
+
+  const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await toggleWishlist({
+        productId: product._id,
+        variantSku: activeVariant?.sku,
+      }).unwrap();
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update wishlist');
+    }
+  };
+
+  const handlePincodeCheck = (e) => {
+    e.preventDefault();
+    checkPincode(pincode.trim());
+  };
+
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewComment.trim()) {
+      toast.error('Please enter your review comment');
+      return;
+    }
+    try {
+      const res = await submitReview({
+        productId: product._id,
+        rating: reviewRating,
+        title: reviewTitle.trim(),
+        comment: reviewComment.trim(),
+      }).unwrap();
+      toast.success(res.message || 'Review submitted for moderation');
+      setReviewTitle('');
+      setReviewComment('');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to submit review');
+    }
+  };
+
+  const whatsappNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+  const whatsappEnquiryUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    `Hello Tummala Group, I have an enquiry about ${product?.name || 'this leather product'} (SKU: ${
+      activeVariant?.sku || ''
+    }).`
+  )}`;
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <SkeletonBox className="aspect-[4/5]" />
+            <SkeletonBox className="aspect-[4/5]" />
+          </div>
+          <div className="space-y-4 lg:col-span-5">
+            <SkeletonBox className="h-8 w-3/4" />
+            <SkeletonBox className="h-6 w-1/3" />
+            <SkeletonBox className="h-32 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !product) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <ErrorState
+          title="Product not found"
+          message="This piece may be unavailable or the backend is offline."
+          onRetry={refetch}
+        />
+      </div>
+    );
+  }
+
+  const discountPct =
+    activeVariant && activeVariant.regularPricePaise > activeVariant.sellingPricePaise
+      ? Math.round(
+          ((activeVariant.regularPricePaise - activeVariant.sellingPricePaise) /
+            activeVariant.regularPricePaise) *
+            100
+        )
+      : 0;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <SeoHead
+        title={product.seo?.metaTitle || `${product.name} — Tummala Group`}
+        description={product.seo?.metaDescription || product.shortDescription || product.description}
+        canonicalPath={`/product/${product.slug}`}
+        ogType="product"
+        ogImage={product.images?.[0]?.url}
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: product.name,
+            description: product.shortDescription || product.description,
+            image: (product.images || []).map((img) => img.url).filter(Boolean),
+            sku: activeVariant?.sku,
+            brand: { '@type': 'Brand', name: 'Tummala Group' },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'INR',
+              price: typeof activeVariant?.sellingPricePaise === 'number'
+                ? (activeVariant.sellingPricePaise / 100).toFixed(2)
+                : undefined,
+              availability:
+                activeVariant && activeVariant.stock - activeVariant.reservedStock > 0
+                  ? 'https://schema.org/InStock'
+                  : 'https://schema.org/OutOfStock',
+            },
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: '/' },
+              { '@type': 'ListItem', position: 2, name: 'Shop', item: '/shop' },
+              { '@type': 'ListItem', position: 3, name: product.name },
+            ],
+          },
+        ]}
+      />
+
+      <Breadcrumbs
+        items={[
+          { label: 'Home', to: '/' },
+          { label: 'Shop', to: '/shop' },
+          ...(product.category
+            ? [{ label: product.category.name, to: `/category/${product.category.slug}` }]
+            : []),
+          { label: product.name },
+        ]}
+      />
+
+      <div className="mt-6 grid gap-10 lg:grid-cols-12">
+        {/* Left: 2-column Image Gallery with Zoom */}
+        <div className="lg:col-span-7">
+          {galleryImages.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {galleryImages.map((img, idx) => (
+                <button
+                  key={`${img.url}-${idx}`}
+                  type="button"
+                  onClick={() => setZoomImageUrl(img.url)}
+                  className="group relative aspect-[4/5] overflow-hidden border border-beige-200 bg-ivory-50 text-left"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt || `${product.name} view ${idx + 1}`}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 transition-opacity group-hover:opacity-100">
+                    <ZoomIn className="h-4 w-4" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-rose-100/40 p-10 text-center">
+              <div>
+                <p className="font-serif text-2xl italic text-leather-600">{product.name}</p>
+                <p className="mt-2 text-xs text-espresso-700">
+                  [DEV PLACEHOLDER — Upload Product Photography via Admin]
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Sticky Product Details */}
+        <div className="lg:col-span-5">
+          <div className="sticky top-24 space-y-6">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="text-3xl font-semibold text-espresso-900">{product.name}</h1>
+                <button
+                  type="button"
+                  onClick={handleWishlist}
+                  aria-label="Toggle wishlist"
+                  className="rounded-full border border-beige-200 p-2.5 text-espresso-800 hover:bg-beige-100"
+                >
+                  <Heart
+                    className={`h-5 w-5 ${isWishlisted ? 'fill-leather-600 text-leather-600' : ''}`}
+                  />
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                <span className="text-2xl font-semibold text-espresso-900">
+                  {formatInr(activeVariant?.sellingPricePaise)}
+                </span>
+                {discountPct > 0 && (
+                  <>
+                    <span className="text-sm text-espresso-700 line-through">
+                      {formatInr(activeVariant?.regularPricePaise)}
+                    </span>
+                    <Badge variant="rose">{discountPct}% OFF</Badge>
+                  </>
+                )}
+              </div>
+
+              <div className="mt-2 flex items-center gap-3 text-xs text-espresso-700">
+                <span>SKU: {activeVariant?.sku}</span>
+                <span>•</span>
+                {availableStock > 0 ? (
+                  <span className="font-medium text-pastel-sage">
+                    In Stock ({availableStock} available)
+                  </span>
+                ) : (
+                  <span className="font-medium text-pastel-terracotta">Out of Stock</span>
+                )}
+              </div>
+            </div>
+
+            {/* Color Selection */}
+            <div className="border-t border-beige-200 pt-5">
+              <p className="text-xs font-medium text-espresso-700">
+                Color: <span className="font-semibold text-espresso-900">{selectedColor}</span>
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2.5">
+                {colors.map((c) => {
+                  const active = selectedColor === c.color;
+                  return (
+                    <button
+                      key={c.color}
+                      type="button"
+                      disabled={!c.hasStock}
+                      onClick={() => handleSelectColor(c)}
+                      title={c.hasStock ? c.color : `${c.color} (Out of stock)`}
+                      aria-label={`Select color ${c.color}`}
+                      className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-all ${
+                        active
+                          ? 'ring-2 ring-espresso-900 ring-offset-2'
+                          : 'border-beige-300'
+                      } ${!c.hasStock ? 'cursor-not-allowed opacity-40' : 'hover:scale-105'}`}
+                      style={{ backgroundColor: c.colorHex }}
+                    >
+                      {active && <Check className="h-3.5 w-3.5 text-espresso-900 drop-shadow" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Size Selection + Size Chart */}
+            <div>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-espresso-700">
+                  Size: <span className="font-semibold text-espresso-900">{selectedSize}</span>
+                </p>
+                {product.sizeChart && (
+                  <button
+                    type="button"
+                    onClick={() => setSizeChartOpen(true)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
+                  >
+                    <Ruler className="h-3.5 w-3.5" />
+                    Size Chart
+                  </button>
+                )}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {sizesForColor.map((s) => {
+                  const active = selectedSize === s.size;
+                  const disabled = !s.existsForColor || !s.available;
+                  return (
+                    <button
+                      key={s.size}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        setSelectedSize(s.size);
+                        setQuantity(1);
+                      }}
+                      className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                          : 'border-beige-200 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
+                      } ${disabled ? 'cursor-not-allowed line-through opacity-40' : ''}`}
+                    >
+                      {s.size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quantity + Add to Cart + Buy Now */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center gap-3">
+                <div className="inline-flex items-center rounded-xl border border-beige-200 bg-ivory-50">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    disabled={quantity <= 1}
+                    aria-label="Decrease quantity"
+                    className="p-3 text-espresso-800 disabled:opacity-40"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-8 text-center text-sm font-medium">{quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.min(availableStock || 1, q + 1))}
+                    disabled={quantity >= availableStock}
+                    aria-label="Increase quantity"
+                    className="p-3 text-espresso-800 disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <Button
+                  variant="editorial"
+                  size="lg"
+                  className="flex-1"
+                  disabled={availableStock < 1}
+                  isLoading={addingToCart}
+                  onClick={() => handleAddToCart(false)}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {availableStock < 1 ? 'Out of Stock' : 'Add to Bag'}
+                </Button>
+              </div>
+
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full"
+                disabled={availableStock < 1 || addingToCart}
+                onClick={() => handleAddToCart(true)}
+              >
+                Buy Now
+              </Button>
+
+              <div className="flex gap-2">
+                <a
+                  href={whatsappEnquiryUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1"
+                >
+                  <Button variant="secondary" size="md" className="w-full">
+                    <MessageCircle className="h-4 w-4" />
+                    Enquire on WhatsApp
+                  </Button>
+                </a>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    const shareUrl = buildUtmShareUrl(
+                      `/product/${product.slug}`,
+                      'social_share',
+                      'product_detail'
+                    );
+                    navigator.clipboard?.writeText(shareUrl);
+                    toast.success('UTM-tagged product link copied!');
+                  }}
+                >
+                  <Share2 className="h-4 w-4" />
+                  Share
+                </Button>
+              </div>
+            </div>
+
+            {/* Pincode Delivery Checker */}
+            <form
+              onSubmit={handlePincodeCheck}
+              className="rounded-2xl border border-beige-200 bg-ivory-50 p-4"
+            >
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-espresso-900">
+                <Truck className="h-4 w-4 text-leather-600" />
+                Check Pan-India Delivery
+              </label>
+              <div className="mt-2.5 flex gap-2">
+                <Input
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value)}
+                  placeholder="Enter 6-digit pincode (e.g. 500033)"
+                  maxLength={6}
+                />
+                <Button type="submit" variant="secondary" isLoading={checkingPincode}>
+                  Check
+                </Button>
+              </div>
+              {pincodeData?.data && (
+                <p className="mt-2 text-xs text-pastel-sage">
+                  Estimated delivery to {pincodeData.data.pincode} in{' '}
+                  {pincodeData.data.estimatedDaysMin}–{pincodeData.data.estimatedDaysMax} business
+                  days.
+                </p>
+              )}
+              {pincodeError && (
+                <p className="mt-2 text-xs text-pastel-terracotta">
+                  {pincodeError?.data?.message || 'Invalid pincode'}
+                </p>
+              )}
+            </form>
+
+            {/* Description, Material & Care */}
+            <div className="space-y-4 border-t border-beige-200 pt-5 text-sm leading-relaxed text-espresso-700">
+              <p>{product.description}</p>
+              <div>
+                <h3 className="font-serif text-base font-semibold text-espresso-900">
+                  Material & Care
+                </h3>
+                <p className="mt-1 text-xs">
+                  <strong>Leather:</strong> {product.leatherMaterial}
+                </p>
+                {product.careInstructions && (
+                  <p className="mt-1 text-xs">
+                    <strong>Care:</strong> {product.careInstructions}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Reviews */}
+      <section className="mt-16 border-t border-beige-200 pt-12">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-2xl font-semibold text-espresso-900">Customer Reviews</h2>
+          {product.ratingsCount > 0 && (
+            <Badge variant="tan">
+              {product.ratingsAverage} ★ ({product.ratingsCount} verified)
+            </Badge>
+          )}
+        </div>
+
+        {isAuthenticated && (
+          <Card className="mt-6 max-w-xl p-5">
+            <h3 className="font-serif text-lg font-semibold text-espresso-900">
+              Write a Review (Verified Purchasers)
+            </h3>
+            <form onSubmit={handleReviewSubmit} className="mt-3 space-y-3">
+              <div className="flex items-center gap-2 text-xs">
+                <span>Rating:</span>
+                {[1, 2, 3, 4, 5].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setReviewRating(num)}
+                    className={`rounded-lg px-2.5 py-1 font-medium ${
+                      reviewRating === num
+                        ? 'bg-espresso-900 text-ivory-50'
+                        : 'bg-beige-100 text-espresso-800'
+                    }`}
+                  >
+                    {num} ★
+                  </button>
+                ))}
+              </div>
+              <Input
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                placeholder="Review headline (optional)"
+              />
+              <Input
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Share your experience with the leather craftsmanship..."
+                required
+              />
+              <Button type="submit" variant="secondary" size="sm" isLoading={submittingReview}>
+                Submit Review
+              </Button>
+            </form>
+          </Card>
+        )}
+
+        {reviews.length === 0 ? (
+          <div className="mt-6">
+            <EmptyState
+              title="No Reviews Yet"
+              description="Verified customer reviews for this piece will appear here."
+            />
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {reviews.map((rev) => (
+              <Card key={rev._id} className="p-5">
+                <div className="flex items-center gap-1 text-leather-500">
+                  {Array.from({ length: rev.rating }).map((_, idx) => (
+                    <Star key={idx} className="h-3.5 w-3.5 fill-current" />
+                  ))}
+                </div>
+                {rev.title && <h3 className="mt-2 font-serif text-base font-semibold">{rev.title}</h3>}
+                <p className="mt-1 text-xs text-espresso-700">{rev.comment}</p>
+                <p className="mt-3 text-[11px] font-medium text-espresso-900">
+                  — {rev.user?.name || 'Verified Buyer'}
+                </p>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Related Products */}
+      {relatedProducts.length > 0 && (
+        <section className="mt-16 border-t border-beige-200 pt-12">
+          <h2 className="mb-6 text-2xl font-semibold text-espresso-900">You May Also Like</h2>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item._id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Image Zoom Lightbox */}
+      <Dialog
+        open={Boolean(zoomImageUrl)}
+        onClose={() => setZoomImageUrl(null)}
+        title={product.name}
+        maxWidth="max-w-3xl"
+      >
+        {zoomImageUrl && (
+          <img
+            src={zoomImageUrl}
+            alt={product.name}
+            className="max-h-[75vh] w-full rounded-xl object-contain"
+          />
+        )}
+      </Dialog>
+
+      {/* Dynamic Size Chart Modal */}
+      <Dialog
+        open={sizeChartOpen}
+        onClose={() => setSizeChartOpen(false)}
+        title={product.sizeChart?.name || 'Size Chart'}
+        description={product.sizeChart?.measurementNotes}
+        maxWidth="max-w-2xl"
+      >
+        {product.sizeChart && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-beige-200 bg-beige-100/70">
+                <tr>
+                  {(product.sizeChart.columns || []).map((col) => (
+                    <th key={col} className="px-3 py-2 font-semibold text-espresso-900">
+                      {col} ({product.sizeChart.unit})
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-beige-200">
+                {(product.sizeChart.rows || []).map((row) => (
+                  <tr key={row.label}>
+                    <td className="px-3 py-2 font-medium text-espresso-900">{row.label}</td>
+                    {(row.values || []).map((val, idx) => (
+                      <td key={idx} className="px-3 py-2 text-espresso-700">
+                        {val}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Dialog>
+    </div>
+  );
+}
