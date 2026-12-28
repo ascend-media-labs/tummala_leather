@@ -52,8 +52,7 @@ if (!parsed.success) {
 const data = parsed.data;
 
 if (data.NODE_ENV === 'production' && !data.MONGODB_URI) {
-  console.error('[ENV] MONGODB_URI is required in production.');
-  process.exit(1);
+  console.warn('[ENV] MONGODB_URI is not configured yet; starting server in degraded mode until MONGODB_URI is provided.');
 }
 
 const corsOrigins = Array.from(
