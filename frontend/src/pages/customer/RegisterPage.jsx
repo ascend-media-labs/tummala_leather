@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { registerFormSchema } from '../../features/auth/authSchemas.js';
 import { useRegisterUserMutation } from '../../features/auth/authApi.js';
@@ -9,6 +11,8 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [registerUser, { isLoading }] = useRegisterUserMutation();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -92,12 +96,22 @@ export default function RegisterPage() {
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
             Password
           </label>
-          <input
-            type="password"
-            {...register('password')}
-            placeholder="Minimum 8 characters"
-            className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
-          />
+          <div className="relative mt-1.5">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              {...register('password')}
+              placeholder="Minimum 8 characters"
+              className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-espresso-600 hover:text-espresso-900"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {errors.password && (
             <p className="mt-1 text-xs text-pastel-terracotta">{errors.password.message}</p>
           )}
@@ -107,12 +121,22 @@ export default function RegisterPage() {
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
             Confirm Password
           </label>
-          <input
-            type="password"
-            {...register('confirmPassword')}
-            placeholder="Re-enter password"
-            className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
-          />
+          <div className="relative mt-1.5">
+            <input
+              type={showConfirmPassword ? 'text' : 'password'}
+              {...register('confirmPassword')}
+              placeholder="Re-enter password"
+              className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-espresso-600 hover:text-espresso-900"
+            >
+              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {errors.confirmPassword && (
             <p className="mt-1 text-xs text-pastel-terracotta">{errors.confirmPassword.message}</p>
           )}
