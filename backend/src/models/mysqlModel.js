@@ -350,7 +350,7 @@ class MySqlQuery {
       if (!item) return null;
       item = await this._applyPopulates(item);
       item = this._applySelect(item);
-      return this._lean ? { ...item } : item;
+      return this._lean ? { ...item } : new this.model(item, { fromDb: true });
     }
 
     if (this.mode === 'count') {
@@ -360,7 +360,7 @@ class MySqlQuery {
     const populated = await Promise.all(docs.map((d) => this._applyPopulates(d)));
     return populated.map((d) => {
       const selected = this._applySelect(d);
-      return this._lean ? { ...selected } : selected;
+      return this._lean ? { ...selected } : new this.model(selected, { fromDb: true });
     });
   }
 
