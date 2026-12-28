@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import mongoose from 'mongoose';
 import ApiError from '../utils/ApiError.js';
+import { isDbReady, withTransaction } from '../config/db.js';
 import {
   Address,
   Cart,
@@ -25,27 +25,10 @@ function generateOrderNumber() {
 }
 
 async function runWithOptionalTransaction(work) {
-  let session = null;
-  try {
-    session = await mongoose.startSession();
-    let result;
-    await session.withTransaction(async () => {
-      result = await work(session);
-    });
-    return result;
-  } catch (err) {
-    const isUnsupportedTxn =
-      err?.codeName === 'IllegalOperation' ||
-      err?.message?.includes('Transaction numbers are only allowed on a replica set');
-    if (isUnsupportedTxn) {
-      return work(null);
-    }
-    throw err;
-  } finally {
-    if (session) {
-      await session.endSession();
-    }
+  if (isDbReady()) {
+    return withTransaction(async (conn) => work(conn));
   }
+  return work(null);
 }
 
 export async function calculateCheckoutQuote({ userId, pincode }) {

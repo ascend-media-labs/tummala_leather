@@ -1,52 +1,18 @@
-import mongoose from 'mongoose';
-import { STOCK_RESERVATION_STATUSES } from '../constants/enums.js';
+import { createMySqlModel } from './mysqlModel.js';
 
-const stockReservationSchema = new mongoose.Schema(
-  {
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Product',
-      required: true,
-      index: true,
-    },
-    variantSku: {
-      type: String,
-      required: true,
-      trim: true,
-      uppercase: true,
-      index: true,
-    },
-    quantity: {
-      type: Number,
-      required: true,
-      min: 1,
-      validate: { validator: Number.isInteger, message: 'Quantity must be an integer' },
-    },
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      default: null,
-    },
-    order: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Order',
-      default: null,
-      index: true,
-    },
-    status: {
-      type: String,
-      enum: STOCK_RESERVATION_STATUSES,
-      default: 'active',
-      index: true,
-    },
-    expiresAt: {
-      type: Date,
-      required: true,
-      index: true,
-    },
+const StockReservation = createMySqlModel({
+  name: 'StockReservation',
+  tableName: 'stock_reservations',
+  refs: { order: 'Order', product: 'Product', user: 'User' },
+  defaults: {
+    status: 'active',
   },
-  { timestamps: true }
-);
+  extractColumns: (doc) => ({
+    order_id: doc.order ? String(doc.order) : null,
+    product_id: String(doc.product),
+    status: doc.status || 'active',
+    expires_at: new Date(doc.expiresAt),
+  }),
+});
 
-const StockReservation = mongoose.model('StockReservation', stockReservationSchema);
 export default StockReservation;

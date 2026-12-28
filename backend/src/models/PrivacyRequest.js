@@ -1,59 +1,20 @@
-import mongoose from 'mongoose';
+import { createMySqlModel } from './mysqlModel.js';
 
-const privacyRequestSchema = new mongoose.Schema(
-  {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      index: true,
-    },
-    name: {
-      type: String,
-      required: [true, 'Name is required'],
-      trim: true,
-      maxlength: 120,
-    },
-    email: {
-      type: String,
-      required: [true, 'Email is required'],
-      lowercase: true,
-      trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
-      index: true,
-    },
-    requestType: {
-      type: String,
-      enum: ['access', 'correction', 'deletion', 'consent_withdrawal', 'grievance'],
-      required: true,
-      index: true,
-    },
-    details: {
-      type: String,
-      required: [true, 'Request details are required'],
-      trim: true,
-      maxlength: 2000,
-    },
-    status: {
-      type: String,
-      enum: ['pending', 'in_review', 'completed', 'rejected'],
-      default: 'pending',
-      index: true,
-    },
-    adminNote: {
-      type: String,
-      trim: true,
-      maxlength: 1000,
-    },
-    resolvedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-    },
-    resolvedAt: {
-      type: Date,
-    },
+const PrivacyRequest = createMySqlModel({
+  name: 'PrivacyRequest',
+  tableName: 'privacy_requests',
+  refs: { user: 'User', resolvedBy: 'User' },
+  defaults: {
+    status: 'pending',
   },
-  { timestamps: true }
-);
+  prepareDoc: (doc) => {
+    if (doc.email) doc.email = String(doc.email).trim().toLowerCase();
+  },
+  extractColumns: (doc) => ({
+    user_id: doc.user ? String(doc.user?._id || doc.user) : null,
+    email: doc.email,
+    status: doc.status || 'pending',
+  }),
+});
 
-const PrivacyRequest = mongoose.model('PrivacyRequest', privacyRequestSchema);
 export default PrivacyRequest;

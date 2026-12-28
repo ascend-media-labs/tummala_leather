@@ -1,56 +1,17 @@
-import mongoose from 'mongoose';
+import { createMySqlModel } from './mysqlModel.js';
 
-const bannerSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 140,
-    },
-    subtitle: {
-      type: String,
-      trim: true,
-      maxlength: 300,
-    },
-    image: {
-      url: { type: String, required: true, trim: true },
-      publicId: { type: String, trim: true },
-      mobileUrl: { type: String, trim: true },
-    },
-    ctaLabel: {
-      type: String,
-      trim: true,
-      maxlength: 50,
-    },
-    ctaLink: {
-      type: String,
-      trim: true,
-    },
-    placement: {
-      type: String,
-      enum: ['hero', 'collection', 'promo_strip'],
-      default: 'hero',
-      index: true,
-    },
-    sortOrder: {
-      type: Number,
-      default: 0,
-    },
-    startsAt: {
-      type: Date,
-    },
-    endsAt: {
-      type: Date,
-    },
-    isActive: {
-      type: Boolean,
-      default: true,
-      index: true,
-    },
+const Banner = createMySqlModel({
+  name: 'Banner',
+  tableName: 'banners',
+  defaults: {
+    placement: 'hero',
+    sortOrder: 0,
+    isActive: true,
   },
-  { timestamps: true }
-);
+  extractColumns: (doc) => ({
+    placement: doc.placement || 'hero',
+    is_active: doc.isActive === false ? 0 : 1,
+  }),
+});
 
-const Banner = mongoose.model('Banner', bannerSchema);
 export default Banner;

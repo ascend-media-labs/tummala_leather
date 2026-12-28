@@ -7,6 +7,18 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   MONGODB_URI: z.string().trim().optional().default(''),
+  MYSQL_URL: z.string().trim().optional().default(''),
+  DATABASE_URL: z.string().trim().optional().default(''),
+  MYSQL_HOST: z.string().trim().optional().default(''),
+  MYSQL_PORT: z.coerce.number().int().positive().default(3306),
+  MYSQL_USER: z.string().trim().optional().default(''),
+  MYSQL_PASSWORD: z.string().optional().default(''),
+  MYSQL_DATABASE: z.string().trim().optional().default(''),
+  MYSQL_SSL: z.enum(['true', 'false']).optional().default('false'),
+  DB_HOST: z.string().trim().optional().default(''),
+  DB_PORT: z.coerce.number().int().positive().default(3306),
+  DB_USER: z.string().trim().optional().default(''),
+  DB_PASSWORD: z.string().optional().default(''),
   DB_NAME: z.string().trim().min(1).default('tummala_group'),
   FRONTEND_URL: z.string().trim().default('http://localhost:5173'),
   CORS_ORIGIN: z.string().trim().default('http://localhost:5173'),
@@ -51,8 +63,15 @@ if (!parsed.success) {
 
 const data = parsed.data;
 
-if (data.NODE_ENV === 'production' && !data.MONGODB_URI) {
-  console.warn('[ENV] MONGODB_URI is not configured yet; starting server in degraded mode until MONGODB_URI is provided.');
+const mysqlHost = data.MYSQL_HOST || data.DB_HOST || '';
+const mysqlUser = data.MYSQL_USER || data.DB_USER || '';
+const mysqlPassword = data.MYSQL_PASSWORD || data.DB_PASSWORD || '';
+const mysqlDatabase = data.MYSQL_DATABASE || data.DB_NAME || 'tummala_group';
+const mysqlPort = data.MYSQL_HOST ? data.MYSQL_PORT : data.DB_PORT;
+const mysqlUrl = data.MYSQL_URL || data.DATABASE_URL || '';
+
+if (data.NODE_ENV === 'production' && !mysqlUrl && !mysqlHost && !mysqlUser) {
+  console.warn('[ENV] MySQL credentials are not configured yet; starting server in degraded mode until MySQL is configured.');
 }
 
 const corsOrigins = Array.from(
@@ -67,7 +86,17 @@ const env = {
   nodeEnv: data.NODE_ENV,
   port: data.PORT,
   mongoUri: data.MONGODB_URI,
-  dbName: data.DB_NAME,
+  mysql: {
+    url: mysqlUrl,
+    host: mysqlHost || '127.0.0.1',
+    port: mysqlPort,
+    user: mysqlUser,
+    password: mysqlPassword,
+    database: mysqlDatabase,
+    ssl: data.MYSQL_SSL === 'true',
+    configured: Boolean(mysqlUrl || (mysqlUser && mysqlDatabase)),
+  },
+  dbName: mysqlDatabase,
   frontendUrl: data.FRONTEND_URL,
   corsOrigins,
   cookieDomain: data.COOKIE_DOMAIN || undefined,

@@ -1,77 +1,26 @@
-import mongoose from 'mongoose';
+import { createMySqlModel } from './mysqlModel.js';
 
-const addressSchema = new mongoose.Schema(
-  {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    label: {
-      type: String,
-      enum: ['Home', 'Work', 'Other'],
-      default: 'Home',
-    },
-    fullName: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 100,
-    },
-    phone: {
-      type: String,
-      required: true,
-      trim: true,
-      match: [/^[6-9]\d{9}$/, 'Please provide a valid 10-digit Indian mobile number'],
-    },
-    line1: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 200,
-    },
-    line2: {
-      type: String,
-      trim: true,
-      maxlength: 200,
-    },
-    landmark: {
-      type: String,
-      trim: true,
-      maxlength: 120,
-    },
-    city: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    state: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    pincode: {
-      type: String,
-      required: true,
-      trim: true,
-      match: [/^[1-9][0-9]{5}$/, 'Please provide a valid 6-digit Indian pincode'],
-      index: true,
-    },
-    country: {
-      type: String,
-      default: 'India',
-      trim: true,
-    },
-    isDefault: {
-      type: Boolean,
-      default: false,
-    },
+const Address = createMySqlModel({
+  name: 'Address',
+  tableName: 'addresses',
+  refs: { user: 'User' },
+  defaults: {
+    country: 'India',
+    label: 'home',
+    isDefault: false,
   },
-  { timestamps: true }
-);
+  validateDoc: (doc) => {
+    if (!/^[1-9][0-9]{5}$/.test(String(doc.pincode || ''))) {
+      throw new Error('Valid 6-digit Indian pincode is required');
+    }
+    if (!/^[6-9]\d{9}$/.test(String(doc.phone || ''))) {
+      throw new Error('Valid 10-digit Indian mobile number is required');
+    }
+  },
+  extractColumns: (doc) => ({
+    user_id: String(doc.user),
+    is_default: doc.isDefault ? 1 : 0,
+  }),
+});
 
-addressSchema.index({ user: 1, isDefault: -1 });
-
-const Address = mongoose.model('Address', addressSchema);
 export default Address;

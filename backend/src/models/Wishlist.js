@@ -1,34 +1,15 @@
-import mongoose from 'mongoose';
+import { createMySqlModel } from './mysqlModel.js';
 
-const wishlistSchema = new mongoose.Schema(
-  {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      unique: true,
-    },
-    items: [
-      {
-        product: {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: 'Product',
-          required: true,
-        },
-        variantSku: {
-          type: String,
-          trim: true,
-          uppercase: true,
-        },
-        addedAt: {
-          type: Date,
-          default: Date.now,
-        },
-      },
-    ],
+const Wishlist = createMySqlModel({
+  name: 'Wishlist',
+  tableName: 'wishlists',
+  refs: { user: 'User', 'items.product': 'Product' },
+  defaults: {
+    items: [],
   },
-  { timestamps: true }
-);
+  extractColumns: (doc) => ({
+    user_id: String(doc.user),
+  }),
+});
 
-const Wishlist = mongoose.model('Wishlist', wishlistSchema);
 export default Wishlist;

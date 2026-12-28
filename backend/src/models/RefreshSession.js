@@ -1,42 +1,18 @@
-import mongoose from 'mongoose';
+import { createMySqlModel } from './mysqlModel.js';
 
-const refreshSessionSchema = new mongoose.Schema(
-  {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    tokenHash: {
-      type: String,
-      required: true,
-      unique: true,
-    },
-    userAgent: {
-      type: String,
-      trim: true,
-    },
-    ipAddress: {
-      type: String,
-      trim: true,
-    },
-    expiresAt: {
-      type: Date,
-      required: true,
-      index: { expireAfterSeconds: 0 },
-    },
-    revokedAt: {
-      type: Date,
-      default: null,
-    },
-    replacedByTokenHash: {
-      type: String,
-      default: null,
-    },
+const RefreshSession = createMySqlModel({
+  name: 'RefreshSession',
+  tableName: 'refresh_sessions',
+  refs: { user: 'User' },
+  defaults: {
+    revokedAt: null,
   },
-  { timestamps: true }
-);
+  extractColumns: (doc) => ({
+    user_id: String(doc.user),
+    token_hash: doc.tokenHash,
+    revoked_at: doc.revokedAt ? new Date(doc.revokedAt) : null,
+    expires_at: new Date(doc.expiresAt),
+  }),
+});
 
-const RefreshSession = mongoose.model('RefreshSession', refreshSessionSchema);
 export default RefreshSession;
