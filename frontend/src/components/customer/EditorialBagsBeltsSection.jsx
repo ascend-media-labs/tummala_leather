@@ -155,33 +155,37 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   return (
     <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="overflow-hidden border border-beige-200 bg-ivory-50">
-        {/* 1. Top Dark Leather Editorial Banner with Handbag Beside */}
-        <div className="relative grid min-h-[280px] items-center gap-6 overflow-hidden border-b border-beige-200 bg-gradient-to-r from-[#5D4133] via-[#7A5643] to-[#563A2D] px-6 py-8 sm:min-h-[320px] sm:px-12 lg:grid-cols-12">
+        {/* 1. Top Dark Leather Editorial Banner with Seamlessly Blended Leather Swatches */}
+        <div className="relative flex min-h-[200px] items-center overflow-hidden border-b border-beige-200 bg-gradient-to-r from-[#5D4133] via-[#6E4D3C] to-[#563A2D] px-6 py-6 sm:min-h-[225px] sm:px-12">
+          {/* Right-side full-bleed leather swatches blended into the dark espresso gradient */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_50%,rgba(232,213,196,0.22),transparent_62%)]"
-          />
-          <div className="relative z-10 text-left lg:col-span-6">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-ivory-100/80">
+            className="pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden sm:w-[68%] lg:w-[58%]"
+          >
+            <img
+              src="/images/hero/leather-swatches.jpg"
+              alt=""
+              className="h-full w-full scale-110 object-cover object-center opacity-75 mix-blend-luminosity-0"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#5D4133] via-[#5D4133]/80 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#563A2D]/90 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#5D4133]/35 via-transparent to-[#563A2D]/45" />
+          </div>
+
+          <div className="relative z-10 max-w-xl text-left">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-ivory-100/85">
               Tummala Atelier — Minimalistic Leather Goods
             </p>
-            <h2 className="mt-3 font-serif text-4xl font-light leading-[1.06] tracking-tight text-ivory-50 sm:text-6xl">
+            <h2 className="mt-2 font-serif text-3xl font-light leading-[1.06] tracking-tight text-ivory-50 sm:text-5xl">
               The Elements
               <span className="block">of Style</span>
             </h2>
             <Link
               to="/shop?category=leather-bags"
-              className="mt-6 inline-block border-b border-ivory-100/60 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-ivory-50 transition-colors hover:border-ivory-50 hover:text-ivory-100"
+              className="mt-4 inline-block border-b border-ivory-100/60 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-ivory-50 transition-colors hover:border-ivory-50 hover:text-ivory-100"
             >
               Explore
             </Link>
-          </div>
-          <div className="relative z-10 flex items-center justify-center lg:col-span-6 lg:justify-end">
-            <img
-              src="/images/hero/leather-swatches.jpg"
-              alt="Tummala Atelier Full-Grain Leather Swatches"
-              className="h-56 w-full max-w-[360px] rounded-2xl object-cover shadow-[0_20px_35px_rgba(24,14,10,0.45)] sm:h-64 lg:h-72 lg:max-w-[400px]"
-            />
           </div>
         </div>
 
