@@ -14,7 +14,6 @@ import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
-import ProductInsertAnimation from './ProductInsertAnimation.jsx';
 
 const FALLBACK_ITEMS = [
   {
@@ -27,6 +26,7 @@ const FALLBACK_ITEMS = [
     shapePreset: 'handbag',
     leatherColor: '#A8795C',
     imageUrl: '/images/hero/handbag.jpg',
+    openImageUrl: '/images/hero/handbag-open.jpg',
   },
   {
     categorySlug: 'wallets-cardholders',
@@ -38,6 +38,7 @@ const FALLBACK_ITEMS = [
     shapePreset: 'wallet',
     leatherColor: '#654536',
     imageUrl: '/images/hero/wallet.jpg',
+    openImageUrl: '/images/hero/wallet-open.jpg',
   },
   {
     categorySlug: 'leather-belts',
@@ -60,6 +61,7 @@ const FALLBACK_ITEMS = [
     shapePreset: 'backpack',
     leatherColor: '#C59B82',
     imageUrl: '/images/hero/backpack.jpg',
+    openImageUrl: '/images/hero/backpack-open.jpg',
   },
   {
     categorySlug: 'laptop-bags',
@@ -71,6 +73,7 @@ const FALLBACK_ITEMS = [
     shapePreset: 'laptop_bag',
     leatherColor: '#56392C',
     imageUrl: '/images/hero/laptop-bag.jpg',
+    openImageUrl: '/images/hero/laptop-bag-open.jpg',
   },
   {
     categorySlug: 'travel-bags',
@@ -385,35 +388,25 @@ function OrbitingStudioImageNode({
               alt={`${item.categoryName} open view`}
               draggable={false}
               initial={reducedMotion ? false : { opacity: 0, scale: 0.94, rotateX: -12 }}
-              animate={{ opacity: 1, scale: 1.06, rotateX: 0 }}
+              animate={{ opacity: 1, scale: 1.08, rotateX: 0 }}
               exit={reducedMotion ? undefined : { opacity: 0, scale: 0.94, rotateX: 10 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="h-[90%] w-[90%] object-contain drop-shadow-[0_24px_30px_rgba(61,40,31,0.22)]"
             />
           ) : (
-            <div className="relative flex h-full w-full items-center justify-center">
-              {isCenter && !hasOpenImage && (
-                <ProductInsertAnimation
-                  categorySlug={item.categorySlug}
-                  shapePreset={item.shapePreset}
-                  isOpen={isInteriorOpen}
-                  reducedMotion={reducedMotion}
-                />
-              )}
-              <motion.img
-                key="closed-exterior"
-                src={cutoutSrc}
-                alt={item.categoryName}
-                draggable={false}
-                animate={
-                  isCenter && isInteriorOpen && !reducedMotion
-                    ? { opacity: 1, scale: 1.07, rotateX: -6, rotateY: 5 }
-                    : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
-                }
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-0 h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
-              />
-            </div>
+            <motion.img
+              key="closed-exterior"
+              src={cutoutSrc}
+              alt={item.categoryName}
+              draggable={false}
+              animate={
+                isCenter && isInteriorOpen && !reducedMotion
+                  ? { opacity: 1, scale: 1.07, rotateX: -5, rotateY: 5 }
+                  : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
+              }
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
+            />
           )}
         </AnimatePresence>
       </motion.div>
