@@ -14,6 +14,7 @@ import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
+import ProductOpenInterior from './ProductOpenInterior.jsx';
 
 const FALLBACK_ITEMS = [
   {
@@ -276,6 +277,8 @@ function OrbitingStudioImageNode({
   reducedMotion,
   isMobile,
   pointer,
+  isInteriorOpen,
+  onToggleInterior,
   onSelect,
 }) {
   const nodeRef = useRef(null);
@@ -333,22 +336,31 @@ function OrbitingStudioImageNode({
     <div
       ref={nodeRef}
       onClick={() => {
-        if (!isCenter) onSelect(index);
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      role={isCenter ? undefined : 'button'}
-      tabIndex={isCenter ? undefined : 0}
-      aria-label={isCenter ? undefined : `Focus ${item.categoryName}`}
-      onKeyDown={(e) => {
-        if (!isCenter && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
+        if (isCenter) {
+          onToggleInterior();
+        } else {
           onSelect(index);
         }
       }}
-      className={`absolute left-1/2 top-1/2 -ml-36 -mt-36 flex h-72 w-72 select-none flex-col items-center justify-center sm:-ml-48 sm:-mt-48 sm:h-96 sm:w-96 ${
-        isCenter ? 'pointer-events-none' : 'cursor-pointer'
-      }`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role="button"
+      tabIndex={0}
+      aria-label={
+        isCenter
+          ? isInteriorOpen
+            ? `Close ${item.categoryName} interior`
+            : `Open ${item.categoryName} interior`
+          : `Focus ${item.categoryName}`
+      }
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (isCenter) onToggleInterior();
+          else onSelect(index);
+        }
+      }}
+      className="absolute left-1/2 top-1/2 -ml-36 -mt-36 flex h-72 w-72 cursor-pointer select-none flex-col items-center justify-center sm:-ml-48 sm:-mt-48 sm:h-96 sm:w-96"
     >
       <motion.div
         animate={
@@ -363,20 +375,50 @@ function OrbitingStudioImageNode({
         style={{ transformPerspective: 1000 }}
         className="relative flex h-full w-full items-center justify-center"
       >
-        <img
-          src={cutoutSrc}
-          alt={item.categoryName}
-          draggable={false}
-          className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
-        />
+        <AnimatePresence mode="wait">
+          {isCenter && isInteriorOpen ? (
+            <motion.div
+              key="open-interior"
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.86, rotateX: -18 }}
+              animate={{ opacity: 1, scale: 1, rotateX: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.86, rotateX: 16 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformPerspective: 1000 }}
+              className="flex w-full items-center justify-center px-2"
+            >
+              <ProductOpenInterior
+                categorySlug={item.categorySlug}
+                shapePreset={item.shapePreset}
+                reducedMotion={reducedMotion}
+              />
+            </motion.div>
+          ) : (
+            <motion.img
+              key="closed-exterior"
+              src={cutoutSrc}
+              alt={item.categoryName}
+              draggable={false}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.92, rotateX: 12 }}
+              animate={{ opacity: 1, scale: 1, rotateX: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.9, rotateX: -14 }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
+            />
+          )}
+        </AnimatePresence>
       </motion.div>
 
-      {/* Soft ground shadow beneath the central floating product */}
+      {/* Soft ground shadow & subtle Open/Close cue beneath the central floating product */}
       {isCenter && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none -mt-3 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
-        />
+        <div className="flex flex-col items-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none -mt-2 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
+          />
+          <span className="mt-1 rounded-full border border-beige-300/90 bg-ivory-50/90 px-3 py-0.5 text-[10px] font-medium tracking-wider text-leather-700 shadow-sm backdrop-blur-sm">
+            {isInteriorOpen ? 'Inside View • Tap to Close' : 'Tap to Open Interior'}
+          </span>
+        </div>
       )}
 
       {/* Hover category pill for orbiting products */}
@@ -396,6 +438,8 @@ function OrbitalStudioImageStage({
   reducedMotion,
   isMobile,
   pointer,
+  isInteriorOpen,
+  onToggleInterior,
   onSelect,
 }) {
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
@@ -419,6 +463,8 @@ function OrbitalStudioImageStage({
           reducedMotion={reducedMotion}
           isMobile={isMobile}
           pointer={pointer}
+          isInteriorOpen={isInteriorOpen}
+          onToggleInterior={onToggleInterior}
           onSelect={onSelect}
         />
       ))}
@@ -676,6 +722,7 @@ export default function AntigravityHero3D({ hero3d }) {
   const transitionMs = Math.max(2500, Number(hero3d?.transitionDurationMs ?? 5000));
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isInteriorOpen, setIsInteriorOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
@@ -720,6 +767,20 @@ export default function AntigravityHero3D({ hero3d }) {
     }, transitionMs);
     return () => clearInterval(timer);
   }, [prefersReduced, isPaused, items.length, transitionMs]);
+
+  // Open product interior shortly after arriving at center, then close before orbiting out
+  useEffect(() => {
+    setIsInteriorOpen(false);
+    if (prefersReduced || isPaused) return undefined;
+    const openAt = Math.min(950, Math.round(transitionMs * 0.2));
+    const closeAt = Math.max(openAt + 1200, transitionMs - 950);
+    const openTimer = setTimeout(() => setIsInteriorOpen(true), openAt);
+    const closeTimer = setTimeout(() => setIsInteriorOpen(false), closeAt);
+    return () => {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+    };
+  }, [activeIndex, prefersReduced, isPaused, transitionMs]);
 
   const safeIndex = activeIndex % items.length;
   const currentItem = items[safeIndex] || items[0];
@@ -810,6 +871,8 @@ export default function AntigravityHero3D({ hero3d }) {
             reducedMotion={Boolean(prefersReduced)}
             isMobile={isMobile}
             pointer={pointer}
+            isInteriorOpen={isInteriorOpen}
+            onToggleInterior={() => setIsInteriorOpen((prev) => !prev)}
             onSelect={(idx) => setActiveIndex(idx)}
           />
         )}
