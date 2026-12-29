@@ -798,12 +798,18 @@ export default function AntigravityHero3D({ hero3d }) {
     <section
       onMouseMove={handleMouseMove}
       aria-label="Interactive Zero-Gravity Leather Showroom"
-      className="relative flex min-h-[88vh] flex-col justify-between overflow-hidden border-b border-beige-200 bg-gradient-to-b from-ivory-100 via-beige-100/60 to-ivory-100"
+      className="relative flex min-h-[88vh] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100"
     >
-      {/* Subtle radial showroom glow */}
+      {/* Sunlit architectural showroom background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(214,181,165,0.28),transparent_62%)]"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/images/hero/showroom-bg.jpg')" }}
+      />
+      {/* Subtle readability gradient for top bar and bottom editorial text */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ivory-100/35 via-transparent to-ivory-100/85"
       />
 
       {/* Top Editorial Bar */}
