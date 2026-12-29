@@ -50,6 +50,30 @@ function formatInr(paise) {
   }).format(paise / 100);
 }
 
+function getHexLuminance(hex) {
+  if (!hex || typeof hex !== 'string') return 120;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return 120;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function getVariantToneStyle(activeVariant, baseVariant) {
+  if (!activeVariant || activeVariant?.images?.length > 0) return undefined;
+  if (!baseVariant || activeVariant.sku === baseVariant.sku) return undefined;
+  const activeLum = getHexLuminance(activeVariant.colorHex);
+  const baseLum = getHexLuminance(baseVariant.colorHex);
+  if (activeLum < baseLum - 15) {
+    return { filter: 'brightness(0.74) contrast(1.14) saturate(0.86)' };
+  }
+  if (activeLum > baseLum + 15) {
+    return { filter: 'brightness(1.16) saturate(0.84) sepia(0.12)' };
+  }
+  return { filter: 'hue-rotate(-8deg) saturate(1.08)' };
+}
+
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const dispatch = useDispatch();
@@ -149,6 +173,11 @@ export default function ProductDetailPage() {
           )
       ),
     [wishlistData, product]
+  );
+
+  const variantToneStyle = useMemo(
+    () => getVariantToneStyle(activeVariant, variants[0]),
+    [activeVariant, variants]
   );
 
   const galleryImages = useMemo(() => {
@@ -390,7 +419,8 @@ export default function ProductDetailPage() {
                   <img
                     src={img.url}
                     alt={img.alt || `${product.name} view ${idx + 1}`}
-                    className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
+                    style={variantToneStyle}
+                    className={`h-full w-full transition-all duration-500 group-hover:scale-105 ${
                       img.imgClass || 'object-contain p-6'
                     }`}
                   />
