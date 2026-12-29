@@ -943,15 +943,7 @@ export default function AntigravityHero3D({ hero3d }) {
         <div className="grid items-end gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">
-              {/* Sunlit spotlight halo behind the zoomed active product */}
-      {isCenter && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
-        />
-      )}
-
-      <motion.div
+              <motion.div
                 key={currentItem?.categorySlug || safeIndex}
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -996,15 +988,7 @@ export default function AntigravityHero3D({ hero3d }) {
               </button>
 
               <AnimatePresence mode="wait">
-                {/* Sunlit spotlight halo behind the zoomed active product */}
-      {isCenter && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
-        />
-      )}
-
-      <motion.div
+                <motion.div
                   key={currentItem?.categorySlug || safeIndex}
                   initial={prefersReduced ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
