@@ -96,7 +96,7 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const maxDim = 720;
+        const maxDim = 1200;
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -372,12 +372,12 @@ export default function ProductDetailPage() {
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
-    // Ensure a 4-panel 2x2 studio gallery (edge-to-edge fill with zero inner padding gaps)
+    // Ensure a 4-panel 2x2 studio gallery (sharp native resolution without blurry upscaling)
     const cropStyles = [
       'object-cover object-center',
       'object-cover object-center -scale-x-100',
-      'object-cover object-center scale-110',
-      'object-cover scale-125 object-[65%_35%]',
+      'object-cover object-[35%_55%]',
+      'object-cover object-[65%_40%]',
     ];
     const isDefaultColor =
       !activeVariant?.colorHex || activeVariant.colorHex === variants[0]?.colorHex;
