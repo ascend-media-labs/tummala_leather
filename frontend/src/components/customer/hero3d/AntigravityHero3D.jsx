@@ -166,7 +166,7 @@ function useTransparentCutout(src) {
           const dg = data[p + 1] - bgG;
           const db = data[p + 2] - bgB;
           const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-          return dist < 52;
+          return dist < 62;
         };
 
         // Seed flood-fill from all 4 outer edges
@@ -245,8 +245,8 @@ function useTransparentCutout(src) {
               const dg = data[p + 1] - bgG;
               const db = data[p + 2] - bgB;
               const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-              if (dist < 72) {
-                data[p + 3] = Math.round(((dist - 30) / 42) * 255);
+              if (dist < 86) {
+                data[p + 3] = Math.round(((dist - 38) / 48) * 255);
                 if (data[p + 3] < 0) data[p + 3] = 0;
               }
             }
@@ -297,8 +297,8 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const rx = isMobile ? 132 : 310;
-    const ry = isMobile ? 64 : 112;
+    const rx = isMobile ? 128 : 300;
+    const ry = isMobile ? 54 : 82;
 
     let targetX = 0;
     let targetY = isCenter ? -10 : 0;
@@ -365,7 +365,7 @@ function OrbitingStudioImageNode({
           else onSelect(index);
         }
       }}
-      className="absolute left-1/2 top-1/2 -ml-36 -mt-36 flex h-72 w-72 cursor-pointer select-none flex-col items-center justify-center sm:-ml-48 sm:-mt-48 sm:h-96 sm:w-96"
+      className="absolute left-1/2 top-1/2 -ml-32 -mt-32 flex h-64 w-64 cursor-pointer select-none flex-col items-center justify-center sm:-ml-36 sm:-mt-36 sm:h-72 sm:w-72 lg:-ml-40 lg:-mt-40 lg:h-80 lg:w-80"
     >
       <motion.div
         animate={
@@ -443,11 +443,11 @@ function OrbitalStudioImageStage({
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
 
   return (
-    <div className="relative flex h-[320px] w-full items-center justify-center overflow-visible sm:h-[380px] lg:h-[410px]">
+    <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[320px] lg:h-full lg:max-h-[370px]">
       {/* Delicate champagne orbital ring */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[140px] w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[230px] sm:w-[640px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[120px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[170px] sm:w-[600px]"
       />
 
       {items.map((item, idx) => (
@@ -798,7 +798,7 @@ export default function AntigravityHero3D({ hero3d }) {
     <section
       onMouseMove={handleMouseMove}
       aria-label="Interactive Zero-Gravity Leather Showroom"
-      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-104px)] lg:min-h-[600px] lg:max-h-[780px]"
+      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-106px)] lg:min-h-[460px] lg:max-h-[760px]"
     >
       {/* Sunlit architectural showroom background */}
       <div
@@ -844,10 +844,10 @@ export default function AntigravityHero3D({ hero3d }) {
         onPointerDown={() => {
           if (!useStudioImageOrbital) setDragging(true);
         }}
-        className="relative z-0 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
+        className="relative z-0 mx-auto flex min-h-0 w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
       >
         {webglSupported && !useStudioImageOrbital ? (
-          <div className="h-[340px] w-full sm:h-[400px] lg:h-[430px]">
+          <div className="h-[280px] w-full sm:h-[330px] lg:h-full lg:max-h-[380px]">
             <Canvas
               shadows
               dpr={[1, 2]}
