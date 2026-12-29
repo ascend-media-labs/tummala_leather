@@ -89,15 +89,17 @@ export default function HomePage() {
       />
 
       {/* 1. Interactive 3D Antigravity Hero Showroom */}
-      <Suspense
-        fallback={
-          <div className="flex min-h-[84vh] items-center justify-center border-b border-beige-200 bg-ivory-100">
-            <p className="font-serif text-xl text-espresso-700">Loading 3D Leather Showroom...</p>
-          </div>
-        }
-      >
-        <AntigravityHero3D hero3d={home.settings?.hero3d} />
-      </Suspense>
+      {home.settings?.hero3d?.enabled !== false && (
+        <Suspense
+          fallback={
+            <div className="flex min-h-[84vh] items-center justify-center border-b border-beige-200 bg-ivory-100">
+              <p className="font-serif text-xl text-espresso-700">Loading 3D Leather Showroom...</p>
+            </div>
+          }
+        >
+          <AntigravityHero3D hero3d={home.settings?.hero3d} />
+        </Suspense>
+      )}
 
       {isError && (
         <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">

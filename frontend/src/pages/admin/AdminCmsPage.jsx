@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Plus, Power, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -252,6 +252,28 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           <form onSubmit={handleSaveCms} className="space-y-4">
             {activeTab === 'hero3d' && (
               <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-beige-200 bg-ivory-100 p-3.5">
+                  <div>
+                    <p className="text-sm font-semibold text-espresso-900">
+                      3D Antigravity Hero Showroom
+                    </p>
+                    <p className="text-xs text-espresso-700">
+                      Provide a .glb/.gltf URL for true 360° 3D models, or a transparent PNG URL for an honest floating studio showcase.
+                    </p>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
+                    <input
+                      type="checkbox"
+                      checked={hero3dConfig.enabled !== false}
+                      onChange={(e) =>
+                        setHero3dConfig({ ...hero3dConfig, enabled: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-leather-600"
+                    />
+                    Enabled on Homepage
+                  </label>
+                </div>
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input
                     label="Rotation Speed (rad/s)"
@@ -294,7 +316,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                         items: [
                           ...prev.items,
                           {
-                            categorySlug: 'new-category',
+                            categorySlug: `category-${prev.items.length + 1}`,
                             categoryName: 'New Leather Category',
                             headline: 'Handcrafted in India',
                             tagline: 'Full-grain leather craftsmanship.',
@@ -316,118 +338,205 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                 </div>
 
                 <div className="space-y-4">
-                  {hero3dConfig.items.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="space-y-3 rounded-xl border border-beige-200 bg-ivory-100 p-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-espresso-900">
-                          #{idx + 1} — {item.categoryName || 'Untitled'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setHero3dConfig((prev) => ({
-                              ...prev,
-                              items: prev.items.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          className="text-xs text-pastel-terracotta hover:underline"
-                        >
-                          Remove
-                        </button>
+                  {hero3dConfig.items.map((item, idx) => {
+                    const moveItem = (dir) => {
+                      const target = idx + dir;
+                      if (target < 0 || target >= hero3dConfig.items.length) return;
+                      const next = [...hero3dConfig.items];
+                      const [moved] = next.splice(idx, 1);
+                      next.splice(target, 0, moved);
+                      const reindexed = next.map((entry, i) => ({ ...entry, sortOrder: i + 1 }));
+                      setHero3dConfig({ ...hero3dConfig, items: reindexed });
+                    };
+                    return (
+                      <div
+                        key={item.categorySlug || idx}
+                        className="space-y-3 rounded-xl border border-beige-200 bg-ivory-100 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-espresso-900">
+                              #{idx + 1} — {item.categoryName || 'Untitled'}
+                            </span>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-espresso-700">
+                              <input
+                                type="checkbox"
+                                checked={item.isActive !== false}
+                                onChange={(e) => {
+                                  const next = [...hero3dConfig.items];
+                                  next[idx] = { ...next[idx], isActive: e.target.checked };
+                                  setHero3dConfig({ ...hero3dConfig, items: next });
+                                }}
+                                className="h-3.5 w-3.5 accent-leather-600"
+                              />
+                              Active
+                            </label>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => moveItem(-1)}
+                              disabled={idx === 0}
+                              aria-label="Move item up"
+                              className="rounded-md border border-beige-300 bg-ivory-50 p-1 text-espresso-800 hover:bg-beige-100 disabled:opacity-40"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveItem(1)}
+                              disabled={idx === hero3dConfig.items.length - 1}
+                              aria-label="Move item down"
+                              className="rounded-md border border-beige-300 bg-ivory-50 p-1 text-espresso-800 hover:bg-beige-100 disabled:opacity-40"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHero3dConfig((prev) => ({
+                                  ...prev,
+                                  items: prev.items
+                                    .filter((_, i) => i !== idx)
+                                    .map((entry, i) => ({ ...entry, sortOrder: i + 1 })),
+                                }))
+                              }
+                              className="ml-2 text-xs text-pastel-terracotta hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-4">
+                          <Input
+                            label="Category Name"
+                            value={item.categoryName || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], categoryName: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                          />
+                          <Input
+                            label="Category Slug"
+                            value={item.categorySlug || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], categorySlug: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                          />
+                          <Input
+                            label="Headline"
+                            value={item.headline || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], headline: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <Input
+                              label="CTA Label"
+                              value={item.ctaLabel || 'Shop Collection'}
+                              onChange={(e) => {
+                                const next = [...hero3dConfig.items];
+                                next[idx] = { ...next[idx], ctaLabel: e.target.value };
+                                setHero3dConfig({ ...hero3dConfig, items: next });
+                              }}
+                            />
+                            <Input
+                              label="CTA Link"
+                              value={item.ctaLink || ''}
+                              onChange={(e) => {
+                                const next = [...hero3dConfig.items];
+                                next[idx] = { ...next[idx], ctaLink: e.target.value };
+                                setHero3dConfig({ ...hero3dConfig, items: next });
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <Input
+                          label="Tagline"
+                          value={item.tagline || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], tagline: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                        />
+                        <div className="grid gap-3 sm:grid-cols-4">
+                          <SelectDropdown
+                            label="3D Shape Preset"
+                            value={item.shapePreset || 'handbag'}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], shapePreset: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                            options={[
+                              { value: 'handbag', label: 'Handbag' },
+                              { value: 'wallet', label: 'Wallet' },
+                              { value: 'belt', label: 'Belt' },
+                              { value: 'backpack', label: 'Backpack' },
+                              { value: 'laptop_bag', label: 'Laptop Bag' },
+                              { value: 'travel_bag', label: 'Travel Bag' },
+                              { value: 'footwear', label: 'Footwear' },
+                              { value: 'jacket', label: 'Jacket' },
+                            ]}
+                          />
+                          <div>
+                            <label className="mb-1 block text-xs font-medium text-espresso-800">
+                              Leather Color
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={item.leatherColor || '#A8795C'}
+                                onChange={(e) => {
+                                  const next = [...hero3dConfig.items];
+                                  next[idx] = { ...next[idx], leatherColor: e.target.value };
+                                  setHero3dConfig({ ...hero3dConfig, items: next });
+                                }}
+                                aria-label="Pick leather color"
+                                className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-beige-300 bg-ivory-50 p-1"
+                              />
+                              <input
+                                type="text"
+                                value={item.leatherColor || '#A8795C'}
+                                onChange={(e) => {
+                                  const next = [...hero3dConfig.items];
+                                  next[idx] = { ...next[idx], leatherColor: e.target.value };
+                                  setHero3dConfig({ ...hero3dConfig, items: next });
+                                }}
+                                className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-3 py-2 text-sm text-espresso-900"
+                              />
+                            </div>
+                          </div>
+                          <Input
+                            label="3D Model URL (.glb/.gltf)"
+                            value={item.modelUrl || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], modelUrl: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                            placeholder="Optional GLB URL"
+                          />
+                          <Input
+                            label="Fallback PNG URL"
+                            value={item.imageUrl || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], imageUrl: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                            placeholder="Optional PNG URL"
+                          />
+                        </div>
                       </div>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <Input
-                          label="Category Name"
-                          value={item.categoryName || ''}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], categoryName: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                        />
-                        <Input
-                          label="Headline"
-                          value={item.headline || ''}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], headline: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                        />
-                        <Input
-                          label="CTA Link"
-                          value={item.ctaLink || ''}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], ctaLink: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                        />
-                      </div>
-                      <Input
-                        label="Tagline"
-                        value={item.tagline || ''}
-                        onChange={(e) => {
-                          const next = [...hero3dConfig.items];
-                          next[idx] = { ...next[idx], tagline: e.target.value };
-                          setHero3dConfig({ ...hero3dConfig, items: next });
-                        }}
-                      />
-                      <div className="grid gap-3 sm:grid-cols-4">
-                        <SelectDropdown
-                          label="3D Shape Preset"
-                          value={item.shapePreset || 'handbag'}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], shapePreset: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                          options={[
-                            { value: 'handbag', label: 'Handbag' },
-                            { value: 'wallet', label: 'Wallet' },
-                            { value: 'belt', label: 'Belt' },
-                            { value: 'backpack', label: 'Backpack' },
-                            { value: 'laptop_bag', label: 'Laptop Bag' },
-                            { value: 'travel_bag', label: 'Travel Bag' },
-                            { value: 'footwear', label: 'Footwear' },
-                            { value: 'jacket', label: 'Jacket' },
-                          ]}
-                        />
-                        <Input
-                          label="Leather Color"
-                          value={item.leatherColor || '#A8795C'}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], leatherColor: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                        />
-                        <Input
-                          label="3D Model URL (.glb/.gltf)"
-                          value={item.modelUrl || ''}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], modelUrl: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                          placeholder="Optional GLB URL"
-                        />
-                        <Input
-                          label="Fallback PNG URL"
-                          value={item.imageUrl || ''}
-                          onChange={(e) => {
-                            const next = [...hero3dConfig.items];
-                            next[idx] = { ...next[idx], imageUrl: e.target.value };
-                            setHero3dConfig({ ...hero3dConfig, items: next });
-                          }}
-                          placeholder="Optional PNG URL"
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
