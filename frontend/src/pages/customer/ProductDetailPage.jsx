@@ -832,60 +832,58 @@ export default function ProductDetailPage() {
                 {product.description}
               </p>
             )}
-
-            {/* Pincode Delivery Checker */}
-            <form
-              onSubmit={handlePincodeCheck}
-              className="rounded-2xl border border-beige-200 bg-ivory-50 p-4"
-            >
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-espresso-900">
-                <Truck className="h-4 w-4 text-leather-600" />
-                Check Pan-India Delivery
-              </label>
-              <div className="mt-2.5 flex gap-2">
-                <Input
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                  placeholder="Enter 6-digit pincode (e.g. 500033)"
-                  maxLength={6}
-                />
-                <Button type="submit" variant="secondary" isLoading={checkingPincode}>
-                  Check
-                </Button>
-              </div>
-              {pincodeData?.data && (
-                <p className="mt-2 text-xs text-pastel-sage">
-                  Estimated delivery to {pincodeData.data.pincode} in{' '}
-                  {pincodeData.data.estimatedDaysMin}–{pincodeData.data.estimatedDaysMax} business
-                  days.
-                </p>
-              )}
-              {pincodeError && (
-                <p className="mt-2 text-xs text-pastel-terracotta">
-                  {pincodeError?.data?.message || 'Invalid pincode'}
-                </p>
-              )}
-            </form>
-
-            {/* Material & Care */}
-            <div className="space-y-4 border-t border-beige-200 pt-5 text-sm leading-relaxed text-espresso-700">
-              <div>
-                <h3 className="font-serif text-base font-semibold text-espresso-900">
-                  Material & Care
-                </h3>
-                <p className="mt-1 text-xs">
-                  <strong>Leather:</strong> {product.leatherMaterial}
-                </p>
-                {product.careInstructions && (
-                  <p className="mt-1 text-xs">
-                    <strong>Care:</strong> {product.careInstructions}
-                  </p>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       </div>
+
+      {/* Delivery Check & Material Care */}
+      <section className="mt-10 grid gap-6 border-t border-beige-200 pt-8 md:grid-cols-2">
+        <form
+          onSubmit={handlePincodeCheck}
+          className="rounded-2xl border border-beige-200 bg-ivory-50 p-5"
+        >
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-espresso-900">
+            <Truck className="h-4 w-4 text-leather-600" />
+            Check Pan-India Delivery
+          </label>
+          <div className="mt-2.5 flex gap-2">
+            <Input
+              value={pincode}
+              onChange={(e) => setPincode(e.target.value)}
+              placeholder="Enter 6-digit pincode (e.g. 500033)"
+              maxLength={6}
+            />
+            <Button type="submit" variant="secondary" isLoading={checkingPincode}>
+              Check
+            </Button>
+          </div>
+          {pincodeData?.data && (
+            <p className="mt-2 text-xs text-pastel-sage">
+              Estimated delivery to {pincodeData.data.pincode} in{' '}
+              {pincodeData.data.estimatedDaysMin}–{pincodeData.data.estimatedDaysMax} business days.
+            </p>
+          )}
+          {pincodeError && (
+            <p className="mt-2 text-xs text-pastel-terracotta">
+              {pincodeError?.data?.message || 'Invalid pincode'}
+            </p>
+          )}
+        </form>
+
+        <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-5 text-sm leading-relaxed text-espresso-700">
+          <h3 className="font-serif text-base font-semibold text-espresso-900">
+            Material &amp; Care
+          </h3>
+          <p className="mt-2 text-xs">
+            <strong>Leather:</strong> {product.leatherMaterial}
+          </p>
+          {product.careInstructions && (
+            <p className="mt-1.5 text-xs">
+              <strong>Care:</strong> {product.careInstructions}
+            </p>
+          )}
+        </div>
+      </section>
 
       {/* Reviews */}
       <section className="mt-16 border-t border-beige-200 pt-12">
