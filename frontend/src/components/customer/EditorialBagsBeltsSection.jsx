@@ -133,7 +133,6 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   const prefersReduced = useReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
   const active = EDITORIAL_COLLECTIONS[activeIdx] || EDITORIAL_COLLECTIONS[0];
-  const bannerHandbagSrc = useTransparentCutout('/images/hero/handbag.jpg');
 
   const spotlightProduct = useMemo(() => {
     const beltOrBag = products.find((p) =>
@@ -179,9 +178,9 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           </div>
           <div className="relative z-10 flex items-center justify-center lg:col-span-6 lg:justify-end">
             <img
-              src={bannerHandbagSrc}
-              alt="Tummala Atelier Handcrafted Leather Handbag"
-              className="h-56 w-56 object-contain drop-shadow-[0_24px_32px_rgba(24,14,10,0.45)] sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+              src="/images/hero/leather-swatches.jpg"
+              alt="Tummala Atelier Full-Grain Leather Swatches"
+              className="h-56 w-full max-w-[360px] rounded-2xl object-cover shadow-[0_20px_35px_rgba(24,14,10,0.45)] sm:h-64 lg:h-72 lg:max-w-[400px]"
             />
           </div>
         </div>
