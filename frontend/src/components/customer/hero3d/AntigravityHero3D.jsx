@@ -326,41 +326,45 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const spacing = isMobile ? 115 : 170;
-    const rowWidth = Math.max(1, total - 1) * spacing;
+    const spacing = isMobile ? 105 : 155;
+    const centerClearance = isMobile ? 32 : 52;
+    const wrapThreshold = (total * spacing) * 0.5;
+
+    // Signed circular slot relative to activeIndex: 0 is center, negative is left, positive is right
+    let slot = (index - activeIndex) % total;
+    if (slot > total / 2) slot -= total;
+    if (slot < -total / 2) slot += total;
 
     let targetX = 0;
-    let targetY = isCenter ? -10 : 0;
-    let targetScale = isCenter ? 1 : 0.5;
-    let targetZIndex = 25;
+    let targetY = -10;
+    let targetScale = 1.06;
+    let targetZIndex = 30;
     let targetOpacity = 1;
 
     if (!isCenter && total > 1) {
-      const orbitIdx = index < activeIndex ? index : index - 1;
-      const orbitCount = total - 1;
-      const rawPhase = ((orbitIdx / orbitCount) + (reducedMotion ? 0 : t * orbitSpeed * 0.14)) % 1;
-      const centeredPhase = rawPhase > 0.5 ? rawPhase - 1 : rawPhase; // -0.5 .. +0.5
-
-      targetX = centeredPhase * rowWidth + (reducedMotion ? 0 : pointer.x * 14);
+      targetX =
+        slot * spacing +
+        Math.sign(slot) * centerClearance +
+        (reducedMotion ? 0 : pointer.x * 12);
       targetY =
-        -6 +
-        (reducedMotion ? 0 : Math.sin(centeredPhase * Math.PI * 2 + t * 1.2) * 10 - pointer.y * 8);
+        -4 +
+        (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
 
-      const edgeDist = Math.abs(centeredPhase);
-      const edgeFade = edgeDist > 0.42 ? Math.max(0, 1 - (edgeDist - 0.42) / 0.08) : 1;
-      const behindCenter = Math.abs(targetX) < (isMobile ? 75 : 115);
+      const absSlot = Math.abs(slot);
+      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.55 : 0.92;
 
-      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.42 : 0.5;
-      targetZIndex = behindCenter ? 10 : 18;
-      targetOpacity = behindCenter ? 0.32 * edgeFade : 0.94 * edgeFade;
+      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.42 : 0.48;
+      targetZIndex = 20 - Math.round(absSlot);
+      targetOpacity = edgeFade;
 
-      // Snap across wrap-around boundary instead of sliding backwards across the stage
-      if (Math.abs(targetX - posRef.current.x) > rowWidth * 0.5) {
+      // Snap invisibly across the far wrap-around boundary
+      if (Math.abs(targetX - posRef.current.x) > wrapThreshold) {
         posRef.current.x = targetX;
+        posRef.current.opacity = 0;
       }
     } else if (!reducedMotion) {
       targetX = pointer.x * 10;
-      targetY = Math.sin(t * 1.35) * 10 - pointer.y * 8;
+      targetY = -12 + Math.sin(t * 1.35) * 9 - pointer.y * 8;
     }
 
     const lerp = Math.min(1, dt * (reducedMotion ? 18 : 5.5));
@@ -405,6 +409,14 @@ function OrbitingStudioImageNode({
       }}
       className="absolute left-1/2 top-1/2 -ml-32 -mt-32 flex h-64 w-64 cursor-pointer select-none flex-col items-center justify-center sm:-ml-36 sm:-mt-36 sm:h-72 sm:w-72 lg:-ml-40 lg:-mt-40 lg:h-80 lg:w-80"
     >
+      {/* Sunlit spotlight halo behind the zoomed active product */}
+      {isCenter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
+        />
+      )}
+
       <motion.div
         animate={
           isCenter && !reducedMotion
@@ -444,7 +456,11 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
+              className={`h-[88%] w-[88%] object-contain transition-all duration-300 ${
+                isCenter
+                  ? 'brightness-105 contrast-[1.03] drop-shadow-[0_28px_36px_rgba(61,40,31,0.28)]'
+                  : 'drop-shadow-[0_16px_22px_rgba(61,40,31,0.16)]'
+              }`}
             />
           ) : null}
         </AnimatePresence>
@@ -927,7 +943,15 @@ export default function AntigravityHero3D({ hero3d }) {
         <div className="grid items-end gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">
-              <motion.div
+              {/* Sunlit spotlight halo behind the zoomed active product */}
+      {isCenter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
+        />
+      )}
+
+      <motion.div
                 key={currentItem?.categorySlug || safeIndex}
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -972,7 +996,15 @@ export default function AntigravityHero3D({ hero3d }) {
               </button>
 
               <AnimatePresence mode="wait">
-                <motion.div
+                {/* Sunlit spotlight halo behind the zoomed active product */}
+      {isCenter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
+        />
+      )}
+
+      <motion.div
                   key={currentItem?.categorySlug || safeIndex}
                   initial={prefersReduced ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
