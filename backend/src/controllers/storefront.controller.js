@@ -97,7 +97,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
         banners,
         reviews,
         settings: settings
-          ? { ...settings, hero3d: settings.hero3d?.items?.length ? settings.hero3d : DEFAULT_HERO_3D }
+          ? { ...settings, hero3d: settings?.hero3d ?? DEFAULT_HERO_3D }
           : { hero3d: DEFAULT_HERO_3D },
       },
       'Homepage data fetched successfully'
@@ -144,7 +144,7 @@ export const getPublicCmsContent = asyncHandler(async (_req, res) => {
         legalPolicyVersions: settings?.legalPolicyVersions || [],
         faqs: settings?.faqs || [],
         seoDefaults: settings?.seoDefaults || null,
-        hero3d: settings?.hero3d?.items?.length ? settings.hero3d : DEFAULT_HERO_3D,
+        hero3d: settings?.hero3d ?? DEFAULT_HERO_3D,
       },
       'CMS content fetched'
     )
