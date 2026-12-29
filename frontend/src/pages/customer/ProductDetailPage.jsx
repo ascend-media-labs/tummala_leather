@@ -402,13 +402,6 @@ export default function ProductDetailPage() {
     activeVariant?.images?.[0]?.url ||
     product?.images?.[0]?.url ||
     (product ? resolveLeatherImage(product) : '');
-  const recoloredUrl = useRecoloredProductImage(
-    rawBaseUrl,
-    activeVariant?.colorHex,
-    variants[0]?.colorHex,
-    Boolean(activeVariant?.images?.length > 0),
-    'studio'
-  );
 
   const tryOnBaseUrl = useMemo(() => {
     const searchStr = `${product?.name || ''} ${product?.slug || ''} ${
@@ -438,16 +431,8 @@ export default function ProductDetailPage() {
     return '/images/collections/womens-collection.jpg';
   }, [product]);
 
-  const recoloredTryOnUrl = useRecoloredProductImage(
-    tryOnBaseUrl,
-    activeVariant?.colorHex,
-    variants[0]?.colorHex,
-    false,
-    'tryon'
-  );
-
   const galleryImages = useMemo(() => {
-    const baseUrl = recoloredUrl || rawBaseUrl;
+    const baseUrl = rawBaseUrl;
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
@@ -459,13 +444,11 @@ export default function ProductDetailPage() {
       'object-cover object-top',
     ];
 
-    const isDefaultColor =
-      !activeVariant?.colorHex || activeVariant.colorHex === variants[0]?.colorHex;
     const result = [];
     for (let i = 0; i < 4; i += 1) {
       if (i === 3) {
         result.push({
-          url: recoloredTryOnUrl || tryOnBaseUrl,
+          url: tryOnBaseUrl,
           alt: `${baseAlt} on model try-on`,
           imgClass: 'object-cover object-top',
           isTryOn: true,
@@ -475,18 +458,15 @@ export default function ProductDetailPage() {
       const source =
         activeVariant?.images?.[i] ||
         (activeVariant?.images?.length ? null : product?.images?.[i]);
-      const tileUrl = !isDefaultColor && !activeVariant?.images?.length
-        ? recoloredUrl
-        : source?.url || baseUrl;
       result.push({
-        url: tileUrl,
+        url: source?.url || baseUrl,
         alt: source?.alt || `${baseAlt} view ${i + 1}`,
         imgClass: source?.url ? 'object-cover object-center' : cropStyles[i],
         isTryOn: false,
       });
     }
     return result;
-  }, [activeVariant, variants, product, recoloredUrl, rawBaseUrl, recoloredTryOnUrl, tryOnBaseUrl]);
+  }, [activeVariant, product, rawBaseUrl, tryOnBaseUrl]);
 
   const handleSelectColor = (colorObj) => {
     if (!colorObj.hasStock) return;
@@ -765,37 +745,6 @@ export default function ProductDetailPage() {
                 ) : (
                   <span className="font-medium text-pastel-terracotta">Out of Stock</span>
                 )}
-              </div>
-            </div>
-
-            {/* Color Selection */}
-            <div>
-              <p className="text-sm text-espresso-700">
-                Color{' '}
-                <span className="ml-2 font-medium text-espresso-900">{selectedColor}</span>
-              </p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {colors.map((c) => {
-                  const active = selectedColor === c.color;
-                  return (
-                    <button
-                      key={c.color}
-                      type="button"
-                      disabled={!c.hasStock}
-                      onClick={() => handleSelectColor(c)}
-                      title={c.hasStock ? c.color : `${c.color} (Out of stock)`}
-                      aria-label={`Select color ${c.color}`}
-                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all ${
-                        active
-                          ? 'ring-2 ring-espresso-900 ring-offset-2 ring-offset-ivory-100'
-                          : 'border-beige-300'
-                      } ${!c.hasStock ? 'cursor-not-allowed opacity-40' : 'hover:scale-105'}`}
-                      style={{ backgroundColor: c.colorHex }}
-                    >
-                      {active && <Check className="h-3.5 w-3.5 text-ivory-50 drop-shadow" />}
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
