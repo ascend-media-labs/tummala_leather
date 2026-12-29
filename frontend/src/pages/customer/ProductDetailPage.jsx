@@ -189,11 +189,11 @@ export default function ProductDetailPage() {
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
-    // Ensure a 4-panel 2x2 studio gallery (using distinct detail crops when < 4 photos exist)
+    // Ensure a 4-panel 2x2 studio gallery (edge-to-edge fill with zero inner padding gaps)
     const cropStyles = [
-      'object-contain p-6',
-      'object-contain p-6 -scale-x-100',
-      'object-contain p-10 scale-110',
+      'object-cover object-center',
+      'object-cover object-center -scale-x-100',
+      'object-cover object-center scale-110',
       'object-cover scale-125 object-[65%_35%]',
     ];
     const result = [];
@@ -202,7 +202,7 @@ export default function ProductDetailPage() {
       result.push({
         url: source.url,
         alt: source.alt || `${baseAlt} view ${i + 1}`,
-        imgClass: raw[i] ? 'object-contain p-6' : cropStyles[i],
+        imgClass: raw[i] ? 'object-cover object-center' : cropStyles[i],
       });
     }
     return result;
@@ -408,7 +408,7 @@ export default function ProductDetailPage() {
         {/* Left: Clean 2x2 Studio Image Gallery */}
         <div className="lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-1.5">
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
@@ -421,7 +421,7 @@ export default function ProductDetailPage() {
                     alt={img.alt || `${product.name} view ${idx + 1}`}
                     style={variantToneStyle}
                     className={`h-full w-full transition-all duration-500 group-hover:scale-105 ${
-                      img.imgClass || 'object-contain p-6'
+                      img.imgClass || 'object-cover object-center'
                     }`}
                   />
                   <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
