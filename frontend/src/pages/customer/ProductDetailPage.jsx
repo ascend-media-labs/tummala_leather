@@ -187,6 +187,16 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
         }
 
         // 2. Measure mean luminance of leather pixels for accurate tone mapping
+        const isLeatherPixel = (r, g, b) => {
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          // Skip neutral studio floor shadows, silver laptops, white stitching, cream pages
+          if (sat < 24 || (Math.abs(r - b) < 28 && luma > 115)) return false;
+          // Skip gleaming brass / gold hardware (buckles, zippers, corner plates)
+          if (r > 145 && g > 110 && r - b > 48 && g - b > 28 && luma > 125) return false;
+          return true;
+        };
+
         let lumSum = 0;
         let lumCount = 0;
         for (let i = 0; i < w * h; i += 1) {
@@ -195,30 +205,32 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
           const r = data[p];
           const g = data[p + 1];
           const b = data[p + 2];
-          const sat = Math.max(r, g, b) - Math.min(r, g, b);
-          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (sat > 16 && !(luma > 175 && sat < 30)) {
-            lumSum += luma;
+          if (isLeatherPixel(r, g, b)) {
+            lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
             lumCount += 1;
           }
         }
         const meanLum = lumCount > 0 ? lumSum / lumCount : 110;
 
-        // 3. Recolor ONLY leather pixels, keeping background & neutral interiors untouched
+        // 3. Recolor ONLY leather pixels, keeping brass hardware & floor shadows natural
         for (let i = 0; i < w * h; i += 1) {
           if (visited[i]) continue;
           const p = i * 4;
           const r = data[p];
           const g = data[p + 1];
           const b = data[p + 2];
-          const sat = Math.max(r, g, b) - Math.min(r, g, b);
-          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (sat <= 14 && luma > 155) continue; // keep silver laptop, pages, white stitching
+          if (!isLeatherPixel(r, g, b)) continue;
 
-          const ratio = Math.min(2.1, luma / Math.max(30, meanLum));
-          data[p] = Math.min(255, Math.max(0, Math.round(targetRgb.r * ratio)));
-          data[p + 1] = Math.min(255, Math.max(0, Math.round(targetRgb.g * ratio)));
-          data[p + 2] = Math.min(255, Math.max(0, Math.round(targetRgb.b * ratio)));
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const ratio = Math.min(1.9, luma / Math.max(32, meanLum));
+          const tr = Math.min(255, Math.max(0, targetRgb.r * ratio));
+          const tg = Math.min(255, Math.max(0, targetRgb.g * ratio));
+          const tb = Math.min(255, Math.max(0, targetRgb.b * ratio));
+
+          // Blend 82% target leather tone + 18% original grain nuance for realism
+          data[p] = Math.round(tr * 0.82 + r * 0.18);
+          data[p + 1] = Math.round(tg * 0.82 + g * 0.18);
+          data[p + 2] = Math.round(tb * 0.82 + b * 0.18);
         }
 
         ctx.putImageData(imageData, 0, 0);
