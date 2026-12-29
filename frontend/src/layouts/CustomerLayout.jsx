@@ -196,7 +196,7 @@ export default function CustomerLayout() {
       <CookieConsentBanner />
 
       <footer className="border-t border-beige-200 bg-beige-100/70">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-4 lg:px-8">
           <div className="md:col-span-2">
             <BrandLogo />
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-espresso-700">

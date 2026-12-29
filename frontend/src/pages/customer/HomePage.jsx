@@ -78,7 +78,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="pb-16">
+    <div className="pb-4">
       <SeoHead
         title="Tummala Group — Handcrafted Leather Goods"
         description="Discover Tummala Group's handcrafted pastel and classic leather bags, wallets, belts, and accessories across India."
@@ -107,7 +107,7 @@ export default function HomePage() {
       )}
 
       {isError && (
-        <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
           <ErrorState
             title="Unable to load storefront catalog"
             message="Please check that the backend API is running."
@@ -117,9 +117,9 @@ export default function HomePage() {
       )}
 
       {/* 2. Shop by Category */}
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-ivory-50/95 px-6 py-10 shadow-soft sm:px-12 sm:py-12">
-          <div className="mb-8 text-left">
+      <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl bg-ivory-50/95 px-6 py-6 shadow-soft sm:px-10 sm:py-7">
+          <div className="mb-5 text-left">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
               Curated Categories
             </p>
@@ -166,7 +166,7 @@ export default function HomePage() {
                 ))}
               </div>
 
-              <div className="mt-10 flex justify-center">
+              <div className="mt-5 flex justify-center">
                 {categories.length > 5 ? (
                   <button
                     type="button"
@@ -228,7 +228,7 @@ export default function HomePage() {
       />
 
       {/* 6. Leather Craftsmanship Storytelling */}
-      <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden border border-beige-200 bg-beige-100/60 lg:grid-cols-12">
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-6">
             <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
@@ -266,7 +266,7 @@ export default function HomePage() {
 
       {/* 7. Promotional Collection Banners */}
       {collectionBanners.length > 0 && (
-        <section className="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 md:grid-cols-2">
             {collectionBanners.map((banner) => (
               <Link
@@ -294,7 +294,7 @@ export default function HomePage() {
       )}
 
       {/* 8. Brand Benefits */}
-      <section className="mx-auto mt-16 grid max-w-7xl gap-6 px-4 sm:grid-cols-3 sm:px-6 lg:px-8">
+      <section className="mx-auto mt-6 grid max-w-7xl gap-4 px-4 sm:grid-cols-3 sm:px-6 lg:px-8">
         {[
           {
             icon: Sparkles,
@@ -326,8 +326,8 @@ export default function HomePage() {
       </section>
 
       {/* 9. Customer Reviews (Real DB-Backed Only) */}
-      <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 border-b border-beige-200 pb-4">
+      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-4 border-b border-beige-200 pb-3">
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             Verified Voices
           </p>
@@ -364,8 +364,8 @@ export default function HomePage() {
       </section>
 
       {/* 10. Instagram Showcase */}
-      <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-8 text-left shadow-soft">
+      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-6 text-left shadow-soft">
           <Instagram className="h-6 w-6 text-leather-600" />
           <h2 className="mt-3 text-2xl font-semibold text-espresso-900">
             Follow @{instagramHandle}
@@ -412,8 +412,8 @@ export default function HomePage() {
       </section>
 
       {/* 11. Newsletter Subscription */}
-      <section className="mx-auto mt-16 max-w-3xl px-4 text-left sm:px-6">
-        <Card className="bg-beige-100/60 p-8 sm:p-10">
+      <section className="mx-auto mt-6 max-w-3xl px-4 text-left sm:px-6">
+        <Card className="bg-beige-100/60 p-6 sm:p-8">
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             Join the Atelier
           </p>
