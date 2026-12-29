@@ -141,50 +141,58 @@ function buildProduct({
 export async function ensureStarterCatalog() {
   if (!isDbReady()) return { seeded: false, reason: 'db_not_ready' };
 
-  await SiteSettings.findOneAndUpdate(
-    { key: 'default' },
-    {
-      $setOnInsert: {
-        key: 'default',
-        brandName: 'Tummala Group',
-        tagline: 'Fine Leather Atelier',
-        freeShippingThresholdPaise: 199900,
-        defaultShippingFeePaise: 9900,
-        taxRateBps: 1800,
-        returnWindowDays: 7,
-      },
-    },
-    { upsert: true, new: true }
-  );
+  const existingSettings = await SiteSettings.findOne({ key: 'default' });
+  if (!existingSettings) {
+    await SiteSettings.create({
+      key: 'default',
+      brandName: 'Tummala Group',
+      tagline: 'Fine Leather Atelier',
+      freeShippingThresholdPaise: 199900,
+      defaultShippingFeePaise: 9900,
+      taxRateBps: 1800,
+      returnWindowDays: 7,
+    });
+  }
 
   const catMap = {};
   for (const def of STARTER_CATEGORIES) {
-    const cat = await Category.findOneAndUpdate(
-      { slug: def.slug },
-      { $setOnInsert: { ...def, isActive: true } },
-      { upsert: true, new: true }
-    );
+    let cat = await Category.findOne({ slug: def.slug });
+    if (!cat) {
+      cat = await Category.create({ ...def, isActive: true });
+    } else if (!cat.name || !cat.image?.url) {
+      cat = await Category.findOneAndUpdate(
+        { slug: def.slug },
+        {
+          name: cat.name || def.name,
+          description: cat.description || def.description,
+          image: cat.image?.url ? cat.image : def.image,
+          sortOrder: cat.sortOrder ?? def.sortOrder,
+          isActive: true,
+        },
+        { new: true }
+      );
+    }
     catMap[def.slug] = cat;
   }
 
-  const bagChart = await SizeChart.findOneAndUpdate(
-    { name: 'Standard Tote & Crossbody Chart' },
-    {
-      $setOnInsert: {
-        name: 'Standard Tote & Crossbody Chart',
-        category: catMap['leather-bags']._id,
-        unit: 'cm',
-        columns: ['Size', 'Width', 'Height', 'Depth', 'Strap Drop'],
-        rows: [
-          { label: 'Mini', values: ['22', '16', '8', '55'] },
-          { label: 'Medium', values: ['30', '24', '12', '28'] },
-          { label: 'Large Tote', values: ['38', '30', '14', '26'] },
-        ],
-        measurementNotes: 'Measurements may vary by ±0.5 cm due to handcrafting.',
-      },
-    },
-    { upsert: true, new: true }
-  );
+  // If the live DB already had 'wallets-cardholders', link wallet products there too
+  const altWalletsCat = await Category.findOne({ slug: 'wallets-cardholders' });
+
+  let bagChart = await SizeChart.findOne({ name: 'Standard Tote & Crossbody Chart' });
+  if (!bagChart) {
+    bagChart = await SizeChart.create({
+      name: 'Standard Tote & Crossbody Chart',
+      category: catMap['leather-bags']._id,
+      unit: 'cm',
+      columns: ['Size', 'Width', 'Height', 'Depth', 'Strap Drop'],
+      rows: [
+        { label: 'Mini', values: ['22', '16', '8', '55'] },
+        { label: 'Medium', values: ['30', '24', '12', '28'] },
+        { label: 'Large Tote', values: ['38', '30', '14', '26'] },
+      ],
+      measurementNotes: 'Measurements may vary by ±0.5 cm due to handcrafting.',
+    });
+  }
 
   const starterProducts = [
     // 1. Leather Handbags (3)
@@ -523,12 +531,29 @@ export async function ensureStarterCatalog() {
     }),
   ];
 
-  for (const product of starterProducts) {
-    await Product.findOneAndUpdate(
-      { slug: product.slug },
-      { $setOnInsert: product },
-      { upsert: true, new: true }
+  if (altWalletsCat) {
+    starterProducts.push(
+      buildProduct({
+        name: 'Classic Bi-Fold Leather Cardholder',
+        slug: 'classic-bifold-cardholder-wc',
+        categoryId: altWalletsCat._id,
+        image: '/images/hero/wallet.jpg',
+        price: 139900,
+        mrp: 179900,
+        color: 'Espresso',
+        colorHex: '#654536',
+        sku: 'TG-WC-BIF-OS',
+      })
     );
+  }
+
+  for (const product of starterProducts) {
+    const existing = await Product.findOne({ slug: product.slug });
+    if (!existing) {
+      await Product.create(product);
+    } else if (!existing.name || !existing.category || existing.status !== 'published') {
+      await Product.findOneAndUpdate({ slug: product.slug }, product, { new: true });
+    }
   }
 
   return { seeded: true, categories: STARTER_CATEGORIES.length, products: starterProducts.length };
