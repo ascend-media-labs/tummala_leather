@@ -54,7 +54,7 @@ export default function CustomerLayout() {
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}
-          className="block border-b border-beige-200 bg-beige-100 px-4 py-1.5 text-center text-[11px] font-medium tracking-wider text-espresso-800 hover:bg-beige-200/70"
+          className="block border-b border-beige-200 bg-espresso-900 px-4 py-1.5 text-center text-[11px] font-medium tracking-wider text-ivory-50"
         >
           {settings?.announcementBar?.text ||
             'TIMELESS ARTISTRY IN LEATHER • PAN-INDIA SHIPPING • UPI & CARD PAYMENTS'}
@@ -62,13 +62,13 @@ export default function CustomerLayout() {
       )}
 
       <header className="sticky top-0 z-40 border-b border-beige-200 bg-ivory-50/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-8">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100 md:hidden"
+              className="rounded-lg p-1 text-espresso-800 hover:bg-beige-100 md:hidden sm:p-1.5"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -94,12 +94,12 @@ export default function CustomerLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search products"
-              className="rounded-full p-2 text-espresso-800 transition-colors hover:bg-beige-100"
+              className="rounded-full p-1.5 text-espresso-800 transition-colors hover:bg-beige-100 sm:p-2"
             >
               <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -117,7 +117,7 @@ export default function CustomerLayout() {
                 <Link
                   to="/profile"
                   aria-label="My Account"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-medium text-espresso-900 hover:bg-beige-200"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-medium text-espresso-900 hover:ring-1 hover:ring-ink"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{user?.name?.split(' ')[0]}</span>
@@ -174,7 +174,7 @@ export default function CustomerLayout() {
               className={({ isActive }) =>
                 `rounded-xl px-4 py-3 text-sm font-medium ${
                   isActive
-                    ? 'bg-beige-100 text-leather-600'
+                    ? 'bg-espresso-900 text-ivory-50'
                     : 'text-espresso-800 hover:bg-beige-100/60'
                 }`
               }
