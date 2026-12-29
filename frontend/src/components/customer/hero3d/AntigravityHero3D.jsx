@@ -443,7 +443,7 @@ function OrbitalStudioImageStage({
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
 
   return (
-    <div className="relative flex h-[400px] w-full items-center justify-center overflow-visible sm:h-[500px] lg:h-[560px]">
+    <div className="relative flex h-[320px] w-full items-center justify-center overflow-visible sm:h-[380px] lg:h-[410px]">
       {/* Delicate champagne orbital ring */}
       <div
         aria-hidden="true"
@@ -798,7 +798,7 @@ export default function AntigravityHero3D({ hero3d }) {
     <section
       onMouseMove={handleMouseMove}
       aria-label="Interactive Zero-Gravity Leather Showroom"
-      className="relative flex min-h-[88vh] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100"
+      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-104px)] lg:min-h-[600px] lg:max-h-[780px]"
     >
       {/* Sunlit architectural showroom background */}
       <div
@@ -813,7 +813,7 @@ export default function AntigravityHero3D({ hero3d }) {
       />
 
       {/* Top Editorial Bar */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-6 sm:px-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-8">
         <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
           <Sparkles className="h-3.5 w-3.5" />
           Zero-Gravity Leather Showroom
@@ -847,7 +847,7 @@ export default function AntigravityHero3D({ hero3d }) {
         className="relative z-0 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
       >
         {webglSupported && !useStudioImageOrbital ? (
-          <div className="h-[420px] w-full sm:h-[520px] lg:h-[590px]">
+          <div className="h-[340px] w-full sm:h-[400px] lg:h-[430px]">
             <Canvas
               shadows
               dpr={[1, 2]}
@@ -884,8 +884,8 @@ export default function AntigravityHero3D({ hero3d }) {
       </div>
 
       {/* Bottom Typography & Interactive Category Rail */}
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-8">
-        <div className="grid items-end gap-6 lg:grid-cols-12">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-5 sm:px-8">
+        <div className="grid items-end gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">
               <motion.div
@@ -895,16 +895,16 @@ export default function AntigravityHero3D({ hero3d }) {
                 exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.35 }}
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-leather-600">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-leather-600">
                   {currentItem?.categoryName}
                 </p>
-                <h1 className="mt-1.5 font-serif text-3xl font-semibold leading-tight text-espresso-900 sm:text-5xl">
+                <h1 className="mt-1 font-serif text-2xl font-semibold leading-tight text-espresso-900 sm:text-4xl">
                   {currentItem?.headline}
                 </h1>
-                <p className="mt-2 max-w-lg text-sm text-espresso-700 sm:text-base">
+                <p className="mt-1.5 max-w-lg text-xs text-espresso-700 sm:text-sm">
                   {currentItem?.tagline}
                 </p>
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <div className="mt-3.5 flex flex-wrap items-center gap-3">
                   <Link to={currentItem?.ctaLink || '/shop'}>
                     <Button variant="editorial" size="lg">
                       {currentItem?.ctaLabel || 'Shop Collection'}
