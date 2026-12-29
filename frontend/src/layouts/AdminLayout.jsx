@@ -110,7 +110,7 @@ export default function AdminLayout() {
     <div className="flex min-h-screen bg-ivory-100 text-espresso-900">
       <SeoHead title="Admin Console — Tummala Group" noindex />
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform overflow-y-auto border-r border-beige-200 bg-rose-100/75 backdrop-blur-sm transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 transform overflow-y-auto border-r border-beige-200 bg-rose-100/75 backdrop-blur-sm transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -119,7 +119,7 @@ export default function AdminLayout() {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-200/60 lg:hidden"
+            className="rounded-lg p-1.5 text-espresso-700 hover:ring-1 hover:ring-ink lg:hidden"
             aria-label="Close Sidebar"
           >
             <X className="h-5 w-5" />
@@ -145,7 +145,7 @@ export default function AdminLayout() {
                         `flex items-center gap-3 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors ${
                           isActive
                             ? 'bg-espresso-900 text-ivory-50 shadow-card'
-                            : 'text-espresso-800 hover:bg-beige-200/60 hover:text-espresso-900'
+                            : 'text-espresso-800 hover:ring-1 hover:ring-ink hover:text-espresso-900'
                         }`
                       }
                     >
