@@ -113,19 +113,30 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor, mode = '
         const visited = new Uint8Array(w * h);
 
         if (mode === 'studio') {
-          // 1. Sample 4 corners to protect studio background from recoloring
-          const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
-          let bgR = 0;
-          let bgG = 0;
-          let bgB = 0;
-          for (const c of corners) {
-            bgR += data[c];
-            bgG += data[c + 1];
-            bgB += data[c + 2];
-          }
-          bgR /= 4;
-          bgG /= 4;
-          bgB /= 4;
+          // 1. Sample 8 border points (4 corners + 4 midpoints) to capture studio wall, shadows & floor
+          const sampleCoords = [
+            [4, 4],
+            [w - 5, 4],
+            [4, h - 5],
+            [w - 5, h - 5],
+            [Math.floor(w / 2), 4],
+            [Math.floor(w / 2), h - 5],
+            [4, Math.floor(h / 2)],
+            [w - 5, Math.floor(h / 2)],
+          ];
+          const bgSamples = sampleCoords.map(([sx, sy]) => {
+            const p = (Math.max(0, Math.min(h - 1, sy)) * w + Math.max(0, Math.min(w - 1, sx))) * 4;
+            return [data[p], data[p + 1], data[p + 2]];
+          });
+
+          const minBgDist = (r, g, b) => {
+            let minD = 999;
+            for (const [sr, sg, sb] of bgSamples) {
+              const d = Math.sqrt((r - sr) ** 2 + (g - sg) ** 2 + (b - sb) ** 2);
+              if (d < minD) minD = d;
+            }
+            return minD;
+          };
 
           const queue = new Int32Array(w * h);
           let head = 0;
@@ -136,10 +147,10 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor, mode = '
             const r = data[p];
             const g = data[p + 1];
             const b = data[p + 2];
-            const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+            const dist = minBgDist(r, g, b);
             const luma = 0.299 * r + 0.587 * g + 0.114 * b;
             const sat = Math.max(r, g, b) - Math.min(r, g, b);
-            return dist < 58 || (luma > 175 && sat < 24 && dist < 96);
+            return dist < 44 || (luma > 168 && sat < 36 && dist < 85);
           };
 
           for (let x = 0; x < w; x += 1) {
@@ -185,6 +196,20 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor, mode = '
             if (cy < h - 1 && !visited[curr + w] && isBg(curr + w)) {
               visited[curr + w] = 1;
               queue[tail++] = curr + w;
+            }
+          }
+
+          // Also store minBgDist check for enclosed holes (e.g. inside bag strap loops)
+          for (let i = 0; i < w * h; i += 1) {
+            if (visited[i]) continue;
+            const p = i * 4;
+            const r = data[p];
+            const g = data[p + 1];
+            const b = data[p + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            if (luma > 165 && sat < 38 && minBgDist(r, g, b) < 42) {
+              visited[i] = 1;
             }
           }
         }
@@ -394,6 +419,9 @@ export default function ProductDetailPage() {
     }
     if (/backpack|rucksack/.test(searchStr)) {
       return '/images/tryon/tryon-backpack.jpg';
+    }
+    if (/crossbody|sling|shoulder|clutch|satchel/.test(searchStr)) {
+      return '/images/tryon/tryon-crossbody.jpg';
     }
     if (/travel|duffel|weekender|luggage/.test(searchStr)) {
       return '/images/collections/travel-carry-collection.jpg';
