@@ -21,6 +21,7 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import ProductGridSection from '../../components/customer/ProductGridSection.jsx';
+import EditorialBagsBeltsSection from '../../components/customer/EditorialBagsBeltsSection.jsx';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 const AntigravityHero3D = lazy(() =>
@@ -195,6 +196,9 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* 2.5 Editorial Bags & Belts Showcase */}
+      <EditorialBagsBeltsSection products={[...featuredProducts, ...bestsellers]} />
 
       {/* 3. Featured Products */}
       <ProductGridSection
