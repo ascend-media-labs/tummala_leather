@@ -106,10 +106,166 @@ const FALLBACK_ITEMS = [
   },
 ];
 
-const FEATHER_MASK_STYLE = {
-  maskImage: 'radial-gradient(ellipse 74% 74% at 50% 50%, black 58%, transparent 98%)',
-  WebkitMaskImage: 'radial-gradient(ellipse 74% 74% at 50% 50%, black 58%, transparent 98%)',
-};
+const cutoutCache = new Map();
+
+function useTransparentCutout(src) {
+  const [resolvedSrc, setResolvedSrc] = useState(() => cutoutCache.get(src) || src);
+
+  useEffect(() => {
+    if (!src || typeof document === 'undefined') return undefined;
+    if (cutoutCache.has(src)) {
+      setResolvedSrc(cutoutCache.get(src));
+      return undefined;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        // Sample 4 corners to get studio ivory/beige background color
+        const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        for (const c of corners) {
+          bgR += data[c];
+          bgG += data[c + 1];
+          bgB += data[c + 2];
+        }
+        bgR /= 4;
+        bgG /= 4;
+        bgB /= 4;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        const isBgPixel = (idx) => {
+          const p = idx * 4;
+          const dr = data[p] - bgR;
+          const dg = data[p + 1] - bgG;
+          const db = data[p + 2] - bgB;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+          return dist < 52;
+        };
+
+        // Seed flood-fill from all 4 outer edges
+        for (let x = 0; x < w; x += 1) {
+          const top = x;
+          const bot = (h - 1) * w + x;
+          if (!visited[top] && isBgPixel(top)) {
+            visited[top] = 1;
+            queue[tail++] = top;
+          }
+          if (!visited[bot] && isBgPixel(bot)) {
+            visited[bot] = 1;
+            queue[tail++] = bot;
+          }
+        }
+        for (let y = 1; y < h - 1; y += 1) {
+          const left = y * w;
+          const right = y * w + (w - 1);
+          if (!visited[left] && isBgPixel(left)) {
+            visited[left] = 1;
+            queue[tail++] = left;
+          }
+          if (!visited[right] && isBgPixel(right)) {
+            visited[right] = 1;
+            queue[tail++] = right;
+          }
+        }
+
+        while (head < tail) {
+          const curr = queue[head++];
+          data[curr * 4 + 3] = 0;
+
+          const cx = curr % w;
+          const cy = (curr - cx) / w;
+
+          if (cx > 0) {
+            const n = curr - 1;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+          if (cx < w - 1) {
+            const n = curr + 1;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+          if (cy > 0) {
+            const n = curr - w;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+          if (cy < h - 1) {
+            const n = curr + w;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+        }
+
+        // Soft 1px edge feathering on pixels adjacent to removed background
+        for (let y = 1; y < h - 1; y += 1) {
+          for (let x = 1; x < w - 1; x += 1) {
+            const idx = y * w + x;
+            if (visited[idx]) continue;
+            const hasTransparentNeighbor =
+              visited[idx - 1] || visited[idx + 1] || visited[idx - w] || visited[idx + w];
+            if (hasTransparentNeighbor) {
+              const p = idx * 4;
+              const dr = data[p] - bgR;
+              const dg = data[p + 1] - bgG;
+              const db = data[p + 2] - bgB;
+              const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+              if (dist < 72) {
+                data[p + 3] = Math.round(((dist - 30) / 42) * 255);
+                if (data[p + 3] < 0) data[p + 3] = 0;
+              }
+            }
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        const outUrl = canvas.toDataURL('image/png');
+        cutoutCache.set(src, outUrl);
+        if (!cancelled) setResolvedSrc(outUrl);
+      } catch {
+        if (!cancelled) setResolvedSrc(src);
+      }
+    };
+    img.src = src;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return resolvedSrc;
+}
 
 function OrbitingStudioImageNode({
   item,
@@ -126,6 +282,7 @@ function OrbitingStudioImageNode({
   const posRef = useRef({ x: 0, y: 0, scale: 0.45, opacity: 1 });
   const [hovered, setHovered] = useState(false);
   const isCenter = index === activeIndex;
+  const cutoutSrc = useTransparentCutout(item.imageUrl);
 
   useAnimationFrame((timeMs, deltaMs) => {
     if (!nodeRef.current) return;
@@ -207,11 +364,10 @@ function OrbitingStudioImageNode({
         className="relative flex h-full w-full items-center justify-center"
       >
         <img
-          src={item.imageUrl}
+          src={cutoutSrc}
           alt={item.categoryName}
           draggable={false}
-          style={FEATHER_MASK_STYLE}
-          className="h-[88%] w-[88%] object-contain mix-blend-multiply drop-shadow-[0_22px_28px_rgba(61,40,31,0.18)]"
+          className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
         />
       </motion.div>
 
