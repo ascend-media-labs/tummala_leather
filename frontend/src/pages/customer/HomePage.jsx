@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -8,6 +8,8 @@ import toast from 'react-hot-toast';
 import {
   ArrowRight,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   Crown,
   Instagram,
   ShieldCheck,
@@ -35,6 +37,7 @@ const newsletterFormSchema = z.object({
 
 export default function HomePage() {
   const prefersReduced = useReducedMotion();
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const { data, isLoading, isError, refetch } = useGetHomepageDataQuery();
   const [subscribeNewsletter, { isLoading: subscribing }] = useSubscribeNewsletterMutation();
@@ -114,58 +117,83 @@ export default function HomePage() {
 
       {/* 2. Shop by Category */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
-        <div className="mb-8 flex items-end justify-between border-b border-beige-200 pb-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
+        <div className="rounded-3xl border border-beige-200/80 bg-ivory-50/95 px-6 py-10 shadow-soft sm:px-12 sm:py-12">
+          <div className="mb-8 text-center">
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
               Curated Categories
             </p>
-            <h2 className="mt-1 text-3xl font-semibold text-espresso-900">Shop by Category</h2>
+            <h2 className="mt-1 font-serif text-3xl font-semibold text-espresso-900">
+              Shop by Category
+            </h2>
           </div>
-          <Link to="/shop" className="text-xs font-semibold text-leather-600 hover:underline">
-            All Categories →
-          </Link>
-        </div>
 
-        {isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="h-36 animate-pulse rounded-2xl bg-beige-200/70" />
-            ))}
-          </div>
-        ) : categories.length === 0 ? (
-          <EmptyState
-            title="Categories Coming Soon"
-            description="Active leather categories will appear here once seeded or created in the admin dashboard."
-          />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat._id || cat.slug}
-                to={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-beige-200 bg-ivory-50 p-5 transition-all hover:border-leather-400 hover:shadow-card"
-              >
-                <div className="mb-3 flex h-32 items-center justify-center overflow-hidden rounded-xl bg-beige-100/50">
-                  <img
-                    src={resolveLeatherImage(cat)}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                  />
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="space-y-3">
+                  <div className="aspect-square animate-pulse rounded-2xl bg-beige-200/70" />
+                  <div className="mx-auto h-4 w-24 animate-pulse rounded bg-beige-200/70" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-serif text-xl font-semibold text-espresso-900 group-hover:text-leather-600">
-                    {cat.name}
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-espresso-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-                <p className="mt-2 line-clamp-2 text-xs text-espresso-700">
-                  {cat.description || 'Explore handcrafted leather pieces.'}
-                </p>
-              </Link>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          ) : categories.length === 0 ? (
+            <EmptyState
+              title="Categories Coming Soon"
+              description="Active leather categories will appear here once seeded or created in the admin dashboard."
+            />
+          ) : (
+            <>
+              <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8">
+                {(showAllCategories ? categories : categories.slice(0, 5)).map((cat) => (
+                  <Link
+                    key={cat._id || cat.slug}
+                    to={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                    className="group flex flex-col items-center text-center"
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-2xl border border-beige-200/70 bg-[#FAF7F2] p-3 shadow-[0_10px_24px_-8px_rgba(41,36,33,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-leather-400/60 group-hover:shadow-[0_16px_30px_-8px_rgba(101,69,54,0.24)]">
+                      <img
+                        src={resolveLeatherImage(cat)}
+                        alt={cat.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <span className="mt-3.5 text-sm font-medium tracking-wide text-espresso-900 transition-colors group-hover:text-leather-600">
+                      {cat.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mt-10 flex justify-center">
+                {categories.length > 5 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCategories((prev) => !prev)}
+                    className="group inline-flex flex-col items-center gap-1.5 text-xs font-semibold tracking-wide text-espresso-900 transition-colors hover:text-leather-600"
+                  >
+                    <span className="border-b-2 border-leather-500 pb-1 px-2">
+                      {showAllCategories ? 'Show less' : 'See more'}
+                    </span>
+                    {showAllCategories ? (
+                      <ChevronUp className="h-4 w-4 text-espresso-800 transition-transform group-hover:-translate-y-0.5" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-espresso-800 transition-transform group-hover:translate-y-0.5" />
+                    )}
+                  </button>
+                ) : (
+                  <Link
+                    to="/shop"
+                    className="group inline-flex flex-col items-center gap-1.5 text-xs font-semibold tracking-wide text-espresso-900 transition-colors hover:text-leather-600"
+                  >
+                    <span className="border-b-2 border-leather-500 pb-1 px-2">See more</span>
+                    <ChevronDown className="h-4 w-4 text-espresso-800 transition-transform group-hover:translate-y-0.5" />
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </section>
 
       {/* 3. Featured Products */}
