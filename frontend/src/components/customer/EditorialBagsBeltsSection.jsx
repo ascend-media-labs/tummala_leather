@@ -74,7 +74,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
     <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="overflow-hidden border border-beige-200 bg-ivory-50">
         {/* 1. Top Editorial Banner */}
-        <div className="relative flex min-h-[260px] flex-col items-center justify-center overflow-hidden bg-gradient-to-r from-[#5D4133] via-[#7A5643] to-[#563A2D] px-6 py-14 text-center sm:min-h-[320px]">
+        <div className="relative flex min-h-[260px] flex-col items-start justify-center overflow-hidden bg-gradient-to-r from-[#5D4133] via-[#7A5643] to-[#563A2D] px-6 py-14 text-left sm:min-h-[320px] sm:px-12">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(232,213,196,0.22),transparent_65%)]"

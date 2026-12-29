@@ -119,7 +119,7 @@ export default function HomePage() {
       {/* 2. Shop by Category */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-ivory-50/95 px-6 py-10 shadow-soft sm:px-12 sm:py-12">
-          <div className="mb-8 text-center">
+          <div className="mb-8 text-left">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
               Curated Categories
             </p>
@@ -365,8 +365,8 @@ export default function HomePage() {
 
       {/* 10. Instagram Showcase */}
       <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-8 text-center shadow-soft">
-          <Instagram className="mx-auto h-6 w-6 text-leather-600" />
+        <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-8 text-left shadow-soft">
+          <Instagram className="h-6 w-6 text-leather-600" />
           <h2 className="mt-3 text-2xl font-semibold text-espresso-900">
             Follow @{instagramHandle}
           </h2>
@@ -412,7 +412,7 @@ export default function HomePage() {
       </section>
 
       {/* 11. Newsletter Subscription */}
-      <section className="mx-auto mt-16 max-w-3xl px-4 text-center sm:px-6">
+      <section className="mx-auto mt-16 max-w-3xl px-4 text-left sm:px-6">
         <Card className="bg-beige-100/60 p-8 sm:p-10">
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             Join the Atelier
