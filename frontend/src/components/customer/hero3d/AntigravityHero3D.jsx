@@ -113,10 +113,13 @@ const FALLBACK_ITEMS = [
 const cutoutCache = new Map();
 
 function useTransparentCutout(src) {
-  const [resolvedSrc, setResolvedSrc] = useState(() => cutoutCache.get(src) || src);
+  const [resolvedSrc, setResolvedSrc] = useState(() => cutoutCache.get(src) || '');
 
   useEffect(() => {
-    if (!src || typeof document === 'undefined') return undefined;
+    if (!src || typeof document === 'undefined') {
+      setResolvedSrc('');
+      return undefined;
+    }
     if (cutoutCache.has(src)) {
       setResolvedSrc(cutoutCache.get(src));
       return undefined;
@@ -285,12 +288,29 @@ function OrbitingStudioImageNode({
   onSelect,
 }) {
   const nodeRef = useRef(null);
-  const posRef = useRef({ x: 0, y: 0, scale: 0.45, opacity: 1 });
-  const [hovered, setHovered] = useState(false);
   const isCenter = index === activeIndex;
+  const posRef = useRef(null);
+  if (!posRef.current) {
+    if (isCenter || total <= 1) {
+      posRef.current = { x: 0, y: -10, scale: 1, opacity: 1 };
+    } else {
+      const rxInit = isMobile ? 128 : 300;
+      const ryInit = isMobile ? 54 : 82;
+      const orbitIdx = index < activeIndex ? index : index - 1;
+      const angle = (orbitIdx / (total - 1)) * Math.PI * 2;
+      const depth = Math.sin(angle);
+      posRef.current = {
+        x: Math.cos(angle) * rxInit,
+        y: depth * ryInit,
+        scale: (isMobile ? 0.3 : 0.36) + (depth + 1) * 0.06,
+        opacity: 0.68 + (depth + 1) * 0.16,
+      };
+    }
+  }
+  const [hovered, setHovered] = useState(false);
   const cutoutSrc = useTransparentCutout(item.imageUrl);
   const openCutoutSrc = useTransparentCutout(item.openImageUrl || '');
-  const hasOpenImage = Boolean(item.openImageUrl);
+  const hasOpenImage = Boolean(item.openImageUrl && openCutoutSrc);
 
   useAnimationFrame((timeMs, deltaMs) => {
     if (!nodeRef.current) return;
@@ -393,21 +413,22 @@ function OrbitingStudioImageNode({
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="h-[90%] w-[90%] object-contain drop-shadow-[0_24px_30px_rgba(61,40,31,0.22)]"
             />
-          ) : (
+          ) : cutoutSrc ? (
             <motion.img
               key="closed-exterior"
               src={cutoutSrc}
               alt={item.categoryName}
               draggable={false}
+              initial={reducedMotion ? false : { opacity: 0 }}
               animate={
                 isCenter && isInteriorOpen && !reducedMotion
                   ? { opacity: 1, scale: 1.07, rotateX: -5, rotateY: 5 }
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
             />
-          )}
+          ) : null}
         </AnimatePresence>
       </motion.div>
 
