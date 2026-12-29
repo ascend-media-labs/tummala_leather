@@ -22,6 +22,7 @@ import { Badge, Button, Card } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import ProductGridSection from '../../components/customer/ProductGridSection.jsx';
 import EditorialBagsBeltsSection from '../../components/customer/EditorialBagsBeltsSection.jsx';
+import SignatureCollectionsSection from '../../components/customer/SignatureCollectionsSection.jsx';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 const AntigravityHero3D = lazy(() =>
@@ -151,7 +152,7 @@ export default function HomePage() {
                     to={`/shop?category=${encodeURIComponent(cat.slug)}`}
                     className="group flex flex-col items-center text-center"
                   >
-                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[#FAF7F2] p-3 shadow-[0_10px_24px_-8px_rgba(41,36,33,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_16px_30px_-8px_rgba(101,69,54,0.24)]">
+                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-ivory-50 p-3 shadow-[0_10px_24px_-8px_rgba(1,1,1,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_16px_30px_-8px_rgba(1,1,1,0.24)]">
                       <img
                         src={resolveLeatherImage(cat)}
                         alt={cat.name}
@@ -199,6 +200,9 @@ export default function HomePage() {
 
       {/* 2.5 Editorial Bags & Belts Showcase */}
       <EditorialBagsBeltsSection products={[...featuredProducts, ...bestsellers]} />
+
+      {/* 2.6 Signature Collections (Men's, Women's & Travel Lookbook) */}
+      <SignatureCollectionsSection />
 
       {/* 3. Featured Products */}
       <ProductGridSection
@@ -251,7 +255,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="relative min-h-[280px] overflow-hidden border-t border-beige-200 bg-[#2E211B] lg:col-span-6 lg:min-h-[360px] lg:border-l lg:border-t-0">
+          <div className="relative min-h-[280px] overflow-hidden border-t border-beige-200 bg-espresso-900 lg:col-span-6 lg:min-h-[360px] lg:border-l lg:border-t-0">
             {/* Slow cinematic Ken Burns camera pan across the leather atelier */}
             <motion.img
               src="/images/hero/atelier-craft.jpg"
@@ -285,13 +289,13 @@ export default function HomePage() {
                 <path
                   d="M 4 10 Q 90 4, 180 10 T 356 10"
                   fill="none"
-                  stroke="rgba(244,237,228,0.22)"
+                  stroke="rgba(255,255,255,0.22)"
                   strokeWidth="1.5"
                 />
                 <motion.path
                   d="M 4 10 Q 90 4, 180 10 T 356 10"
                   fill="none"
-                  stroke="#F4EDE4"
+                  stroke="#ffffff"
                   strokeWidth="2"
                   strokeDasharray="8 6"
                   strokeLinecap="round"
@@ -307,7 +311,7 @@ export default function HomePage() {
               </svg>
               <div className="flex items-center justify-between text-ivory-50">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-beige-200">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ivory-50">
                     Atelier Film • Hand-Stitched
                   </p>
                   <p className="mt-0.5 font-serif text-lg font-medium text-ivory-50">
