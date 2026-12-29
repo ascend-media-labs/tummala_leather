@@ -118,7 +118,7 @@ export default function HomePage() {
 
       {/* 2. Shop by Category */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-beige-200/80 bg-ivory-50/95 px-6 py-10 shadow-soft sm:px-12 sm:py-12">
+        <div className="rounded-3xl bg-ivory-50/95 px-6 py-10 shadow-soft sm:px-12 sm:py-12">
           <div className="mb-8 text-center">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
               Curated Categories
@@ -151,7 +151,7 @@ export default function HomePage() {
                     to={`/shop?category=${encodeURIComponent(cat.slug)}`}
                     className="group flex flex-col items-center text-center"
                   >
-                    <div className="aspect-square w-full overflow-hidden rounded-2xl border border-beige-200/70 bg-[#FAF7F2] p-3 shadow-[0_10px_24px_-8px_rgba(41,36,33,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-leather-400/60 group-hover:shadow-[0_16px_30px_-8px_rgba(101,69,54,0.24)]">
+                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[#FAF7F2] p-3 shadow-[0_10px_24px_-8px_rgba(41,36,33,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_16px_30px_-8px_rgba(101,69,54,0.24)]">
                       <img
                         src={resolveLeatherImage(cat)}
                         alt={cat.name}
