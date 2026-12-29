@@ -10,7 +10,18 @@ import {
 } from '@react-three/drei';
 import { AnimatePresence, motion, useAnimationFrame, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
+  Move3d,
+  Pause,
+  Play,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
@@ -409,19 +420,21 @@ function OrbitingStudioImageNode({
       }}
       className="absolute left-1/2 top-1/2 -ml-32 -mt-32 flex h-64 w-64 cursor-pointer select-none flex-col items-center justify-center sm:-ml-36 sm:-mt-36 sm:h-72 sm:w-72 lg:-ml-40 lg:-mt-40 lg:h-80 lg:w-80"
     >
-      {/* Strong sunlit spotlight aura & ring behind the zoomed active product */}
+      {/* ★ Featured badge + glowing champagne square frame around the zoomed active product */}
       {isCenter && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,252,245,0.96)_0%,rgba(218,176,138,0.52)_42%,transparent_72%)] blur-xl sm:h-96 sm:w-96"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,252,245,0.94)_0%,rgba(232,190,136,0.45)_45%,transparent_72%)] blur-xl sm:h-96 sm:w-96"
           />
-          <motion.div
+          <div
             aria-hidden="true"
-            animate={reducedMotion ? undefined : { scale: [0.96, 1.04, 0.96], opacity: [0.45, 0.8, 0.45] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border border-leather-400/50 shadow-[0_0_48px_rgba(197,155,130,0.45)] sm:h-72 sm:w-72"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-[1.5px] border-[#F8E2B4]/90 shadow-[0_0_26px_rgba(245,204,132,0.55),inset_0_0_18px_rgba(255,244,220,0.35)] sm:h-64 sm:w-64 lg:h-72 lg:w-72"
           />
+          <span className="pointer-events-none absolute -top-2 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#7A4928] px-3.5 py-1 text-[11px] font-semibold tracking-wide text-ivory-50 shadow-md sm:-top-1">
+            <Star className="h-3 w-3 fill-ivory-50 text-ivory-50" />
+            Featured
+          </span>
         </>
       )}
 
@@ -429,21 +442,21 @@ function OrbitingStudioImageNode({
         animate={
           isCenter && !reducedMotion
             ? {
-                rotateY: [0, 360],
-                rotateX: -pointer.y * 6,
-              }
+              rotateY: [0, 360],
+              rotateX: -pointer.y * 6,
+            }
             : { rotateY: 0, rotateX: 0 }
         }
         transition={
           isCenter && !reducedMotion
             ? {
-                rotateY: {
-                  duration: Math.max(4.5, 9 / Math.max(0.25, orbitSpeed * 2.5)),
-                  repeat: Infinity,
-                  ease: 'linear',
-                },
-                rotateX: { type: 'spring', stiffness: 120, damping: 18 },
-              }
+              rotateY: {
+                duration: Math.max(4.5, 9 / Math.max(0.25, orbitSpeed * 2.5)),
+                repeat: Infinity,
+                ease: 'linear',
+              },
+              rotateX: { type: 'spring', stiffness: 120, damping: 18 },
+            }
             : { type: 'spring', stiffness: 120, damping: 18 }
         }
         style={{ transformPerspective: 1000, transformStyle: 'preserve-3d' }}
@@ -475,11 +488,10 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-[88%] w-[88%] object-contain transition-all duration-300 ${
-                isCenter
+              className={`h-[88%] w-[88%] object-contain transition-all duration-300 ${isCenter
                   ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
                   : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
-              }`}
+                }`}
             />
           ) : null}
         </AnimatePresence>
@@ -513,16 +525,62 @@ function OrbitalStudioImageStage({
   isInteriorOpen,
   onToggleInterior,
   onSelect,
+  onPrev,
+  onNext,
 }) {
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
 
   return (
     <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[340px] lg:h-full lg:max-h-[410px]">
-      {/* Delicate horizontal zero-gravity track */}
-      <div
+      {/* Luminous curved champagne arc beneath the product row */}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-px w-[92%] max-w-4xl -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-rose-300/45 to-transparent"
-      />
+        viewBox="0 0 1200 110"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute bottom-4 left-1/2 h-20 w-[94%] max-w-6xl -translate-x-1/2 sm:bottom-6 sm:h-24"
+      >
+        <defs>
+          <linearGradient id="heroArcGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(255,244,220,0)" />
+            <stop offset="18%" stopColor="rgba(255,235,198,0.55)" />
+            <stop offset="50%" stopColor="rgba(255,248,232,0.95)" />
+            <stop offset="82%" stopColor="rgba(255,235,198,0.55)" />
+            <stop offset="100%" stopColor="rgba(255,244,220,0)" />
+          </linearGradient>
+          <filter id="heroArcBlur" x="-10%" y="-40%" width="120%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <path
+          d="M 40 30 Q 600 105 1160 30"
+          fill="none"
+          stroke="url(#heroArcGlow)"
+          strokeWidth="2.5"
+          filter="url(#heroArcBlur)"
+        />
+      </svg>
+
+      {/* Left & Right Stage Navigation Arrows */}
+      <button
+        type="button"
+        onClick={onPrev}
+        aria-label="Previous category"
+        className="absolute left-2 top-1/2 z-30 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-beige-200 bg-ivory-50/90 text-espresso-800 shadow-md backdrop-blur-sm transition-all hover:scale-105 hover:bg-ivory-50 sm:left-4 sm:h-10 sm:w-10"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onNext}
+        aria-label="Next category"
+        className="absolute right-2 top-1/2 z-30 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-beige-200 bg-ivory-50/90 text-espresso-800 shadow-md backdrop-blur-sm transition-all hover:scale-105 hover:bg-ivory-50 sm:right-4 sm:h-10 sm:w-10"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
 
       {items.map((item, idx) => (
         <OrbitingStudioImageNode
@@ -953,6 +1011,8 @@ export default function AntigravityHero3D({ hero3d }) {
             isInteriorOpen={isInteriorOpen}
             onToggleInterior={() => setIsInteriorOpen((prev) => !prev)}
             onSelect={(idx) => setActiveIndex(idx)}
+            onPrev={() => setActiveIndex((prev) => (prev - 1 + items.length) % items.length)}
+            onNext={() => setActiveIndex((prev) => (prev + 1) % items.length)}
           />
         )}
       </div>
@@ -996,49 +1056,56 @@ export default function AntigravityHero3D({ hero3d }) {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="flex items-center gap-2 lg:justify-end">
-              <button
-                type="button"
-                onClick={() => setActiveIndex((prev) => (prev - 1 + items.length) % items.length)}
-                aria-label="Previous category"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-ivory-50/90 text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentItem?.categorySlug || safeIndex}
-                  initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.25 }}
-                  className="relative overflow-hidden rounded-full border border-espresso-900 bg-espresso-900 px-4 py-1.5 text-xs font-medium text-ivory-50 shadow-sm"
-                >
-                  <span>{currentItem?.categoryName}</span>
-                  {!prefersReduced && !isPaused && (
-                    <motion.span
-                      key={`progress-${safeIndex}`}
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: transitionMs / 1000, ease: 'linear' }}
-                      style={{ transformOrigin: 'left' }}
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-leather-400"
-                    />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-
-              <button
-                type="button"
-                onClick={() => setActiveIndex((prev) => (prev + 1) % items.length)}
-                aria-label="Next category"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-ivory-50/90 text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+            <div className="grid grid-cols-2 divide-beige-300/70 sm:grid-cols-4 sm:divide-x">
+              <div className="flex flex-col items-center px-3 py-1 text-center">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5 text-espresso-800" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 4c1.5 1.5 8.5 1.5 10 0l2 3-2 4 2 6-3 3c-2-1.5-6-1.5-8 0l-3-3 2-6-2-4 2-3z" />
+                </svg>
+                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                  Genuine<br />Leather
+                </span>
+              </div>
+              <div className="flex flex-col items-center px-3 py-1 text-center">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5 text-espresso-800" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M18 4l-9 9m9-9l-2 5m2-5l-5 2M5 19c2-2 4-1 5-3s0-3 2-5" />
+                </svg>
+                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                  Hand<br />Stitched
+                </span>
+              </div>
+              <div className="flex flex-col items-center px-3 py-1 text-center">
+                <ShieldCheck className="h-5 w-5 stroke-[1.5] text-espresso-800" />
+                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                  Durable &amp;<br />Long-Lasting
+                </span>
+              </div>
+              <div className="flex flex-col items-center px-3 py-1 text-center">
+                <Leaf className="h-5 w-5 stroke-[1.5] text-espresso-800" />
+                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                  Eco-Friendly<br />Tanning
+                </span>
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* Bottom Center Pagination Dots */}
+        <div className="mt-3 flex items-center justify-center gap-2">
+          {items.map((dotItem, idx) => {
+            const active = idx === safeIndex;
+            return (
+              <button
+                key={dotItem.categorySlug || idx}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Focus ${dotItem.categoryName}`}
+                className={`h-2 rounded-full transition-all ${active
+                    ? 'w-5 bg-[#7A4928]'
+                    : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
+                  }`}
+              />
+            );
+          })}
         </div>
       </div>
     </section>
