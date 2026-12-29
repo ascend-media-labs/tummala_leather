@@ -326,29 +326,38 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const rx = isMobile ? 136 : 330;
-    const ry = isMobile ? 58 : 90;
+    const spacing = isMobile ? 115 : 170;
+    const rowWidth = Math.max(1, total - 1) * spacing;
 
     let targetX = 0;
     let targetY = isCenter ? -10 : 0;
-    let targetScale = isCenter ? 1 : 0.48;
+    let targetScale = isCenter ? 1 : 0.5;
     let targetZIndex = 25;
     let targetOpacity = 1;
 
     if (!isCenter && total > 1) {
       const orbitIdx = index < activeIndex ? index : index - 1;
       const orbitCount = total - 1;
-      const baseAngle = (orbitIdx / orbitCount) * Math.PI * 2;
-      const angle = baseAngle + (reducedMotion ? 0 : t * orbitSpeed);
-      const depth = Math.sin(angle); // -1 (back) to +1 (front)
+      const rawPhase = ((orbitIdx / orbitCount) + (reducedMotion ? 0 : t * orbitSpeed * 0.14)) % 1;
+      const centeredPhase = rawPhase > 0.5 ? rawPhase - 1 : rawPhase; // -0.5 .. +0.5
 
-      targetX = Math.cos(angle) * rx + (reducedMotion ? 0 : pointer.x * 16);
+      targetX = centeredPhase * rowWidth + (reducedMotion ? 0 : pointer.x * 14);
       targetY =
-        depth * ry +
-        (reducedMotion ? 0 : Math.sin(angle * 2 + t * 1.1) * 14 - pointer.y * 10);
-      targetScale = hovered ? (isMobile ? 0.56 : 0.64) : (isMobile ? 0.4 : 0.48) + (depth + 1) * 0.07;
-      targetZIndex = Math.round(12 + depth * 8);
-      targetOpacity = 0.68 + (depth + 1) * 0.16;
+        -6 +
+        (reducedMotion ? 0 : Math.sin(centeredPhase * Math.PI * 2 + t * 1.2) * 10 - pointer.y * 8);
+
+      const edgeDist = Math.abs(centeredPhase);
+      const edgeFade = edgeDist > 0.42 ? Math.max(0, 1 - (edgeDist - 0.42) / 0.08) : 1;
+      const behindCenter = Math.abs(targetX) < (isMobile ? 75 : 115);
+
+      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.42 : 0.5;
+      targetZIndex = behindCenter ? 10 : 18;
+      targetOpacity = behindCenter ? 0.32 * edgeFade : 0.94 * edgeFade;
+
+      // Snap across wrap-around boundary instead of sliding backwards across the stage
+      if (Math.abs(targetX - posRef.current.x) > rowWidth * 0.5) {
+        posRef.current.x = targetX;
+      }
     } else if (!reducedMotion) {
       targetX = pointer.x * 10;
       targetY = Math.sin(t * 1.35) * 10 - pointer.y * 8;
@@ -474,10 +483,10 @@ function OrbitalStudioImageStage({
 
   return (
     <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[340px] lg:h-full lg:max-h-[410px]">
-      {/* Delicate champagne orbital ring */}
+      {/* Delicate horizontal zero-gravity track */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[126px] w-[276px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[180px] sm:w-[660px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-px w-[92%] max-w-4xl -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-transparent via-rose-300/45 to-transparent"
       />
 
       {items.map((item, idx) => (
