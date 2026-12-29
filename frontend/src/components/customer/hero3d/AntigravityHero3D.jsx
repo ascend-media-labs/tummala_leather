@@ -315,24 +315,7 @@ function OrbitingStudioImageNode({
 }) {
   const nodeRef = useRef(null);
   const isCenter = index === activeIndex;
-  const posRef = useRef(null);
-  if (!posRef.current) {
-    if (isCenter || total <= 1) {
-      posRef.current = { x: 0, y: -10, scale: 1, opacity: 1 };
-    } else {
-      const rxInit = isMobile ? 128 : 300;
-      const ryInit = isMobile ? 54 : 82;
-      const orbitIdx = index < activeIndex ? index : index - 1;
-      const angle = (orbitIdx / (total - 1)) * Math.PI * 2;
-      const depth = Math.sin(angle);
-      posRef.current = {
-        x: Math.cos(angle) * rxInit,
-        y: depth * ryInit,
-        scale: (isMobile ? 0.3 : 0.36) + (depth + 1) * 0.06,
-        opacity: 0.68 + (depth + 1) * 0.16,
-      };
-    }
-  }
+  const posRef = useRef({ x: 0, y: 0, scale: 0.3, opacity: 0.85 });
   const [hovered, setHovered] = useState(false);
   const cutoutSrc = useTransparentCutout(item.imageUrl);
   const openCutoutSrc = useTransparentCutout(item.openImageUrl || '');
