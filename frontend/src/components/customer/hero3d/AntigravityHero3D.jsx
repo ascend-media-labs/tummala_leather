@@ -337,7 +337,7 @@ function OrbitingStudioImageNode({
 
     let targetX = 0;
     let targetY = -10;
-    let targetScale = 1.06;
+    let targetScale = 1.12;
     let targetZIndex = 30;
     let targetOpacity = 1;
 
@@ -351,9 +351,9 @@ function OrbitingStudioImageNode({
         (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
 
       const absSlot = Math.abs(slot);
-      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.55 : 0.92;
+      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.45 : 0.74;
 
-      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.42 : 0.48;
+      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.4 : 0.46;
       targetZIndex = 20 - Math.round(absSlot);
       targetOpacity = edgeFade;
 
@@ -409,25 +409,44 @@ function OrbitingStudioImageNode({
       }}
       className="absolute left-1/2 top-1/2 -ml-32 -mt-32 flex h-64 w-64 cursor-pointer select-none flex-col items-center justify-center sm:-ml-36 sm:-mt-36 sm:h-72 sm:w-72 lg:-ml-40 lg:-mt-40 lg:h-80 lg:w-80"
     >
-      {/* Sunlit spotlight halo behind the zoomed active product */}
+      {/* Strong sunlit spotlight aura & ring behind the zoomed active product */}
       {isCenter && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,250,242,0.88)_0%,rgba(214,181,165,0.34)_48%,transparent_72%)] blur-md sm:h-80 sm:w-80"
-        />
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,252,245,0.96)_0%,rgba(218,176,138,0.52)_42%,transparent_72%)] blur-xl sm:h-96 sm:w-96"
+          />
+          <motion.div
+            aria-hidden="true"
+            animate={reducedMotion ? undefined : { scale: [0.96, 1.04, 0.96], opacity: [0.45, 0.8, 0.45] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border border-leather-400/50 shadow-[0_0_48px_rgba(197,155,130,0.45)] sm:h-72 sm:w-72"
+          />
+        </>
       )}
 
       <motion.div
         animate={
           isCenter && !reducedMotion
             ? {
-                rotateY: pointer.x * 11,
-                rotateX: -pointer.y * 7,
+                rotateY: [0, 360],
+                rotateX: -pointer.y * 6,
               }
             : { rotateY: 0, rotateX: 0 }
         }
-        transition={{ type: 'spring', stiffness: 120, damping: 18 }}
-        style={{ transformPerspective: 1000 }}
+        transition={
+          isCenter && !reducedMotion
+            ? {
+                rotateY: {
+                  duration: Math.max(4.5, 9 / Math.max(0.25, orbitSpeed * 2.5)),
+                  repeat: Infinity,
+                  ease: 'linear',
+                },
+                rotateX: { type: 'spring', stiffness: 120, damping: 18 },
+              }
+            : { type: 'spring', stiffness: 120, damping: 18 }
+        }
+        style={{ transformPerspective: 1000, transformStyle: 'preserve-3d' }}
         className="relative flex h-full w-full items-center justify-center"
       >
         <AnimatePresence mode="wait">
@@ -458,8 +477,8 @@ function OrbitingStudioImageNode({
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className={`h-[88%] w-[88%] object-contain transition-all duration-300 ${
                 isCenter
-                  ? 'brightness-105 contrast-[1.03] drop-shadow-[0_28px_36px_rgba(61,40,31,0.28)]'
-                  : 'drop-shadow-[0_16px_22px_rgba(61,40,31,0.16)]'
+                  ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
+                  : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
               }`}
             />
           ) : null}
