@@ -857,9 +857,8 @@ export default function ProductDetailPage() {
               )}
             </form>
 
-            {/* Description, Material & Care */}
+            {/* Material & Care */}
             <div className="space-y-4 border-t border-beige-200 pt-5 text-sm leading-relaxed text-espresso-700">
-              <p>{product.description}</p>
               <div>
                 <h3 className="font-serif text-base font-semibold text-espresso-900">
                   Material & Care
