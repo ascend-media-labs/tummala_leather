@@ -63,8 +63,8 @@ function parseHexRgb(hex) {
   };
 }
 
-function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
-  const cacheKey = `${src}::${targetHex || ''}`;
+function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor, mode = 'studio') {
+  const cacheKey = `${mode}::${src}::${targetHex || ''}`;
   const [resolved, setResolved] = useState(() => {
     if (!src) return '';
     if (skipRecolor || !targetHex || targetHex === baseHex) return src;
@@ -96,7 +96,7 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const maxDim = 1200;
+        const maxDim = mode === 'tryon' ? 960 : 1200;
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -110,127 +110,148 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
         const imageData = ctx.getImageData(0, 0, w, h);
         const data = imageData.data;
 
-        // 1. Sample 4 corners to protect studio background from recoloring
-        const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
-        let bgR = 0;
-        let bgG = 0;
-        let bgB = 0;
-        for (const c of corners) {
-          bgR += data[c];
-          bgG += data[c + 1];
-          bgB += data[c + 2];
-        }
-        bgR /= 4;
-        bgG /= 4;
-        bgB /= 4;
-
         const visited = new Uint8Array(w * h);
-        const queue = new Int32Array(w * h);
-        let head = 0;
-        let tail = 0;
 
-        const isBg = (idx) => {
-          const p = idx * 4;
-          const r = data[p];
-          const g = data[p + 1];
-          const b = data[p + 2];
-          const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
-          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (mode === 'studio') {
+          // 1. Sample 4 corners to protect studio background from recoloring
+          const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+          let bgR = 0;
+          let bgG = 0;
+          let bgB = 0;
+          for (const c of corners) {
+            bgR += data[c];
+            bgG += data[c + 1];
+            bgB += data[c + 2];
+          }
+          bgR /= 4;
+          bgG /= 4;
+          bgB /= 4;
+
+          const queue = new Int32Array(w * h);
+          let head = 0;
+          let tail = 0;
+
+          const isBg = (idx) => {
+            const p = idx * 4;
+            const r = data[p];
+            const g = data[p + 1];
+            const b = data[p + 2];
+            const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            return dist < 58 || (luma > 175 && sat < 24 && dist < 96);
+          };
+
+          for (let x = 0; x < w; x += 1) {
+            const t = x;
+            const b = (h - 1) * w + x;
+            if (!visited[t] && isBg(t)) {
+              visited[t] = 1;
+              queue[tail++] = t;
+            }
+            if (!visited[b] && isBg(b)) {
+              visited[b] = 1;
+              queue[tail++] = b;
+            }
+          }
+          for (let y = 1; y < h - 1; y += 1) {
+            const l = y * w;
+            const r = y * w + (w - 1);
+            if (!visited[l] && isBg(l)) {
+              visited[l] = 1;
+              queue[tail++] = l;
+            }
+            if (!visited[r] && isBg(r)) {
+              visited[r] = 1;
+              queue[tail++] = r;
+            }
+          }
+          while (head < tail) {
+            const curr = queue[head++];
+            const cx = curr % w;
+            const cy = (curr - cx) / w;
+            if (cx > 0 && !visited[curr - 1] && isBg(curr - 1)) {
+              visited[curr - 1] = 1;
+              queue[tail++] = curr - 1;
+            }
+            if (cx < w - 1 && !visited[curr + 1] && isBg(curr + 1)) {
+              visited[curr + 1] = 1;
+              queue[tail++] = curr + 1;
+            }
+            if (cy > 0 && !visited[curr - w] && isBg(curr - w)) {
+              visited[curr - w] = 1;
+              queue[tail++] = curr - w;
+            }
+            if (cy < h - 1 && !visited[curr + w] && isBg(curr + w)) {
+              visited[curr + w] = 1;
+              queue[tail++] = curr + w;
+            }
+          }
+        }
+
+        const isJacketTryOn = mode === 'tryon' && /jacket/i.test(src);
+
+        // 2. Smooth per-pixel leather weight (prevents hard-cutoff speckles on highlights)
+        const getLeatherWeight = (idx, r, g, b) => {
+          if (visited[idx]) return 0;
           const sat = Math.max(r, g, b) - Math.min(r, g, b);
-          return dist < 64 || (luma > 168 && sat < 28 && dist < 105);
-        };
-
-        for (let x = 0; x < w; x += 1) {
-          const t = x;
-          const b = (h - 1) * w + x;
-          if (!visited[t] && isBg(t)) {
-            visited[t] = 1;
-            queue[tail++] = t;
-          }
-          if (!visited[b] && isBg(b)) {
-            visited[b] = 1;
-            queue[tail++] = b;
-          }
-        }
-        for (let y = 1; y < h - 1; y += 1) {
-          const l = y * w;
-          const r = y * w + (w - 1);
-          if (!visited[l] && isBg(l)) {
-            visited[l] = 1;
-            queue[tail++] = l;
-          }
-          if (!visited[r] && isBg(r)) {
-            visited[r] = 1;
-            queue[tail++] = r;
-          }
-        }
-        while (head < tail) {
-          const curr = queue[head++];
-          const cx = curr % w;
-          const cy = (curr - cx) / w;
-          if (cx > 0 && !visited[curr - 1] && isBg(curr - 1)) {
-            visited[curr - 1] = 1;
-            queue[tail++] = curr - 1;
-          }
-          if (cx < w - 1 && !visited[curr + 1] && isBg(curr + 1)) {
-            visited[curr + 1] = 1;
-            queue[tail++] = curr + 1;
-          }
-          if (cy > 0 && !visited[curr - w] && isBg(curr - w)) {
-            visited[curr - w] = 1;
-            queue[tail++] = curr - w;
-          }
-          if (cy < h - 1 && !visited[curr + w] && isBg(curr + w)) {
-            visited[curr + w] = 1;
-            queue[tail++] = curr + w;
-          }
-        }
-
-        // 2. Measure mean luminance of leather pixels for accurate tone mapping
-        const isLeatherPixel = (r, g, b) => {
-          const sat = Math.max(r, g, b) - Math.min(r, g, b);
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          // Skip neutral studio floor shadows, silver laptops, white stitching, cream pages
-          if (sat < 24 || (Math.abs(r - b) < 28 && luma > 115)) return false;
-          // Skip gleaming brass / gold hardware (buckles, zippers, corner plates)
-          if (r > 145 && g > 110 && r - b > 48 && g - b > 28 && luma > 125) return false;
-          return true;
+
+          if (mode === 'tryon') {
+            const y = Math.floor(idx / w);
+            // Protect face/upper portrait in non-jacket try-on shots
+            if (!isJacketTryOn && y < h * 0.34) return 0;
+            // Warm leather chromaticity check (excludes grey knit, cream trousers, stone walls)
+            if (r < g || g < b - 4 || luma > 182 || luma < 18) return 0;
+            const warmth = r - b;
+            if (warmth < 18 || sat < 18) return 0;
+            return Math.min(1, (warmth - 18) / 22) * Math.min(1, (sat - 18) / 18);
+          }
+
+          // Studio mode: protect neutral silver/white stitching & floor shadows smoothly
+          if (sat < 10 && luma > 88) return 0;
+          if (sat < 18 && luma > 125) return (sat - 10) / 8;
+          // Protect gleaming yellow-gold brass buckles only when strongly golden
+          if (r > 165 && g > 130 && r - b > 75 && g - b > 50 && luma > 138) return 0.15;
+          return 1;
         };
 
         let lumSum = 0;
-        let lumCount = 0;
+        let lumWeightSum = 0;
         for (let i = 0; i < w * h; i += 1) {
-          if (visited[i]) continue;
           const p = i * 4;
           const r = data[p];
           const g = data[p + 1];
           const b = data[p + 2];
-          if (isLeatherPixel(r, g, b)) {
-            lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
-            lumCount += 1;
+          const weight = getLeatherWeight(i, r, g, b);
+          if (weight > 0.2) {
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            lumSum += luma * weight;
+            lumWeightSum += weight;
           }
         }
-        const meanLum = lumCount > 0 ? lumSum / lumCount : 110;
+        const meanLum = lumWeightSum > 0 ? lumSum / lumWeightSum : 108;
 
-        // 3. Recolor ONLY leather pixels, keeping brass hardware & floor shadows natural
+        // 3. Smoothly recolor leather pixels with natural highlight roll-off
         for (let i = 0; i < w * h; i += 1) {
-          if (visited[i]) continue;
           const p = i * 4;
           const r = data[p];
           const g = data[p + 1];
           const b = data[p + 2];
-          if (!isLeatherPixel(r, g, b)) continue;
+          const weight = getLeatherWeight(i, r, g, b);
+          if (weight <= 0) continue;
 
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          const ratio = Math.min(1.9, luma / Math.max(32, meanLum));
+          const rawRatio = luma / Math.max(36, meanLum);
+          const ratio = Math.pow(Math.min(1.65, Math.max(0.15, rawRatio)), 0.88);
           const tr = Math.min(255, Math.max(0, targetRgb.r * ratio));
           const tg = Math.min(255, Math.max(0, targetRgb.g * ratio));
           const tb = Math.min(255, Math.max(0, targetRgb.b * ratio));
 
-          // Blend 82% target leather tone + 18% original grain nuance for realism
-          data[p] = Math.round(tr * 0.82 + r * 0.18);
-          data[p + 1] = Math.round(tg * 0.82 + g * 0.18);
-          data[p + 2] = Math.round(tb * 0.82 + b * 0.18);
+          const blend = 0.88 * weight;
+          data[p] = Math.round(tr * blend + r * (1 - blend));
+          data[p + 1] = Math.round(tg * blend + g * (1 - blend));
+          data[p + 2] = Math.round(tb * blend + b * (1 - blend));
         }
 
         ctx.putImageData(imageData, 0, 0);
@@ -246,7 +267,7 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
     return () => {
       cancelled = true;
     };
-  }, [src, targetHex, baseHex, skipRecolor, cacheKey]);
+  }, [src, targetHex, baseHex, skipRecolor, mode, cacheKey]);
 
   return resolved;
 }
@@ -360,14 +381,44 @@ export default function ProductDetailPage() {
     rawBaseUrl,
     activeVariant?.colorHex,
     variants[0]?.colorHex,
-    Boolean(activeVariant?.images?.length > 0)
+    Boolean(activeVariant?.images?.length > 0),
+    'studio'
+  );
+
+  const tryOnBaseUrl = useMemo(() => {
+    const searchStr = `${product?.name || ''} ${product?.slug || ''} ${
+      product?.category?.slug || ''
+    } ${product?.category?.name || ''}`.toLowerCase();
+    if (/jacket|coat|outerwear|biker|bomber/.test(searchStr)) {
+      return '/images/tryon/tryon-jacket.jpg';
+    }
+    if (/backpack|rucksack/.test(searchStr)) {
+      return '/images/tryon/tryon-backpack.jpg';
+    }
+    if (/travel|duffel|weekender|luggage/.test(searchStr)) {
+      return '/images/collections/travel-carry-collection.jpg';
+    }
+    if (/shoe|loafer|boot|footwear|mule|sandal|oxford/.test(searchStr)) {
+      return '/images/collections/travel-carry-collection.jpg';
+    }
+    if (/laptop|briefcase|messenger|work/.test(searchStr)) {
+      return '/images/collections/mens-collection.jpg';
+    }
+    if (/wallet|cardholder|bifold|belt|buckle/.test(searchStr)) {
+      return '/images/collections/mens-collection.jpg';
+    }
+    return '/images/collections/womens-collection.jpg';
+  }, [product]);
+
+  const recoloredTryOnUrl = useRecoloredProductImage(
+    tryOnBaseUrl,
+    activeVariant?.colorHex,
+    variants[0]?.colorHex,
+    false,
+    'tryon'
   );
 
   const galleryImages = useMemo(() => {
-    const raw = [
-      ...(activeVariant?.images || []),
-      ...(product?.images || []),
-    ];
     const baseUrl = recoloredUrl || rawBaseUrl;
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
@@ -379,31 +430,6 @@ export default function ProductDetailPage() {
       'object-cover object-[35%_55%]',
       'object-cover object-top',
     ];
-    const searchStr = `${product?.name || ''} ${product?.slug || ''} ${
-      product?.category?.slug || ''
-    } ${product?.category?.name || ''}`.toLowerCase();
-    const resolveTryOnUrl = () => {
-      if (/jacket|coat|outerwear|biker|bomber/.test(searchStr)) {
-        return '/images/tryon/tryon-jacket.jpg';
-      }
-      if (/backpack|rucksack/.test(searchStr)) {
-        return '/images/tryon/tryon-backpack.jpg';
-      }
-      if (/travel|duffel|weekender|luggage/.test(searchStr)) {
-        return '/images/collections/travel-carry-collection.jpg';
-      }
-      if (/shoe|loafer|boot|footwear|mule|sandal|oxford/.test(searchStr)) {
-        return '/images/collections/travel-carry-collection.jpg';
-      }
-      if (/laptop|briefcase|messenger|work/.test(searchStr)) {
-        return '/images/collections/mens-collection.jpg';
-      }
-      if (/wallet|cardholder|bifold|belt|buckle/.test(searchStr)) {
-        return '/images/collections/mens-collection.jpg';
-      }
-      return '/images/collections/womens-collection.jpg';
-    };
-    const tryOnUrl = resolveTryOnUrl();
 
     const isDefaultColor =
       !activeVariant?.colorHex || activeVariant.colorHex === variants[0]?.colorHex;
@@ -411,7 +437,7 @@ export default function ProductDetailPage() {
     for (let i = 0; i < 4; i += 1) {
       if (i === 3) {
         result.push({
-          url: tryOnUrl,
+          url: recoloredTryOnUrl || tryOnBaseUrl,
           alt: `${baseAlt} on model try-on`,
           imgClass: 'object-cover object-top',
           isTryOn: true,
@@ -432,7 +458,7 @@ export default function ProductDetailPage() {
       });
     }
     return result;
-  }, [activeVariant, variants, product, recoloredUrl, rawBaseUrl]);
+  }, [activeVariant, variants, product, recoloredUrl, rawBaseUrl, recoloredTryOnUrl, tryOnBaseUrl]);
 
   const handleSelectColor = (colorObj) => {
     if (!colorObj.hasStock) return;
