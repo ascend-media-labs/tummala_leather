@@ -165,11 +165,17 @@ function useTransparentCutout(src) {
 
         const isBgPixel = (idx) => {
           const p = idx * 4;
-          const dr = data[p] - bgR;
-          const dg = data[p + 1] - bgG;
-          const db = data[p + 2] - bgB;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const dr = r - bgR;
+          const dg = g - bgG;
+          const db = b - bgB;
           const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-          return dist < 62;
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          // Remove both uniform studio backdrop and neutral grey-beige floor shadows
+          return dist < 64 || (luma > 168 && sat < 28 && dist < 105);
         };
 
         // Seed flood-fill from all 4 outer edges
@@ -235,6 +241,26 @@ function useTransparentCutout(src) {
           }
         }
 
+        // Clear trapped bright studio ivory inside top handle loops (top 28% of image)
+        const topLimit = Math.floor(h * 0.28);
+        for (let y = 1; y < topLimit; y += 1) {
+          for (let x = 1; x < w - 1; x += 1) {
+            const idx = y * w + x;
+            if (visited[idx]) continue;
+            const p = idx * 4;
+            const r = data[p];
+            const g = data[p + 1];
+            const b = data[p + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+            if (luma > 205 && sat < 24 && dist < 68) {
+              visited[idx] = 1;
+              data[p + 3] = 0;
+            }
+          }
+        }
+
         // Soft 1px edge feathering on pixels adjacent to removed background
         for (let y = 1; y < h - 1; y += 1) {
           for (let x = 1; x < w - 1; x += 1) {
@@ -248,8 +274,8 @@ function useTransparentCutout(src) {
               const dg = data[p + 1] - bgG;
               const db = data[p + 2] - bgB;
               const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-              if (dist < 86) {
-                data[p + 3] = Math.round(((dist - 38) / 48) * 255);
+              if (dist < 105) {
+                data[p + 3] = Math.round(((dist - 42) / 63) * 255);
                 if (data[p + 3] < 0) data[p + 3] = 0;
               }
             }
