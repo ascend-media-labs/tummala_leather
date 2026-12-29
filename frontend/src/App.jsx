@@ -1,5 +1,5 @@
 import { Component, useEffect } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import { Provider, useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import { createHead, UnheadProvider } from '@unhead/react/client';
@@ -97,11 +97,25 @@ function SessionRestorer({ children }) {
   return children;
 }
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo(0, 0);
+    if (document.documentElement) document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  }, [pathname, search]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <UnheadProvider head={head}>
       <Provider store={store}>
         <BrowserRouter>
+          <ScrollToTop />
           <RouteErrorBoundary>
             <SessionRestorer>
               <AppRoutes />
