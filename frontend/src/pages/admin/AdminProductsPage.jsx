@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 import {
   Badge,
   Button,
@@ -62,6 +63,7 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [viewTarget, setViewTarget] = useState(null);
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -232,7 +234,17 @@ export default function AdminProductsPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={() => setViewTarget(row)}
+            title="View product"
+            aria-label={`View ${row.name}`}
+            className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
             onClick={() => openEditModal(row)}
+            title="Edit product"
             aria-label={`Edit ${row.name}`}
             className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
           >
@@ -241,6 +253,7 @@ export default function AdminProductsPage() {
           <button
             type="button"
             onClick={() => setDeleteTarget(row)}
+            title="Delete product"
             aria-label={`Delete ${row.name}`}
             className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
           >
@@ -419,6 +432,75 @@ export default function AdminProductsPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewTarget)}
+        onClose={() => setViewTarget(null)}
+        title={viewTarget?.name || 'Product Details'}
+      >
+        {viewTarget && (
+          <div className="space-y-4 text-sm text-espresso-800">
+            <div className="flex gap-4">
+              <img
+                src={resolveLeatherImage(viewTarget)}
+                alt={viewTarget.name}
+                className="h-24 w-24 shrink-0 rounded-xl border border-beige-200 bg-ivory-50 object-contain p-2"
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wider text-leather-600">
+                  {viewTarget.category?.name || 'Uncategorized'}
+                </p>
+                <p className="font-semibold text-espresso-900">{viewTarget.name}</p>
+                <p className="text-xs text-espresso-700">
+                  Material: {viewTarget.leatherMaterial || 'Full-Grain Leather'}
+                </p>
+                <p className="text-xs text-espresso-700">
+                  SKU: {viewTarget.variants?.[0]?.sku || '—'} • Stock:{' '}
+                  {(viewTarget.variants || []).reduce(
+                    (sum, v) => sum + Math.max(0, v.stock - v.reservedStock),
+                    0
+                  )}
+                </p>
+                <p className="font-semibold text-espresso-900">
+                  {formatInr(viewTarget.variants?.[0]?.sellingPricePaise)}
+                </p>
+              </div>
+            </div>
+            {viewTarget.description && (
+              <p className="rounded-xl bg-beige-100/60 p-3 text-xs leading-relaxed text-espresso-700">
+                {viewTarget.description}
+              </p>
+            )}
+            <div className="flex items-center justify-between pt-2">
+              <a
+                href={`/product/${viewTarget.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-leather-600 hover:underline"
+              >
+                Open on Storefront
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const prod = viewTarget;
+                    setViewTarget(null);
+                    openEditModal(prod);
+                  }}
+                >
+                  Edit
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => setViewTarget(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </Dialog>
 
       <Dialog
