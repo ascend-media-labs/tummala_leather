@@ -50,28 +50,193 @@ function formatInr(paise) {
   }).format(paise / 100);
 }
 
-function getHexLuminance(hex) {
-  if (!hex || typeof hex !== 'string') return 120;
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return 120;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b;
+const recolorCache = new Map();
+
+function parseHexRgb(hex) {
+  if (!hex || typeof hex !== 'string') return null;
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6) return null;
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  };
 }
 
-function getVariantToneStyle(activeVariant, baseVariant) {
-  if (!activeVariant || activeVariant?.images?.length > 0) return undefined;
-  if (!baseVariant || activeVariant.sku === baseVariant.sku) return undefined;
-  const activeLum = getHexLuminance(activeVariant.colorHex);
-  const baseLum = getHexLuminance(baseVariant.colorHex);
-  if (activeLum < baseLum - 15) {
-    return { filter: 'brightness(0.74) contrast(1.14) saturate(0.86)' };
-  }
-  if (activeLum > baseLum + 15) {
-    return { filter: 'brightness(1.16) saturate(0.84) sepia(0.12)' };
-  }
-  return { filter: 'hue-rotate(-8deg) saturate(1.08)' };
+function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor) {
+  const cacheKey = `${src}::${targetHex || ''}`;
+  const [resolved, setResolved] = useState(() => {
+    if (!src) return '';
+    if (skipRecolor || !targetHex || targetHex === baseHex) return src;
+    return recolorCache.get(cacheKey) || src;
+  });
+
+  useEffect(() => {
+    if (!src || typeof document === 'undefined') {
+      setResolved('');
+      return undefined;
+    }
+    if (skipRecolor || !targetHex || targetHex === baseHex) {
+      setResolved(src);
+      return undefined;
+    }
+    if (recolorCache.has(cacheKey)) {
+      setResolved(recolorCache.get(cacheKey));
+      return undefined;
+    }
+
+    const targetRgb = parseHexRgb(targetHex);
+    if (!targetRgb) {
+      setResolved(src);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        // 1. Sample 4 corners to protect studio background from recoloring
+        const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        for (const c of corners) {
+          bgR += data[c];
+          bgG += data[c + 1];
+          bgB += data[c + 2];
+        }
+        bgR /= 4;
+        bgG /= 4;
+        bgB /= 4;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        const isBg = (idx) => {
+          const p = idx * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          return dist < 64 || (luma > 168 && sat < 28 && dist < 105);
+        };
+
+        for (let x = 0; x < w; x += 1) {
+          const t = x;
+          const b = (h - 1) * w + x;
+          if (!visited[t] && isBg(t)) {
+            visited[t] = 1;
+            queue[tail++] = t;
+          }
+          if (!visited[b] && isBg(b)) {
+            visited[b] = 1;
+            queue[tail++] = b;
+          }
+        }
+        for (let y = 1; y < h - 1; y += 1) {
+          const l = y * w;
+          const r = y * w + (w - 1);
+          if (!visited[l] && isBg(l)) {
+            visited[l] = 1;
+            queue[tail++] = l;
+          }
+          if (!visited[r] && isBg(r)) {
+            visited[r] = 1;
+            queue[tail++] = r;
+          }
+        }
+        while (head < tail) {
+          const curr = queue[head++];
+          const cx = curr % w;
+          const cy = (curr - cx) / w;
+          if (cx > 0 && !visited[curr - 1] && isBg(curr - 1)) {
+            visited[curr - 1] = 1;
+            queue[tail++] = curr - 1;
+          }
+          if (cx < w - 1 && !visited[curr + 1] && isBg(curr + 1)) {
+            visited[curr + 1] = 1;
+            queue[tail++] = curr + 1;
+          }
+          if (cy > 0 && !visited[curr - w] && isBg(curr - w)) {
+            visited[curr - w] = 1;
+            queue[tail++] = curr - w;
+          }
+          if (cy < h - 1 && !visited[curr + w] && isBg(curr + w)) {
+            visited[curr + w] = 1;
+            queue[tail++] = curr + w;
+          }
+        }
+
+        // 2. Measure mean luminance of leather pixels for accurate tone mapping
+        let lumSum = 0;
+        let lumCount = 0;
+        for (let i = 0; i < w * h; i += 1) {
+          if (visited[i]) continue;
+          const p = i * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (sat > 16 && !(luma > 175 && sat < 30)) {
+            lumSum += luma;
+            lumCount += 1;
+          }
+        }
+        const meanLum = lumCount > 0 ? lumSum / lumCount : 110;
+
+        // 3. Recolor ONLY leather pixels, keeping background & neutral interiors untouched
+        for (let i = 0; i < w * h; i += 1) {
+          if (visited[i]) continue;
+          const p = i * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (sat <= 14 && luma > 155) continue; // keep silver laptop, pages, white stitching
+
+          const ratio = Math.min(2.1, luma / Math.max(30, meanLum));
+          data[p] = Math.min(255, Math.max(0, Math.round(targetRgb.r * ratio)));
+          data[p + 1] = Math.min(255, Math.max(0, Math.round(targetRgb.g * ratio)));
+          data[p + 2] = Math.min(255, Math.max(0, Math.round(targetRgb.b * ratio)));
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        const outUrl = canvas.toDataURL('image/png');
+        recolorCache.set(cacheKey, outUrl);
+        if (!cancelled) setResolved(outUrl);
+      } catch {
+        if (!cancelled) setResolved(src);
+      }
+    };
+    img.src = src;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src, targetHex, baseHex, skipRecolor, cacheKey]);
+
+  return resolved;
 }
 
 export default function ProductDetailPage() {
@@ -175,9 +340,15 @@ export default function ProductDetailPage() {
     [wishlistData, product]
   );
 
-  const variantToneStyle = useMemo(
-    () => getVariantToneStyle(activeVariant, variants[0]),
-    [activeVariant, variants]
+  const rawBaseUrl =
+    activeVariant?.images?.[0]?.url ||
+    product?.images?.[0]?.url ||
+    (product ? resolveLeatherImage(product) : '');
+  const recoloredUrl = useRecoloredProductImage(
+    rawBaseUrl,
+    activeVariant?.colorHex,
+    variants[0]?.colorHex,
+    Boolean(activeVariant?.images?.length > 0)
   );
 
   const galleryImages = useMemo(() => {
@@ -185,7 +356,7 @@ export default function ProductDetailPage() {
       ...(activeVariant?.images || []),
       ...(product?.images || []),
     ];
-    const baseUrl = raw[0]?.url || (product ? resolveLeatherImage(product) : '');
+    const baseUrl = recoloredUrl || rawBaseUrl;
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
@@ -198,15 +369,18 @@ export default function ProductDetailPage() {
     ];
     const result = [];
     for (let i = 0; i < 4; i += 1) {
-      const source = raw[i] || { url: baseUrl, alt: `${baseAlt} angle ${i + 1}` };
+      const hasExplicit = Boolean(activeVariant?.images?.[i] || product?.images?.[i]);
+      const source =
+        activeVariant?.images?.[i] ||
+        (activeVariant?.images?.length ? null : product?.images?.[i]);
       result.push({
-        url: source.url,
-        alt: source.alt || `${baseAlt} view ${i + 1}`,
-        imgClass: raw[i] ? 'object-cover object-center' : cropStyles[i],
+        url: activeVariant?.images?.length ? source?.url || baseUrl : recoloredUrl || source?.url || baseUrl,
+        alt: source?.alt || `${baseAlt} view ${i + 1}`,
+        imgClass: hasExplicit && i === 0 ? 'object-cover object-center' : cropStyles[i],
       });
     }
     return result;
-  }, [activeVariant, product]);
+  }, [activeVariant, product, recoloredUrl, rawBaseUrl]);
 
   const handleSelectColor = (colorObj) => {
     if (!colorObj.hasStock) return;
@@ -419,7 +593,6 @@ export default function ProductDetailPage() {
                   <img
                     src={img.url}
                     alt={img.alt || `${product.name} view ${idx + 1}`}
-                    style={variantToneStyle}
                     className={`h-full w-full transition-all duration-500 group-hover:scale-105 ${
                       img.imgClass || 'object-cover object-center'
                     }`}
