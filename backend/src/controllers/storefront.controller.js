@@ -52,7 +52,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
   ] = await Promise.all([
     Category.find({ isActive: true, parentCategory: null })
       .sort({ sortOrder: 1, name: 1 })
-      .limit(8)
+      .limit(12)
       .lean(),
     Product.find({ status: 'published', isFeatured: true })
       .populate('category', 'name slug')
