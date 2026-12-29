@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Heart } from 'lucide-react';
 import { Badge } from './Card.jsx';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
@@ -14,7 +15,7 @@ function formatInr(paise) {
 
 export default function ProductCard({ product, onWishlistToggle, isWishlisted = false }) {
   const prefersReduced = useReducedMotion();
-  const primaryImage = product?.images?.[0]?.url;
+  const primaryImage = resolveLeatherImage(product);
   const firstVariant = product?.variants?.[0];
 
   return (

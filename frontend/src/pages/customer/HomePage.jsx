@@ -19,6 +19,7 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import ProductGridSection from '../../components/customer/ProductGridSection.jsx';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 const AntigravityHero3D = lazy(() =>
   import('../../components/customer/hero3d/AntigravityHero3D.jsx')
@@ -142,15 +143,23 @@ export default function HomePage() {
               <Link
                 key={cat._id || cat.slug}
                 to={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                className="group flex flex-col justify-between rounded-2xl border border-beige-200 bg-ivory-50 p-6 transition-all hover:border-leather-400 hover:shadow-card"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-beige-200 bg-ivory-50 p-5 transition-all hover:border-leather-400 hover:shadow-card"
               >
+                <div className="mb-3 flex h-32 items-center justify-center overflow-hidden rounded-xl bg-beige-100/50">
+                  <img
+                    src={resolveLeatherImage(cat)}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="font-serif text-xl font-semibold text-espresso-900 group-hover:text-leather-600">
                     {cat.name}
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-espresso-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
-                <p className="mt-3 line-clamp-2 text-xs text-espresso-700">
+                <p className="mt-2 line-clamp-2 text-xs text-espresso-700">
                   {cat.description || 'Explore handcrafted leather pieces.'}
                 </p>
               </Link>

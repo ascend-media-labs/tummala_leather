@@ -39,6 +39,7 @@ import {
 } from '../../features/customer/catalogApi.js';
 import { buildUtmShareUrl } from '../../utils/utm.js';
 import { trackAddToCart, trackViewItem } from '../../utils/analytics.js';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
@@ -155,6 +156,9 @@ export default function ProductDetailPage() {
       ...(activeVariant?.images || []),
       ...(product?.images || []),
     ];
+    if (imgs.length === 0 && product) {
+      return [{ url: resolveLeatherImage(product), alt: product.name }];
+    }
     return imgs;
   }, [activeVariant, product]);
 
