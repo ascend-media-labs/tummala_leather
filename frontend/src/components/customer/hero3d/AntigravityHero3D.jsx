@@ -326,12 +326,12 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const rx = isMobile ? 128 : 300;
-    const ry = isMobile ? 54 : 82;
+    const rx = isMobile ? 136 : 330;
+    const ry = isMobile ? 58 : 90;
 
     let targetX = 0;
     let targetY = isCenter ? -10 : 0;
-    let targetScale = isCenter ? 1 : 0.36;
+    let targetScale = isCenter ? 1 : 0.48;
     let targetZIndex = 25;
     let targetOpacity = 1;
 
@@ -346,7 +346,7 @@ function OrbitingStudioImageNode({
       targetY =
         depth * ry +
         (reducedMotion ? 0 : Math.sin(angle * 2 + t * 1.1) * 14 - pointer.y * 10);
-      targetScale = hovered ? (isMobile ? 0.46 : 0.5) : (isMobile ? 0.3 : 0.36) + (depth + 1) * 0.06;
+      targetScale = hovered ? (isMobile ? 0.56 : 0.64) : (isMobile ? 0.4 : 0.48) + (depth + 1) * 0.07;
       targetZIndex = Math.round(12 + depth * 8);
       targetOpacity = 0.68 + (depth + 1) * 0.16;
     } else if (!reducedMotion) {
@@ -473,11 +473,11 @@ function OrbitalStudioImageStage({
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
 
   return (
-    <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[320px] lg:h-full lg:max-h-[370px]">
+    <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[340px] lg:h-full lg:max-h-[410px]">
       {/* Delicate champagne orbital ring */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[120px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[170px] sm:w-[600px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[126px] w-[276px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[180px] sm:w-[660px]"
       />
 
       {items.map((item, idx) => (
@@ -535,7 +535,7 @@ function OrbitingProductNode3D({
       targetX = Math.cos(angle) * orbitRadiusX;
       targetZ = Math.sin(angle) * orbitRadiusZ - 1.35;
       targetY = 0.16 + Math.sin(angle * 2 + t * 0.85) * 0.44;
-      targetScale = hovered ? (isMobile ? 0.5 : 0.56) : isMobile ? 0.4 : 0.46;
+      targetScale = hovered ? (isMobile ? 0.58 : 0.68) : isMobile ? 0.48 : 0.58;
     } else if (!reducedMotion) {
       targetY = 0.24 + Math.sin(t * 1.15) * 0.1;
     }
