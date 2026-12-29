@@ -8,7 +8,7 @@ import {
   Lightformer,
   PresentationControls,
 } from '@react-three/drei';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useAnimationFrame, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
@@ -25,6 +25,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?category=leather-bags',
     shapePreset: 'handbag',
     leatherColor: '#A8795C',
+    imageUrl: '/images/hero/handbag.jpg',
   },
   {
     categorySlug: 'wallets-cardholders',
@@ -35,6 +36,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?category=wallets-cardholders',
     shapePreset: 'wallet',
     leatherColor: '#654536',
+    imageUrl: '/images/hero/wallet.jpg',
   },
   {
     categorySlug: 'leather-belts',
@@ -45,6 +47,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?category=leather-belts',
     shapePreset: 'belt',
     leatherColor: '#8C5F44',
+    imageUrl: '/images/hero/belt.jpg',
   },
   {
     categorySlug: 'leather-backpacks',
@@ -55,6 +58,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?q=backpack',
     shapePreset: 'backpack',
     leatherColor: '#C59B82',
+    imageUrl: '/images/hero/backpack.jpg',
   },
   {
     categorySlug: 'laptop-bags',
@@ -65,6 +69,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?q=laptop',
     shapePreset: 'laptop_bag',
     leatherColor: '#56392C',
+    imageUrl: '/images/hero/laptop-bag.jpg',
   },
   {
     categorySlug: 'travel-bags',
@@ -75,6 +80,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?q=travel',
     shapePreset: 'travel_bag',
     leatherColor: '#9C6D50',
+    imageUrl: '/images/hero/travel-bag.jpg',
   },
   {
     categorySlug: 'leather-footwear',
@@ -85,6 +91,7 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?q=footwear',
     shapePreset: 'footwear',
     leatherColor: '#D6B5A5',
+    imageUrl: '/images/hero/footwear.jpg',
   },
   {
     categorySlug: 'leather-jackets',
@@ -95,10 +102,175 @@ const FALLBACK_ITEMS = [
     ctaLink: '/shop?q=jacket',
     shapePreset: 'jacket',
     leatherColor: '#3E2A22',
+    imageUrl: '/images/hero/jacket.jpg',
   },
 ];
 
-function OrbitingProductNode({
+const FEATHER_MASK_STYLE = {
+  maskImage: 'radial-gradient(ellipse 74% 74% at 50% 50%, black 58%, transparent 98%)',
+  WebkitMaskImage: 'radial-gradient(ellipse 74% 74% at 50% 50%, black 58%, transparent 98%)',
+};
+
+function OrbitingStudioImageNode({
+  item,
+  index,
+  activeIndex,
+  total,
+  orbitSpeed,
+  reducedMotion,
+  isMobile,
+  pointer,
+  onSelect,
+}) {
+  const nodeRef = useRef(null);
+  const posRef = useRef({ x: 0, y: 0, scale: 0.45, opacity: 1 });
+  const [hovered, setHovered] = useState(false);
+  const isCenter = index === activeIndex;
+
+  useAnimationFrame((timeMs, deltaMs) => {
+    if (!nodeRef.current) return;
+    const t = timeMs / 1000;
+    const dt = Math.min(0.05, deltaMs / 1000);
+
+    const rx = isMobile ? 132 : 310;
+    const ry = isMobile ? 64 : 112;
+
+    let targetX = 0;
+    let targetY = isCenter ? -10 : 0;
+    let targetScale = isCenter ? 1 : 0.36;
+    let targetZIndex = 25;
+    let targetOpacity = 1;
+
+    if (!isCenter && total > 1) {
+      const orbitIdx = index < activeIndex ? index : index - 1;
+      const orbitCount = total - 1;
+      const baseAngle = (orbitIdx / orbitCount) * Math.PI * 2;
+      const angle = baseAngle + (reducedMotion ? 0 : t * orbitSpeed);
+      const depth = Math.sin(angle); // -1 (back) to +1 (front)
+
+      targetX = Math.cos(angle) * rx + (reducedMotion ? 0 : pointer.x * 16);
+      targetY =
+        depth * ry +
+        (reducedMotion ? 0 : Math.sin(angle * 2 + t * 1.1) * 14 - pointer.y * 10);
+      targetScale = hovered ? (isMobile ? 0.46 : 0.5) : (isMobile ? 0.3 : 0.36) + (depth + 1) * 0.06;
+      targetZIndex = Math.round(12 + depth * 8);
+      targetOpacity = 0.68 + (depth + 1) * 0.16;
+    } else if (!reducedMotion) {
+      targetX = pointer.x * 10;
+      targetY = Math.sin(t * 1.35) * 10 - pointer.y * 8;
+    }
+
+    const lerp = Math.min(1, dt * (reducedMotion ? 18 : 5.5));
+    posRef.current.x += (targetX - posRef.current.x) * lerp;
+    posRef.current.y += (targetY - posRef.current.y) * lerp;
+    posRef.current.scale += (targetScale - posRef.current.scale) * lerp;
+    posRef.current.opacity += (targetOpacity - posRef.current.opacity) * lerp;
+
+    const el = nodeRef.current;
+    el.style.transform = `translate3d(${posRef.current.x.toFixed(1)}px, ${posRef.current.y.toFixed(1)}px, 0) scale(${posRef.current.scale.toFixed(3)})`;
+    el.style.zIndex = String(targetZIndex);
+    el.style.opacity = posRef.current.opacity.toFixed(2);
+  });
+
+  return (
+    <div
+      ref={nodeRef}
+      onClick={() => {
+        if (!isCenter) onSelect(index);
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role={isCenter ? undefined : 'button'}
+      tabIndex={isCenter ? undefined : 0}
+      aria-label={isCenter ? undefined : `Focus ${item.categoryName}`}
+      onKeyDown={(e) => {
+        if (!isCenter && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onSelect(index);
+        }
+      }}
+      className={`absolute left-1/2 top-1/2 -ml-36 -mt-36 flex h-72 w-72 select-none flex-col items-center justify-center sm:-ml-48 sm:-mt-48 sm:h-96 sm:w-96 ${
+        isCenter ? 'pointer-events-none' : 'cursor-pointer'
+      }`}
+    >
+      <motion.div
+        animate={
+          isCenter && !reducedMotion
+            ? {
+                rotateY: pointer.x * 11,
+                rotateX: -pointer.y * 7,
+              }
+            : { rotateY: 0, rotateX: 0 }
+        }
+        transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+        style={{ transformPerspective: 1000 }}
+        className="relative flex h-full w-full items-center justify-center"
+      >
+        <img
+          src={item.imageUrl}
+          alt={item.categoryName}
+          draggable={false}
+          style={FEATHER_MASK_STYLE}
+          className="h-[88%] w-[88%] object-contain mix-blend-multiply drop-shadow-[0_22px_28px_rgba(61,40,31,0.18)]"
+        />
+      </motion.div>
+
+      {/* Soft ground shadow beneath the central floating product */}
+      {isCenter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none -mt-3 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
+        />
+      )}
+
+      {/* Hover category pill for orbiting products */}
+      {!isCenter && hovered && (
+        <span className="pointer-events-none -mt-4 rounded-full border border-beige-300 bg-ivory-50/95 px-3 py-1 text-[11px] font-medium tracking-wider text-espresso-900 shadow-sm backdrop-blur-sm">
+          {item.categoryName}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function OrbitalStudioImageStage({
+  items,
+  activeIndex,
+  rotationSpeed,
+  reducedMotion,
+  isMobile,
+  pointer,
+  onSelect,
+}) {
+  const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
+
+  return (
+    <div className="relative flex h-[400px] w-full items-center justify-center overflow-visible sm:h-[500px] lg:h-[560px]">
+      {/* Delicate champagne orbital ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[140px] w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[230px] sm:w-[640px]"
+      />
+
+      {items.map((item, idx) => (
+        <OrbitingStudioImageNode
+          key={item.categorySlug || idx}
+          item={item}
+          index={idx}
+          activeIndex={activeIndex}
+          total={items.length}
+          orbitSpeed={orbitSpeed}
+          reducedMotion={reducedMotion}
+          isMobile={isMobile}
+          pointer={pointer}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
+}
+
+function OrbitingProductNode3D({
   item,
   index,
   activeIndex,
@@ -138,7 +310,6 @@ function OrbitingProductNode({
       targetY = 0.24 + Math.sin(t * 1.15) * 0.1;
     }
 
-    // Smooth damped interpolation with subtle vertical arc when crossing center
     const dist = Math.hypot(
       targetX - groupRef.current.position.x,
       targetZ - groupRef.current.position.z
@@ -223,7 +394,7 @@ function OrbitingProductNode({
   );
 }
 
-function ShowroomScene({
+function ShowroomScene3D({
   items,
   activeIndex,
   rotationSpeed,
@@ -265,7 +436,6 @@ function ShowroomScene({
       <directionalLight position={[-5, 3, -4]} intensity={0.6} color="#E8D5C4" />
       <pointLight position={[0, -2, 3.2]} intensity={0.45} color="#D6B5A5" />
 
-      {/* Self-contained procedural studio reflections for realistic leather sheen & brass */}
       <Environment resolution={256} frames={1}>
         <Lightformer
           form="rect"
@@ -294,7 +464,6 @@ function ShowroomScene({
       </Environment>
 
       <group ref={parallaxRef}>
-        {/* Minimal champagne orbital guide ring */}
         <mesh
           position={[0, 0.14, -1.35]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -305,7 +474,7 @@ function ShowroomScene({
         </mesh>
 
         {items.map((item, idx) => (
-          <OrbitingProductNode
+          <OrbitingProductNode3D
             key={item.categorySlug || idx}
             item={item}
             index={idx}
@@ -336,7 +505,15 @@ export default function AntigravityHero3D({ hero3d }) {
   const items = useMemo(() => {
     const raw = hero3d?.items?.filter((i) => i.isActive !== false) || [];
     const sorted = [...raw].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-    return sorted.length > 0 ? sorted : FALLBACK_ITEMS;
+    const fallbackBySlug = new Map(FALLBACK_ITEMS.map((f) => [f.categorySlug, f]));
+    const resolved = (sorted.length > 0 ? sorted : FALLBACK_ITEMS).map((item) => {
+      const fb = fallbackBySlug.get(item.categorySlug);
+      return {
+        ...item,
+        imageUrl: item.imageUrl || fb?.imageUrl || '',
+      };
+    });
+    return resolved;
   }, [hero3d]);
 
   const rotationSpeed = Number(hero3d?.rotationSpeed ?? 0.35);
@@ -390,7 +567,8 @@ export default function AntigravityHero3D({ hero3d }) {
 
   const safeIndex = activeIndex % items.length;
   const currentItem = items[safeIndex] || items[0];
-  const isFlatPngFallback = Boolean(!currentItem?.modelUrl && currentItem?.imageUrl);
+  const hasAny3dModel = Boolean(currentItem?.modelUrl);
+  const useStudioImageOrbital = !hasAny3dModel && Boolean(currentItem?.imageUrl);
 
   const handleMouseMove = (e) => {
     if (prefersReduced) return;
@@ -403,7 +581,7 @@ export default function AntigravityHero3D({ hero3d }) {
   return (
     <section
       onMouseMove={handleMouseMove}
-      aria-label="Interactive 3D Zero-Gravity Leather Showroom"
+      aria-label="Interactive Zero-Gravity Leather Showroom"
       className="relative flex min-h-[88vh] flex-col justify-between overflow-hidden border-b border-beige-200 bg-gradient-to-b from-ivory-100 via-beige-100/60 to-ivory-100"
     >
       {/* Subtle radial showroom glow */}
@@ -421,8 +599,8 @@ export default function AntigravityHero3D({ hero3d }) {
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-1.5 text-[11px] font-medium text-espresso-700 sm:inline-flex">
             <Move3d className="h-3.5 w-3.5 text-leather-600" />
-            {isFlatPngFallback
-              ? 'Studio product showcase • Select categories below'
+            {useStudioImageOrbital
+              ? 'Move cursor for 3D depth • Click orbiting pieces'
               : 'Drag center piece to rotate 360° • Click orbiting pieces'}
           </span>
           <button
@@ -432,17 +610,21 @@ export default function AntigravityHero3D({ hero3d }) {
             className="inline-flex items-center gap-1.5 rounded-full border border-beige-300 bg-ivory-50/90 px-3 py-1 text-[11px] font-medium text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
           >
             {userPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            <span>{String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}</span>
+            <span>
+              {String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Central 3D Showroom Canvas or Honest Floating PNG Fallback */}
+      {/* Central Zero-Gravity Stage: True 3D Canvas when GLB/GLTF is active, or Real Studio Image Orbital Stage */}
       <div
-        onPointerDown={() => setDragging(true)}
+        onPointerDown={() => {
+          if (!useStudioImageOrbital) setDragging(true);
+        }}
         className="relative z-0 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
       >
-        {webglSupported && !isFlatPngFallback ? (
+        {webglSupported && !useStudioImageOrbital ? (
           <div className="h-[420px] w-full sm:h-[520px] lg:h-[590px]">
             <Canvas
               shadows
@@ -453,7 +635,7 @@ export default function AntigravityHero3D({ hero3d }) {
               }}
               gl={{ antialias: true, alpha: true }}
             >
-              <ShowroomScene
+              <ShowroomScene3D
                 items={items}
                 activeIndex={safeIndex}
                 rotationSpeed={rotationSpeed}
@@ -465,53 +647,15 @@ export default function AntigravityHero3D({ hero3d }) {
             </Canvas>
           </div>
         ) : (
-          <div className="my-8 flex flex-col items-center justify-center px-4 text-center">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentItem?.categorySlug || safeIndex}
-                initial={prefersReduced ? false : { opacity: 0, scale: 0.94, y: 14 }}
-                animate={
-                  prefersReduced
-                    ? { opacity: 1, scale: 1 }
-                    : {
-                        opacity: 1,
-                        scale: 1,
-                        y: [0, -10, 0],
-                        rotateY: pointer.x * 8,
-                        rotateX: -pointer.y * 5,
-                      }
-                }
-                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.94, y: -10 }}
-                transition={{
-                  y: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
-                  opacity: { duration: 0.35 },
-                  scale: { duration: 0.35 },
-                }}
-                style={{ transformPerspective: 900 }}
-                className="relative rounded-3xl border border-beige-200/90 bg-ivory-50/90 p-6 shadow-soft backdrop-blur-sm sm:p-8"
-              >
-                {currentItem?.imageUrl ? (
-                  <img
-                    src={currentItem.imageUrl}
-                    alt={currentItem.categoryName}
-                    className="h-60 w-60 object-contain drop-shadow-md sm:h-76 sm:w-76"
-                  />
-                ) : (
-                  <div className="flex h-60 w-60 flex-col items-center justify-center rounded-2xl bg-beige-100/70 p-6 sm:h-72 sm:w-72">
-                    <p className="font-serif text-2xl text-espresso-900">{currentItem?.categoryName}</p>
-                    <p className="mt-2 text-xs text-espresso-700">{currentItem?.tagline}</p>
-                  </div>
-                )}
-                <p className="mt-3 text-[10px] font-medium uppercase tracking-[0.2em] text-espresso-600">
-                  Studio Product Photograph
-                </p>
-              </motion.div>
-            </AnimatePresence>
-            <div
-              aria-hidden="true"
-              className="mt-4 h-3 w-48 rounded-full bg-espresso-900/10 blur-md"
-            />
-          </div>
+          <OrbitalStudioImageStage
+            items={items}
+            activeIndex={safeIndex}
+            rotationSpeed={rotationSpeed}
+            reducedMotion={Boolean(prefersReduced)}
+            isMobile={isMobile}
+            pointer={pointer}
+            onSelect={(idx) => setActiveIndex(idx)}
+          />
         )}
       </div>
 
