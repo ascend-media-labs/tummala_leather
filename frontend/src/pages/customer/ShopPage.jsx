@@ -284,7 +284,7 @@ export default function ShopPage({ mode = 'shop' }) {
                 }}
                 className={`block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-beige-200 text-espresso-900'
+                    ? 'bg-espresso-900 text-ivory-50'
                     : 'text-espresso-700 hover:bg-beige-100'
                 }`}
               >
@@ -398,7 +398,11 @@ export default function ShopPage({ mode = 'shop' }) {
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <aside className="hidden lg:col-span-3 lg:block">{filterSidebarContent}</aside>
+        <aside className="hidden lg:col-span-3 lg:block">
+          <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
+            {filterSidebarContent}
+          </div>
+        </aside>
 
         <div className="lg:col-span-9">
           {isLoading ? (
