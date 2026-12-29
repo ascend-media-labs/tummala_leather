@@ -347,8 +347,8 @@ function OrbitingStudioImageNode({
     if (slot < -total / 2) slot += total;
 
     let targetX = 0;
-    let targetY = -10;
-    let targetScale = 1.12;
+    let targetY = -8;
+    let targetScale = 0.94;
     let targetZIndex = 30;
     let targetOpacity = 1;
 
@@ -429,9 +429,9 @@ function OrbitingStudioImageNode({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-[1.5px] border-[#F8E2B4]/90 shadow-[0_0_26px_rgba(245,204,132,0.55),inset_0_0_18px_rgba(255,244,220,0.35)] sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-[1.5px] border-[#F8E2B4]/90 shadow-[0_0_26px_rgba(245,204,132,0.55),inset_0_0_18px_rgba(255,244,220,0.35)] sm:h-56 sm:w-56 lg:h-64 lg:w-64"
           />
-          <span className="pointer-events-none absolute -top-2 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#7A4928] px-3.5 py-1 text-[11px] font-semibold tracking-wide text-ivory-50 shadow-md sm:-top-1">
+          <span className="pointer-events-none absolute top-1 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#7A4928] px-3.5 py-1 text-[11px] font-semibold tracking-wide text-ivory-50 shadow-md sm:top-2">
             <Star className="h-3 w-3 fill-ivory-50 text-ivory-50" />
             Featured
           </span>
@@ -442,24 +442,22 @@ function OrbitingStudioImageNode({
         animate={
           isCenter && !reducedMotion
             ? {
-              rotateY: [0, 360],
-              rotateX: -pointer.y * 6,
-            }
-            : { rotateY: 0, rotateX: 0 }
+                rotateY: [-16, 16, -16],
+                rotateX: [-3 - pointer.y * 5, 3 - pointer.y * 5, -3 - pointer.y * 5],
+                rotateZ: [-1.5, 1.5, -1.5],
+              }
+            : { rotateY: 0, rotateX: 0, rotateZ: 0 }
         }
         transition={
           isCenter && !reducedMotion
             ? {
-              rotateY: {
-                duration: Math.max(4.5, 9 / Math.max(0.25, orbitSpeed * 2.5)),
-                repeat: Infinity,
-                ease: 'linear',
-              },
-              rotateX: { type: 'spring', stiffness: 120, damping: 18 },
-            }
+                rotateY: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+                rotateX: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+                rotateZ: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+              }
             : { type: 'spring', stiffness: 120, damping: 18 }
         }
-        style={{ transformPerspective: 1000, transformStyle: 'preserve-3d' }}
+        style={{ transformPerspective: 1000 }}
         className="relative flex h-full w-full items-center justify-center"
       >
         <AnimatePresence mode="wait">
@@ -488,7 +486,7 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-[88%] w-[88%] object-contain transition-all duration-300 ${isCenter
+              className={`h-[80%] w-[80%] object-contain transition-all duration-300 ${isCenter
                   ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
                   : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
                 }`}
