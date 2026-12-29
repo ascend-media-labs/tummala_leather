@@ -1,7 +1,89 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
+
+function useTransparentCutout(src) {
+  const [resolvedSrc, setResolvedSrc] = useState('');
+
+  useEffect(() => {
+    if (!src || typeof document === 'undefined') return undefined;
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+        const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        for (const c of corners) {
+          bgR += data[c];
+          bgG += data[c + 1];
+          bgB += data[c + 2];
+        }
+        bgR /= 4;
+        bgG /= 4;
+        bgB /= 4;
+
+        const visited = new Uint8Array(w * h);
+        const queue = [];
+        const pushIfBg = (x, y) => {
+          const idx = y * w + x;
+          if (visited[idx]) return;
+          const p = idx * 4;
+          const dist = Math.sqrt(
+            (data[p] - bgR) ** 2 + (data[p + 1] - bgG) ** 2 + (data[p + 2] - bgB) ** 2
+          );
+          if (dist < 48) {
+            visited[idx] = 1;
+            queue.push(idx);
+          }
+        };
+        for (let x = 0; x < w; x += 1) {
+          pushIfBg(x, 0);
+          pushIfBg(x, h - 1);
+        }
+        for (let y = 0; y < h; y += 1) {
+          pushIfBg(0, y);
+          pushIfBg(w - 1, y);
+        }
+        let head = 0;
+        while (head < queue.length) {
+          const idx = queue[head++];
+          data[idx * 4 + 3] = 0;
+          const x = idx % w;
+          const y = (idx - x) / w;
+          if (x > 0) pushIfBg(x - 1, y);
+          if (x < w - 1) pushIfBg(x + 1, y);
+          if (y > 0) pushIfBg(x, y - 1);
+          if (y < h - 1) pushIfBg(x, y + 1);
+        }
+        ctx.putImageData(imageData, 0, 0);
+        if (!cancelled) setResolvedSrc(canvas.toDataURL('image/png'));
+      } catch {
+        if (!cancelled) setResolvedSrc(src);
+      }
+    };
+    img.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return resolvedSrc || src;
+}
 
 const EDITORIAL_COLLECTIONS = [
   {
@@ -51,6 +133,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   const prefersReduced = useReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
   const active = EDITORIAL_COLLECTIONS[activeIdx] || EDITORIAL_COLLECTIONS[0];
+  const bannerHandbagSrc = useTransparentCutout('/images/hero/handbag.jpg');
 
   const spotlightProduct = useMemo(() => {
     const beltOrBag = products.find((p) =>
@@ -73,28 +156,32 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   return (
     <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="overflow-hidden border border-beige-200 bg-ivory-50">
-        {/* 1. Top Minimalist Editorial Banner (inspired by clean studio look with handbag on right) */}
-        <div className="relative grid min-h-[280px] items-center gap-6 overflow-hidden border-b border-beige-200 bg-[#FAF9F7] px-6 py-8 sm:min-h-[320px] sm:px-12 lg:grid-cols-12">
+        {/* 1. Top Dark Leather Editorial Banner with Handbag Beside */}
+        <div className="relative grid min-h-[280px] items-center gap-6 overflow-hidden border-b border-beige-200 bg-gradient-to-r from-[#5D4133] via-[#7A5643] to-[#563A2D] px-6 py-8 sm:min-h-[320px] sm:px-12 lg:grid-cols-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_50%,rgba(232,213,196,0.22),transparent_62%)]"
+          />
           <div className="relative z-10 text-left lg:col-span-6">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-espresso-700">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-ivory-100/80">
               Tummala Atelier — Minimalistic Leather Goods
             </p>
-            <h2 className="mt-3 font-sans text-4xl font-light uppercase leading-[1.06] tracking-tight text-espresso-900 sm:text-5xl">
+            <h2 className="mt-3 font-serif text-4xl font-light leading-[1.06] tracking-tight text-ivory-50 sm:text-6xl">
               The Elements
               <span className="block">of Style</span>
             </h2>
             <Link
               to="/shop?category=leather-bags"
-              className="mt-6 inline-block border-b border-espresso-900 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-espresso-900 transition-colors hover:border-leather-600 hover:text-leather-600"
+              className="mt-6 inline-block border-b border-ivory-100/60 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-ivory-50 transition-colors hover:border-ivory-50 hover:text-ivory-100"
             >
               Explore
             </Link>
           </div>
-          <div className="flex items-center justify-center lg:col-span-6 lg:justify-end">
+          <div className="relative z-10 flex items-center justify-center lg:col-span-6 lg:justify-end">
             <img
-              src="/images/hero/handbag.jpg"
+              src={bannerHandbagSrc}
               alt="Tummala Atelier Handcrafted Leather Handbag"
-              className="h-56 w-56 object-contain mix-blend-multiply sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+              className="h-56 w-56 object-contain drop-shadow-[0_24px_32px_rgba(24,14,10,0.45)] sm:h-64 sm:w-64 lg:h-72 lg:w-72"
             />
           </div>
         </div>
