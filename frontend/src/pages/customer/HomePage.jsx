@@ -251,14 +251,74 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="flex min-h-[260px] items-center justify-center border-t border-beige-200 bg-ivory-50 p-8 lg:col-span-6 lg:border-l lg:border-t-0">
-            <div className="w-full max-w-sm border border-dashed border-beige-300 bg-rose-100/40 p-10 text-center">
-              <p className="font-serif text-2xl italic text-leather-600">
-                Crafted in India
-              </p>
-              <p className="mt-2 text-xs text-espresso-700">
-                [DEV PLACEHOLDER — Atelier Craftsmanship Photography]
-              </p>
+          <div className="relative min-h-[280px] overflow-hidden border-t border-beige-200 bg-[#2E211B] lg:col-span-6 lg:min-h-[360px] lg:border-l lg:border-t-0">
+            {/* Slow cinematic Ken Burns camera pan across the leather atelier */}
+            <motion.img
+              src="/images/hero/atelier-craft.jpg"
+              alt="Tummala leather atelier workshop and hand-stitching craft"
+              animate={
+                prefersReduced
+                  ? undefined
+                  : {
+                      scale: [1.02, 1.1, 1.04, 1.02],
+                      x: ['0%', '-2.5%', '1.5%', '0%'],
+                      y: ['0%', '-1.5%', '1%', '0%'],
+                    }
+              }
+              transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+              className="h-full w-full object-cover"
+            />
+
+            {/* Warm sunlit film vignette */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-espresso-900/75 via-espresso-900/15 to-transparent"
+            />
+
+            {/* Live animated saddle-stitching seam */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-6">
+              <svg
+                viewBox="0 0 360 20"
+                className="mb-2.5 h-4 w-56 overflow-visible"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 4 10 Q 90 4, 180 10 T 356 10"
+                  fill="none"
+                  stroke="rgba(244,237,228,0.22)"
+                  strokeWidth="1.5"
+                />
+                <motion.path
+                  d="M 4 10 Q 90 4, 180 10 T 356 10"
+                  fill="none"
+                  stroke="#F4EDE4"
+                  strokeWidth="2"
+                  strokeDasharray="8 6"
+                  strokeLinecap="round"
+                  initial={prefersReduced ? false : { pathLength: 0 }}
+                  animate={prefersReduced ? { pathLength: 1 } : { pathLength: [0, 1, 1] }}
+                  transition={{
+                    duration: 4.5,
+                    repeat: Infinity,
+                    repeatDelay: 0.8,
+                    ease: 'easeInOut',
+                  }}
+                />
+              </svg>
+              <div className="flex items-center justify-between text-ivory-50">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-beige-200">
+                    Atelier Film • Hand-Stitched
+                  </p>
+                  <p className="mt-0.5 font-serif text-lg font-medium text-ivory-50">
+                    Crafted in India, Stitch by Stitch
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory-100/30 bg-espresso-900/60 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-ivory-100 backdrop-blur-sm">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pastel-honey" />
+                  Live Craft
+                </span>
+              </div>
             </div>
           </div>
         </div>
