@@ -117,9 +117,9 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 2. Shop by Category */}
+      {/* 2. Shop by Category — Luxury Trunk Slides In & Categories Emerge */}
       <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-ivory-50/95 px-6 py-6 shadow-soft sm:px-10 sm:py-7">
+        <div className="overflow-hidden rounded-3xl bg-ivory-50/95 px-6 py-6 shadow-soft sm:px-10 sm:py-7">
           <div className="mb-5 text-left">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
               Curated Categories
@@ -145,26 +145,90 @@ export default function HomePage() {
             />
           ) : (
             <>
-              <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8">
-                {(showAllCategories ? categories : categories.slice(0, 5)).map((cat) => (
-                  <Link
-                    key={cat._id || cat.slug}
-                    to={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                    className="group flex flex-col items-center text-center"
-                  >
-                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-ivory-50 p-3 shadow-[0_10px_24px_-8px_rgba(1,1,1,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_16px_30px_-8px_rgba(1,1,1,0.24)]">
-                      <img
-                        src={resolveLeatherImage(cat)}
-                        alt={cat.name}
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                      />
+              <div className="grid items-center gap-6 lg:grid-cols-12">
+                {/* Left: Atelier Leather Trunk sliding in from the side & opening */}
+                <motion.div
+                  initial={prefersReduced ? false : { x: -80, opacity: 0 }}
+                  whileInView={{ x: 0, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex flex-col items-center justify-center lg:col-span-3"
+                >
+                  <div className="relative flex h-44 w-48 flex-col items-center justify-end">
+                    {/* Warm golden light spilling out of the open box */}
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, scale: 0.6 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.6, delay: 0.25 }}
+                      className="pointer-events-none absolute -top-2 right-0 h-24 w-36 rounded-full bg-[radial-gradient(circle,rgba(245,211,154,0.65)_0%,transparent_72%)] blur-md"
+                    />
+
+                    {/* Hinged Box Lid opening upward */}
+                    <motion.div
+                      initial={prefersReduced ? false : { rotate: 0, y: 0 }}
+                      whileInView={{ rotate: -26, y: -14, x: -6 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ transformOrigin: 'left bottom' }}
+                      className="relative z-10 h-9 w-40 rounded-t-xl border border-[#C69C6D]/50 bg-gradient-to-b from-[#6B4837] to-[#4A3024] shadow-md"
+                    >
+                      <div className="mx-auto mt-2 h-1 w-12 rounded-full bg-[#D8B48A]/70" />
+                    </motion.div>
+
+                    {/* Open Trunk Base */}
+                    <div className="relative z-20 flex h-24 w-40 flex-col items-center justify-center rounded-b-2xl rounded-t-sm border border-[#C69C6D]/45 bg-gradient-to-br from-[#5A3B2D] via-[#452C21] to-[#2F1D15] shadow-[0_18px_32px_-8px_rgba(45,28,18,0.45)]">
+                      {/* Brass clasps */}
+                      <span className="absolute -top-1 left-5 h-2.5 w-3 rounded-sm bg-[#DFBE8C]" />
+                      <span className="absolute -top-1 right-5 h-2.5 w-3 rounded-sm bg-[#DFBE8C]" />
+                      <span className="font-serif text-xs font-semibold uppercase tracking-[0.26em] text-[#EBD2AD]">
+                        Tummala
+                      </span>
+                      <span className="mt-0.5 text-[9px] uppercase tracking-[0.2em] text-ivory-100/70">
+                        Atelier Box
+                      </span>
                     </div>
-                    <span className="mt-3.5 text-sm font-medium tracking-wide text-espresso-900 transition-colors group-hover:text-leather-600">
-                      {cat.name}
-                    </span>
-                  </Link>
-                ))}
+                  </div>
+                </motion.div>
+
+                {/* Right: Categories emerging out of the box */}
+                <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:col-span-9 lg:grid-cols-5 lg:gap-6">
+                  {(showAllCategories ? categories : categories.slice(0, 5)).map((cat, idx) => (
+                    <motion.div
+                      key={cat._id || cat.slug}
+                      initial={
+                        prefersReduced
+                          ? false
+                          : { x: -70, y: 14, scale: 0.35, opacity: 0 }
+                      }
+                      whileInView={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 165,
+                        damping: 18,
+                        delay: prefersReduced ? 0 : 0.25 + idx * 0.08,
+                      }}
+                    >
+                      <Link
+                        to={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                        className="group flex flex-col items-center text-center"
+                      >
+                        <div className="aspect-square w-full overflow-hidden rounded-2xl bg-ivory-50 p-3 shadow-[0_10px_24px_-8px_rgba(1,1,1,0.16)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_16px_30px_-8px_rgba(1,1,1,0.24)]">
+                          <img
+                            src={resolveLeatherImage(cat)}
+                            alt={cat.name}
+                            loading="lazy"
+                            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                        <span className="mt-3 text-sm font-medium tracking-wide text-espresso-900 transition-colors group-hover:text-leather-600">
+                          {cat.name}
+                        </span>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
 
               <div className="mt-5 flex justify-center">
