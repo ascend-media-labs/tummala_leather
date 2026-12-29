@@ -15,6 +15,7 @@ export default defineConfig({
           'motion-vendor': ['framer-motion'],
           'charts-vendor': ['recharts'],
           'icons-vendor': ['lucide-react'],
+          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
         },
       },
     },

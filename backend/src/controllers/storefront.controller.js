@@ -2,6 +2,7 @@ import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { isDbReady } from '../config/db.js';
+import { DEFAULT_HERO_3D } from '../constants/hero3dDefaults.js';
 import {
   Banner,
   Category,
@@ -95,7 +96,9 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
         bestsellers,
         banners,
         reviews,
-        settings,
+        settings: settings
+          ? { ...settings, hero3d: settings.hero3d?.items?.length ? settings.hero3d : DEFAULT_HERO_3D }
+          : { hero3d: DEFAULT_HERO_3D },
       },
       'Homepage data fetched successfully'
     )
@@ -141,6 +144,7 @@ export const getPublicCmsContent = asyncHandler(async (_req, res) => {
         legalPolicyVersions: settings?.legalPolicyVersions || [],
         faqs: settings?.faqs || [],
         seoDefaults: settings?.seoDefaults || null,
+        hero3d: settings?.hero3d?.items?.length ? settings.hero3d : DEFAULT_HERO_3D,
       },
       'CMS content fetched'
     )

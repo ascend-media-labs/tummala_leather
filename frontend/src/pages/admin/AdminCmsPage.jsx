@@ -28,6 +28,7 @@ import { exportToCsv } from '../../utils/exportCsv.js';
 
 const TABS = [
   { id: 'banners', label: 'Banners' },
+  { id: 'hero3d', label: '3D Hero Showroom' },
   { id: 'site', label: 'Announcement, About & Contact' },
   { id: 'social', label: 'Social & Instagram' },
   { id: 'legal', label: 'Footer & Legal' },
@@ -85,6 +86,13 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
     policyVersionNote: '',
   });
 
+  const [hero3dConfig, setHero3dConfig] = useState({
+    enabled: true,
+    rotationSpeed: 0.35,
+    transitionDurationMs: 5000,
+    items: [],
+  });
+
   useEffect(() => {
     const s = settingsData?.data?.settings;
     if (!s) return;
@@ -110,6 +118,14 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       cookiePolicy: s.legalPolicies?.cookiePolicy || '',
       policyVersionNote: '',
     });
+    if (s.hero3d) {
+      setHero3dConfig({
+        enabled: s.hero3d.enabled !== false,
+        rotationSpeed: Number(s.hero3d.rotationSpeed ?? 0.35),
+        transitionDurationMs: Number(s.hero3d.transitionDurationMs ?? 5000),
+        items: Array.isArray(s.hero3d.items) ? s.hero3d.items : [],
+      });
+    }
   }, [settingsData]);
 
   const banners = bannerData?.data?.banners || [];
@@ -168,6 +184,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           cookiePolicy: cms.cookiePolicy,
         },
         policyVersionNote: cms.policyVersionNote || 'Updated via Admin CMS',
+        hero3d: hero3dConfig,
       }).unwrap();
       refetchSettings();
       toast.success('Website CMS content saved');
@@ -230,9 +247,190 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         <DataTable columns={bannerColumns} data={banners} isLoading={loadingBanners} emptyTitle="No banners configured" />
       )}
 
-      {(activeTab === 'site' || activeTab === 'social' || activeTab === 'legal') && (
-        <Card className="max-w-3xl p-6">
+      {(activeTab === 'site' || activeTab === 'social' || activeTab === 'legal' || activeTab === 'hero3d') && (
+        <Card className="max-w-4xl p-6">
           <form onSubmit={handleSaveCms} className="space-y-4">
+            {activeTab === 'hero3d' && (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Rotation Speed (rad/s)"
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="2"
+                    value={hero3dConfig.rotationSpeed}
+                    onChange={(e) =>
+                      setHero3dConfig({ ...hero3dConfig, rotationSpeed: Number(e.target.value) })
+                    }
+                  />
+                  <Input
+                    label="Transition Duration (ms)"
+                    type="number"
+                    step="500"
+                    min="2500"
+                    max="15000"
+                    value={hero3dConfig.transitionDurationMs}
+                    onChange={(e) =>
+                      setHero3dConfig({
+                        ...hero3dConfig,
+                        transitionDurationMs: Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-espresso-800">
+                    3D Showroom Categories ({hero3dConfig.items.length})
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      setHero3dConfig((prev) => ({
+                        ...prev,
+                        items: [
+                          ...prev.items,
+                          {
+                            categorySlug: 'new-category',
+                            categoryName: 'New Leather Category',
+                            headline: 'Handcrafted in India',
+                            tagline: 'Full-grain leather craftsmanship.',
+                            ctaLabel: 'Shop Collection',
+                            ctaLink: '/shop',
+                            shapePreset: 'handbag',
+                            leatherColor: '#A8795C',
+                            modelUrl: '',
+                            imageUrl: '',
+                            sortOrder: prev.items.length + 1,
+                            isActive: true,
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add 3D Item
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  {hero3dConfig.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="space-y-3 rounded-xl border border-beige-200 bg-ivory-100 p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-espresso-900">
+                          #{idx + 1} — {item.categoryName || 'Untitled'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHero3dConfig((prev) => ({
+                              ...prev,
+                              items: prev.items.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="text-xs text-pastel-terracotta hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Input
+                          label="Category Name"
+                          value={item.categoryName || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], categoryName: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                        />
+                        <Input
+                          label="Headline"
+                          value={item.headline || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], headline: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                        />
+                        <Input
+                          label="CTA Link"
+                          value={item.ctaLink || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], ctaLink: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                        />
+                      </div>
+                      <Input
+                        label="Tagline"
+                        value={item.tagline || ''}
+                        onChange={(e) => {
+                          const next = [...hero3dConfig.items];
+                          next[idx] = { ...next[idx], tagline: e.target.value };
+                          setHero3dConfig({ ...hero3dConfig, items: next });
+                        }}
+                      />
+                      <div className="grid gap-3 sm:grid-cols-4">
+                        <SelectDropdown
+                          label="3D Shape Preset"
+                          value={item.shapePreset || 'handbag'}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], shapePreset: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                          options={[
+                            { value: 'handbag', label: 'Handbag' },
+                            { value: 'wallet', label: 'Wallet' },
+                            { value: 'belt', label: 'Belt' },
+                            { value: 'backpack', label: 'Backpack' },
+                            { value: 'laptop_bag', label: 'Laptop Bag' },
+                            { value: 'travel_bag', label: 'Travel Bag' },
+                            { value: 'footwear', label: 'Footwear' },
+                            { value: 'jacket', label: 'Jacket' },
+                          ]}
+                        />
+                        <Input
+                          label="Leather Color"
+                          value={item.leatherColor || '#A8795C'}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], leatherColor: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                        />
+                        <Input
+                          label="3D Model URL (.glb/.gltf)"
+                          value={item.modelUrl || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], modelUrl: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                          placeholder="Optional GLB URL"
+                        />
+                        <Input
+                          label="Fallback PNG URL"
+                          value={item.imageUrl || ''}
+                          onChange={(e) => {
+                            const next = [...hero3dConfig.items];
+                            next[idx] = { ...next[idx], imageUrl: e.target.value };
+                            setHero3dConfig({ ...hero3dConfig, items: next });
+                          }}
+                          placeholder="Optional PNG URL"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {activeTab === 'site' && (
               <>
                 <Input label="Announcement Bar Text" value={cms.announcementText} onChange={(e) => setCms({ ...cms, announcementText: e.target.value })} />

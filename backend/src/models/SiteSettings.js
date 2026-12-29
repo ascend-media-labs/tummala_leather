@@ -1,4 +1,5 @@
 import { createMySqlModel } from './mysqlModel.js';
+import { DEFAULT_HERO_3D } from '../constants/hero3dDefaults.js';
 
 const SiteSettings = createMySqlModel({
   name: 'SiteSettings',
@@ -53,6 +54,7 @@ const SiteSettings = createMySqlModel({
     },
     legalPolicyVersions: [],
     faqs: [],
+    hero3d: DEFAULT_HERO_3D,
     pickupLocation: 'Primary',
     pickupPincode: '500033',
     freeShippingThresholdPaise: 199900,

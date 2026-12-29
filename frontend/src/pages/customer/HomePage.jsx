@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { lazy, Suspense } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,6 +19,10 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import ProductGridSection from '../../components/customer/ProductGridSection.jsx';
+
+const AntigravityHero3D = lazy(() =>
+  import('../../components/customer/hero3d/AntigravityHero3D.jsx')
+);
 import {
   useGetHomepageDataQuery,
   useSubscribeNewsletterMutation,
@@ -30,12 +34,6 @@ const newsletterFormSchema = z.object({
 
 export default function HomePage() {
   const prefersReduced = useReducedMotion();
-  const heroRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroParallaxY = useTransform(scrollYProgress, [0, 1], [0, prefersReduced ? 0 : 40]);
 
   const { data, isLoading, isError, refetch } = useGetHomepageDataQuery();
   const [subscribeNewsletter, { isLoading: subscribing }] = useSubscribeNewsletterMutation();
@@ -90,202 +88,16 @@ export default function HomePage() {
         }}
       />
 
-      {/* 1. Animated Editorial Hero Section */}
-      <section ref={heroRef} className="overflow-hidden border-b border-beige-200 bg-ivory-100">
-        <div className="mx-auto grid max-w-7xl lg:grid-cols-12">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="flex flex-col justify-between border-b border-beige-200 px-6 py-12 sm:px-10 lg:col-span-7 lg:border-b-0 lg:border-r lg:py-20"
-          >
-            <div>
-              <motion.span
-                initial={prefersReduced ? false : { opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.45, delay: 0.1 }}
-                className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Timeless Artistry in Leather
-              </motion.span>
-
-              <motion.h1
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.18 }}
-                className="mt-6 font-serif text-4xl font-semibold leading-[1.03] tracking-tight text-espresso-900 sm:text-6xl lg:text-[4.25rem]"
-              >
-                {heroBanner?.title || (
-                  <>
-                    Every Stitch Holds{' '}
-                    <span className="italic font-medium text-leather-600">Timeless Grace</span>
-                  </>
-                )}
-              </motion.h1>
-
-              <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.28 }}
-                className="mt-6 max-w-lg text-sm leading-relaxed text-espresso-700 sm:text-base"
-              >
-                {heroBanner?.subtitle ||
-                  'Masterfully handcrafted in pastel ivory, dusty rose, and warm cognac hides — designed to empower everyday elegance across India.'}
-              </motion.p>
-
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.36 }}
-                className="mt-8 flex flex-wrap items-center gap-4"
-              >
-                <Link to={heroBanner?.ctaLink || '/shop'}>
-                  <Button variant="editorial" size="lg">
-                    {heroBanner?.ctaLabel || 'Discover Your Signature Bag'}
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link to="/size-guide">
-                  <Button variant="secondary" size="lg">
-                    Size Guide
-                  </Button>
-                </Link>
-              </motion.div>
-            </div>
-
-            <div className="mt-12 grid gap-4 border-t border-beige-200 pt-6 sm:grid-cols-2">
-              <div className="inline-flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-leather-600">
-                  <Crown className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-semibold text-espresso-900">
-                    Never Compromise on Quality
-                  </p>
-                  <p className="text-[11px] text-espresso-700">
-                    Full-grain leather &amp; solid brass hardware
-                  </p>
-                </div>
-              </div>
-              <div className="inline-flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-beige-100 text-leather-600">
-                  <Truck className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-semibold text-espresso-900">Pan-India Delivery</p>
-                  <p className="text-[11px] text-espresso-700">
-                    UPI, Cards &amp; tracked courier dispatch
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          <div className="relative flex flex-col justify-between bg-gradient-to-b from-beige-100/70 via-rose-100/35 to-ivory-100 p-6 sm:p-10 lg:col-span-5">
-            <div className="flex items-center justify-between">
-              <Badge variant="tan">Atelier Spotlight</Badge>
-              <span className="text-[11px] font-medium uppercase tracking-widest text-espresso-700">
-                India Direct
-              </span>
-            </div>
-
-            <motion.div
-              style={{ y: heroParallaxY }}
-              className="relative my-8 flex flex-1 items-center justify-center"
-            >
-              {/* Rotating circular atelier seal */}
-              <motion.div
-                animate={prefersReduced ? undefined : { rotate: 360 }}
-                transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
-                className="pointer-events-none absolute -left-2 top-4 z-10 flex h-20 w-20 items-center justify-center rounded-full border border-leather-500/30 bg-ivory-50/90 text-center shadow-sm sm:left-2"
-              >
-                <span className="px-2 text-[8px] font-semibold uppercase tracking-[0.18em] text-espresso-800">
-                  Tummala • Fine Craft •
-                </span>
-              </motion.div>
-
-              <motion.div
-                animate={prefersReduced ? undefined : { y: [0, -8, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="relative w-full max-w-xs overflow-hidden rounded-t-full border border-beige-200 bg-ivory-50 p-5 shadow-soft"
-              >
-                {heroBanner?.image?.url ? (
-                  <img
-                    src={heroBanner.image.url}
-                    alt={heroBanner.title || 'Tummala Group Handcrafted Leather'}
-                    className="aspect-[4/5] w-full rounded-t-full object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-[4/5] flex-col items-center justify-center rounded-t-full bg-gradient-to-b from-beige-100/80 to-rose-100/40 p-6">
-                    <svg
-                      viewBox="0 0 220 220"
-                      className="h-44 w-44 drop-shadow-md"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      role="img"
-                      aria-label="Handcrafted Leather Saddle Bag Illustration"
-                    >
-                      <path
-                        d="M72 86C72 48 148 48 148 86"
-                        stroke="#654536"
-                        strokeWidth="7"
-                        strokeLinecap="round"
-                      />
-                      <rect
-                        x="42"
-                        y="86"
-                        width="136"
-                        height="98"
-                        rx="36"
-                        fill="#A8795C"
-                        stroke="#654536"
-                        strokeWidth="3"
-                      />
-                      <path
-                        d="M44 108C44 95 55 86 68 86H152C165 86 176 95 176 108V124C176 144 146 154 110 154C74 154 44 144 44 124V108Z"
-                        fill="#8C5F44"
-                        stroke="#654536"
-                        strokeWidth="2.5"
-                      />
-                      <path
-                        d="M54 112C54 134 80 144 110 144C140 144 166 134 166 112"
-                        stroke="#E8D5C4"
-                        strokeWidth="1.5"
-                        strokeDasharray="4 4"
-                      />
-                      <rect
-                        x="101"
-                        y="132"
-                        width="18"
-                        height="26"
-                        rx="5"
-                        fill="#FAF7F2"
-                        stroke="#654536"
-                        strokeWidth="2.5"
-                      />
-                      <circle cx="110" cy="145" r="3" fill="#654536" />
-                    </svg>
-                    <p className="mt-3 font-serif text-lg font-medium italic text-espresso-900">
-                      Signature Saddle Edit
-                    </p>
-                    <p className="mt-0.5 text-[11px] uppercase tracking-[0.2em] text-espresso-700">
-                      Pastel &amp; Cognac Leather
-                    </p>
-                  </div>
-                )}
-              </motion.div>
-            </motion.div>
-
-            <div className="flex items-center justify-between border-t border-beige-200 pt-4 text-xs text-espresso-700">
-              <span>UPI • Cards • Netbanking</span>
-              <Link to="/shop" className="font-semibold text-leather-600 hover:underline">
-                Explore All →
-              </Link>
-            </div>
+      {/* 1. Interactive 3D Antigravity Hero Showroom */}
+      <Suspense
+        fallback={
+          <div className="flex min-h-[84vh] items-center justify-center border-b border-beige-200 bg-ivory-100">
+            <p className="font-serif text-xl text-espresso-700">Loading 3D Leather Showroom...</p>
           </div>
-        </div>
-      </section>
+        }
+      >
+        <AntigravityHero3D hero3d={home.settings?.hero3d} />
+      </Suspense>
 
       {isError && (
         <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
