@@ -14,6 +14,7 @@ import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
+import ProductInsertAnimation from './ProductInsertAnimation.jsx';
 
 const FALLBACK_ITEMS = [
   {
@@ -390,19 +391,29 @@ function OrbitingStudioImageNode({
               className="h-[90%] w-[90%] object-contain drop-shadow-[0_24px_30px_rgba(61,40,31,0.22)]"
             />
           ) : (
-            <motion.img
-              key="closed-exterior"
-              src={cutoutSrc}
-              alt={item.categoryName}
-              draggable={false}
-              animate={
-                isCenter && isInteriorOpen && !reducedMotion
-                  ? { opacity: 1, scale: 1.08, rotateY: 6 }
-                  : { opacity: 1, scale: 1, rotateY: 0 }
-              }
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
-            />
+            <div className="relative flex h-full w-full items-center justify-center">
+              {isCenter && !hasOpenImage && (
+                <ProductInsertAnimation
+                  categorySlug={item.categorySlug}
+                  shapePreset={item.shapePreset}
+                  isOpen={isInteriorOpen}
+                  reducedMotion={reducedMotion}
+                />
+              )}
+              <motion.img
+                key="closed-exterior"
+                src={cutoutSrc}
+                alt={item.categoryName}
+                draggable={false}
+                animate={
+                  isCenter && isInteriorOpen && !reducedMotion
+                    ? { opacity: 1, scale: 1.07, rotateX: -6, rotateY: 5 }
+                    : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
+                }
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-0 h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
+              />
+            </div>
           )}
         </AnimatePresence>
       </motion.div>
