@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, DataTable, Dialog, Input } from '../../components/common/index.js';
@@ -7,33 +7,80 @@ import {
   useCreateAdminCategoryMutation,
   useDeleteAdminCategoryMutation,
   useGetAdminCategoriesQuery,
+  useUpdateAdminCategoryMutation,
 } from '../../features/admin/adminApi.js';
 
 export default function AdminCategoriesPage() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [isActive, setIsActive] = useState(true);
 
   const { data, isLoading } = useGetAdminCategoriesQuery();
   const [createCategory, { isLoading: creating }] = useCreateAdminCategoryMutation();
-  const [deleteCategory] = useDeleteAdminCategoryMutation();
+  const [updateCategory, { isLoading: updating }] = useUpdateAdminCategoryMutation();
+  const [deleteCategory, { isLoading: deleting }] = useDeleteAdminCategoryMutation();
 
   const categories = data?.data?.categories || [];
 
-  const handleCreate = async (e) => {
+  const openCreate = () => {
+    setEditing(null);
+    setName('');
+    setDescription('');
+    setIsActive(true);
+    setModalOpen(true);
+  };
+
+  const openEdit = (cat) => {
+    setEditing(cat);
+    setName(cat.name || '');
+    setDescription(cat.description || '');
+    setIsActive(cat.isActive !== false);
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
+    const payload = {
+      name,
+      slug: editing?.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description,
+      isActive,
+    };
     try {
-      await createCategory({
-        name,
-        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        description,
-      }).unwrap();
-      toast.success('Category created');
-      setName('');
-      setDescription('');
+      if (editing) {
+        await updateCategory({ id: editing._id, ...payload }).unwrap();
+        toast.success('Category updated');
+      } else {
+        await createCategory(payload).unwrap();
+        toast.success('Category created');
+      }
       setModalOpen(false);
+      setEditing(null);
     } catch (err) {
-      toast.error(err?.data?.message || 'Failed to create category');
+      toast.error(err?.data?.message || 'Failed to save category');
+    }
+  };
+
+  const handleToggle = async (cat) => {
+    try {
+      await updateCategory({ id: cat._id, isActive: !cat.isActive }).unwrap();
+      toast.success(`${cat.name} ${cat.isActive ? 'deactivated' : 'activated'}`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update status');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteCategory(deleteTarget._id).unwrap();
+      toast.success('Category deleted');
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Failed to delete category');
     }
   };
 
@@ -49,14 +96,32 @@ export default function AdminCategoriesPage() {
       key: 'actions',
       header: 'Actions',
       render: (r) => (
-        <button
-          type="button"
-          onClick={() => deleteCategory(r._id)}
-          aria-label={`Delete ${r.name}`}
-          className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openEdit(r)}
+            aria-label={`Edit ${r.name}`}
+            className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggle(r)}
+            aria-label={`Toggle ${r.name}`}
+            className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
+          >
+            <Power className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(r)}
+            aria-label={`Delete ${r.name}`}
+            className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       ),
     },
   ];
@@ -66,7 +131,7 @@ export default function AdminCategoriesPage() {
       <SeoHead title="Categories — Tummala Admin" />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-espresso-900">Categories</h1>
-        <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+        <Button variant="primary" size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           Add Category
         </Button>
@@ -74,15 +139,45 @@ export default function AdminCategoriesPage() {
 
       <DataTable columns={columns} data={categories} isLoading={isLoading} emptyTitle="No categories" />
 
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Create Category">
-        <form onSubmit={handleCreate} className="space-y-4">
+      <Dialog
+        open={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditing(null);
+        }}
+        title={editing ? 'Edit Category' : 'Create Category'}
+      >
+        <form onSubmit={handleSave} className="space-y-4">
           <Input label="Category Name" value={name} onChange={(e) => setName(e.target.value)} required />
           <Input label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <label className="flex items-center gap-2 text-sm text-espresso-800">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="rounded border-beige-300"
+            />
+            Active in storefront
+          </label>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={creating}>Save</Button>
+            <Button type="submit" variant="primary" isLoading={creating || updating}>
+              {editing ? 'Save Changes' : 'Create'}
+            </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Confirm Delete"
+        description={`Delete category "${deleteTarget?.name}"?`}
+      >
+        <div className="flex justify-end gap-2 pt-3">
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>Delete</Button>
+        </div>
       </Dialog>
     </div>
   );

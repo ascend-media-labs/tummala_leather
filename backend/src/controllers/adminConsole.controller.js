@@ -278,6 +278,16 @@ export const createAdminCategory = asyncHandler(async (req, res) => {
   return res.status(201).json(new ApiResponse(201, { category }, 'Category created'));
 });
 
+export const updateAdminCategory = asyncHandler(async (req, res) => {
+  const category = await Category.findByIdAndUpdate(
+    req.params.id,
+    { $set: req.body },
+    { new: true, runValidators: true }
+  );
+  if (!category) throw new ApiError(404, 'Category not found');
+  return res.status(200).json(new ApiResponse(200, { category }, 'Category updated'));
+});
+
 export const deleteAdminCategory = asyncHandler(async (req, res) => {
   const deleted = await Category.findByIdAndDelete(req.params.id);
   if (!deleted) throw new ApiError(404, 'Category not found');
@@ -292,6 +302,16 @@ export const listAdminSizeCharts = asyncHandler(async (_req, res) => {
 export const createAdminSizeChart = asyncHandler(async (req, res) => {
   const sizeChart = await SizeChart.create(req.body);
   return res.status(201).json(new ApiResponse(201, { sizeChart }, 'Size chart created'));
+});
+
+export const updateAdminSizeChart = asyncHandler(async (req, res) => {
+  const sizeChart = await SizeChart.findByIdAndUpdate(
+    req.params.id,
+    { $set: req.body },
+    { new: true, runValidators: true }
+  );
+  if (!sizeChart) throw new ApiError(404, 'Size chart not found');
+  return res.status(200).json(new ApiResponse(200, { sizeChart }, 'Size chart updated'));
 });
 
 export const deleteAdminSizeChart = asyncHandler(async (req, res) => {

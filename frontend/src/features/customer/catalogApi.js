@@ -124,6 +124,14 @@ export const catalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Coupon'],
     }),
+    updateCoupon: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/admin/coupons/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Coupon'],
+    }),
     toggleCouponStatus: builder.mutation({
       query: (id) => ({
         url: `/admin/coupons/${id}/toggle`,
@@ -172,6 +180,7 @@ export const {
   useRemoveCartCouponMutation,
   useGetAdminCouponsQuery,
   useCreateCouponMutation,
+  useUpdateCouponMutation,
   useToggleCouponStatusMutation,
   useDeleteCouponMutation,
   useSubmitProductReviewMutation,

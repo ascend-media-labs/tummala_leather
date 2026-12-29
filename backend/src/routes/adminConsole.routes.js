@@ -26,10 +26,12 @@ import {
   markAdminNotificationsRead,
   moderateAdminReview,
   reconcileAdminRefunds,
+  updateAdminCategory,
   updateAdminProduct,
   updateAdminPrivacyRequest,
   updateAdminReturnStatus,
   updateAdminSettings,
+  updateAdminSizeChart,
 } from '../controllers/adminConsole.controller.js';
 
 const router = Router();
@@ -43,10 +45,12 @@ router.delete('/products/:id', deleteAdminProduct);
 
 router.get('/categories', listAdminCategories);
 router.post('/categories', createAdminCategory);
+router.patch('/categories/:id', updateAdminCategory);
 router.delete('/categories/:id', deleteAdminCategory);
 
 router.get('/size-charts', listAdminSizeCharts);
 router.post('/size-charts', createAdminSizeChart);
+router.patch('/size-charts/:id', updateAdminSizeChart);
 router.delete('/size-charts/:id', deleteAdminSizeChart);
 
 router.get('/inventory', listAdminInventory);

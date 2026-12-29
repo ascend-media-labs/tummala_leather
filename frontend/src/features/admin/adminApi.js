@@ -41,6 +41,10 @@ export const adminApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/admin/categories', method: 'POST', body }),
       invalidatesTags: ['Category'],
     }),
+    updateAdminCategory: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/categories/${id}`, method: 'PATCH', body }),
+      invalidatesTags: ['Category'],
+    }),
     deleteAdminCategory: builder.mutation({
       query: (id) => ({ url: `/admin/categories/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Category'],
@@ -51,6 +55,10 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     createAdminSizeChart: builder.mutation({
       query: (body) => ({ url: '/admin/size-charts', method: 'POST', body }),
+      invalidatesTags: ['SizeChart'],
+    }),
+    updateAdminSizeChart: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/size-charts/${id}`, method: 'PATCH', body }),
       invalidatesTags: ['SizeChart'],
     }),
     deleteAdminSizeChart: builder.mutation({
@@ -147,9 +155,11 @@ export const {
   useDeleteAdminProductMutation,
   useGetAdminCategoriesQuery,
   useCreateAdminCategoryMutation,
+  useUpdateAdminCategoryMutation,
   useDeleteAdminCategoryMutation,
   useGetAdminSizeChartsQuery,
   useCreateAdminSizeChartMutation,
+  useUpdateAdminSizeChartMutation,
   useDeleteAdminSizeChartMutation,
   useGetAdminInventoryQuery,
   useAdjustInventoryMutation,

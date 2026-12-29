@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -16,6 +16,7 @@ import {
   useDeleteAdminProductMutation,
   useGetAdminCategoriesQuery,
   useGetAdminProductsQuery,
+  useUpdateAdminProductMutation,
 } from '../../features/admin/adminApi.js';
 import { exportToCsv } from '../../utils/exportCsv.js';
 
@@ -60,6 +61,7 @@ export default function AdminProductsPage() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -82,6 +84,7 @@ export default function AdminProductsPage() {
   const { data: allSkuData } = useGetAdminProductsQuery({ page: 1, limit: 200 });
   const { data: catData } = useGetAdminCategoriesQuery();
   const [createProduct, { isLoading: creating }] = useCreateAdminProductMutation();
+  const [updateProduct, { isLoading: updating }] = useUpdateAdminProductMutation();
   const [deleteProduct, { isLoading: deleting }] = useDeleteAdminProductMutation();
 
   const products = data?.data?.products || [];
@@ -94,6 +97,7 @@ export default function AdminProductsPage() {
 
   const openCreateModal = () => {
     const nextSku = generateNextSku(allProductsForSku, categories, '');
+    setEditingProduct(null);
     setSkuTouched(false);
     setForm({
       name: '',
@@ -112,34 +116,66 @@ export default function AdminProductsPage() {
     setCreateOpen(true);
   };
 
-  const handleCreate = async (e) => {
+  const openEditModal = (product) => {
+    const v = product?.variants?.[0] || {};
+    setEditingProduct(product);
+    setSkuTouched(true);
+    setForm({
+      name: product?.name || '',
+      slug: product?.slug || '',
+      category: product?.category?._id || product?.category || '',
+      leatherMaterial: product?.leatherMaterial || 'Full-Grain Leather',
+      description: product?.description || '',
+      sku: v.sku || '',
+      color: v.color || 'Ivory',
+      size: v.size || 'One Size',
+      regularPriceInr: Math.round((v.regularPricePaise || 0) / 100),
+      sellingPriceInr: Math.round((v.sellingPricePaise || 0) / 100),
+      stock: v.stock ?? 0,
+      status: product?.status || 'published',
+    });
+    setCreateOpen(true);
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
     const finalSku = (
       form.sku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
     ).toUpperCase();
+    const firstVariant = editingProduct?.variants?.[0] || {};
+    const payload = {
+      name: form.name,
+      slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      category: form.category,
+      leatherMaterial: form.leatherMaterial,
+      description: form.description || form.name,
+      status: form.status,
+      variants: [
+        {
+          ...firstVariant,
+          sku: finalSku,
+          color: form.color,
+          size: form.size,
+          regularPricePaise: Math.round(Number(form.regularPriceInr) * 100),
+          sellingPricePaise: Math.round(Number(form.sellingPriceInr) * 100),
+          stock: Number(form.stock),
+        },
+        ...(editingProduct?.variants?.slice(1) || []),
+      ],
+    };
+
     try {
-      await createProduct({
-        name: form.name,
-        slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        category: form.category,
-        leatherMaterial: form.leatherMaterial,
-        description: form.description || form.name,
-        status: form.status,
-        variants: [
-          {
-            sku: finalSku,
-            color: form.color,
-            size: form.size,
-            regularPricePaise: Math.round(Number(form.regularPriceInr) * 100),
-            sellingPricePaise: Math.round(Number(form.sellingPriceInr) * 100),
-            stock: Number(form.stock),
-          },
-        ],
-      }).unwrap();
-      toast.success(`Product created (${finalSku})`);
+      if (editingProduct) {
+        await updateProduct({ id: editingProduct._id, ...payload }).unwrap();
+        toast.success(`Product updated (${finalSku})`);
+      } else {
+        await createProduct(payload).unwrap();
+        toast.success(`Product created (${finalSku})`);
+      }
       setCreateOpen(false);
+      setEditingProduct(null);
     } catch (err) {
-      toast.error(err?.data?.message || 'Unable to create product');
+      toast.error(err?.data?.message || 'Unable to save product');
     }
   };
 
@@ -193,14 +229,24 @@ export default function AdminProductsPage() {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <button
-          type="button"
-          onClick={() => setDeleteTarget(row)}
-          aria-label={`Delete ${row.name}`}
-          className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openEditModal(row)}
+            aria-label={`Edit ${row.name}`}
+            className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(row)}
+            aria-label={`Delete ${row.name}`}
+            className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       ),
     },
   ];
@@ -278,8 +324,15 @@ export default function AdminProductsPage() {
 
       <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={setPage} />
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="Add Leather Product">
-        <form onSubmit={handleCreate} className="space-y-3">
+      <Dialog
+        open={createOpen}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingProduct(null);
+        }}
+        title={editingProduct ? 'Edit Leather Product' : 'Add Leather Product'}
+      >
+        <form onSubmit={handleSave} className="space-y-3">
           <Input
             label="Product Name"
             value={form.name}
@@ -341,12 +394,28 @@ export default function AdminProductsPage() {
               onChange={(e) => setForm({ ...form, stock: e.target.value })}
             />
           </div>
+          <SelectDropdown
+            label="Publication Status"
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value })}
+            options={[
+              { value: 'published', label: 'Published' },
+              { value: 'draft', label: 'Draft' },
+              { value: 'archived', label: 'Archived' },
+            ]}
+          />
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCreateOpen(false);
+                setEditingProduct(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={creating}>
-              Create Product
+            <Button type="submit" variant="primary" isLoading={creating || updating}>
+              {editingProduct ? 'Save Changes' : 'Create Product'}
             </Button>
           </div>
         </form>

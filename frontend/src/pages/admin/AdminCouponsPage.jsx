@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Power, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -18,6 +18,7 @@ import {
   useDeleteCouponMutation,
   useGetAdminCouponsQuery,
   useToggleCouponStatusMutation,
+  useUpdateCouponMutation,
 } from '../../features/customer/catalogApi.js';
 
 const couponFormSchema = z.object({
@@ -31,12 +32,27 @@ const couponFormSchema = z.object({
   validUntil: z.string().min(1, 'Expiry date required'),
 });
 
+const defaultCouponValues = () => ({
+  code: '',
+  description: '',
+  discountType: 'percentage',
+  discountValue: 10,
+  minOrderInr: 0,
+  usageLimit: '',
+  validFrom: new Date().toISOString().slice(0, 10),
+  validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+});
+
 export default function AdminCouponsPage() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   const { data, isLoading } = useGetAdminCouponsQuery();
   const [createCoupon, { isLoading: creating }] = useCreateCouponMutation();
+  const [updateCoupon, { isLoading: updating }] = useUpdateCouponMutation();
   const [toggleStatus] = useToggleCouponStatusMutation();
-  const [deleteCoupon] = useDeleteCouponMutation();
+  const [deleteCoupon, { isLoading: deleting }] = useDeleteCouponMutation();
 
   const coupons = data?.data?.coupons || [];
 
@@ -47,24 +63,36 @@ export default function AdminCouponsPage() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(couponFormSchema),
-    defaultValues: {
-      code: '',
-      description: '',
-      discountType: 'percentage',
-      discountValue: 10,
-      minOrderInr: 0,
-      usageLimit: '',
-      validFrom: new Date().toISOString().slice(0, 10),
-      validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    },
+    defaultValues: defaultCouponValues(),
   });
 
-  const onCreate = async (values) => {
+  const openCreateModal = () => {
+    setEditingCoupon(null);
+    reset(defaultCouponValues());
+    setModalOpen(true);
+  };
+
+  const openEditModal = (row) => {
+    setEditingCoupon(row);
+    reset({
+      code: row.code || '',
+      description: row.description || '',
+      discountType: row.discountType || 'percentage',
+      discountValue:
+        row.discountType === 'flat' ? Math.round((row.discountValue || 0) / 100) : row.discountValue,
+      minOrderInr: Math.round((row.minOrderPaise || 0) / 100),
+      usageLimit: row.usageLimit ? String(row.usageLimit) : '',
+      validFrom: row.validFrom ? new Date(row.validFrom).toISOString().slice(0, 10) : '',
+      validUntil: row.validUntil ? new Date(row.validUntil).toISOString().slice(0, 10) : '',
+    });
+    setModalOpen(true);
+  };
+
+  const onSave = async (values) => {
     try {
       const discountValue =
         values.discountType === 'flat' ? values.discountValue * 100 : values.discountValue;
-
-      await createCoupon({
+      const payload = {
         code: values.code.toUpperCase(),
         description: values.description,
         discountType: values.discountType,
@@ -73,13 +101,40 @@ export default function AdminCouponsPage() {
         usageLimit: values.usageLimit ? Number(values.usageLimit) : null,
         validFrom: values.validFrom,
         validUntil: values.validUntil,
-      }).unwrap();
+      };
 
-      toast.success('Coupon created');
-      reset();
+      if (editingCoupon) {
+        await updateCoupon({ id: editingCoupon._id, ...payload }).unwrap();
+        toast.success('Coupon updated');
+      } else {
+        await createCoupon(payload).unwrap();
+        toast.success('Coupon created');
+      }
+      reset(defaultCouponValues());
+      setEditingCoupon(null);
       setModalOpen(false);
     } catch (err) {
-      toast.error(err?.data?.message || 'Unable to create coupon');
+      toast.error(err?.data?.message || 'Unable to save coupon');
+    }
+  };
+
+  const handleToggle = async (row) => {
+    try {
+      await toggleStatus(row._id).unwrap();
+      toast.success(`${row.code} ${row.isActive ? 'deactivated' : 'activated'}`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to toggle coupon');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteCoupon(deleteTarget._id).unwrap();
+      toast.success('Coupon deleted');
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to delete coupon');
     }
   };
 
@@ -115,10 +170,18 @@ export default function AdminCouponsPage() {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => toggleStatus(row._id)}
+            onClick={() => openEditModal(row)}
+            aria-label={`Edit ${row.code}`}
+            className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggle(row)}
             aria-label={`Toggle ${row.code}`}
             className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
           >
@@ -126,7 +189,7 @@ export default function AdminCouponsPage() {
           </button>
           <button
             type="button"
-            onClick={() => deleteCoupon(row._id)}
+            onClick={() => setDeleteTarget(row)}
             aria-label={`Delete ${row.code}`}
             className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
           >
@@ -143,12 +206,12 @@ export default function AdminCouponsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-espresso-900">Coupons & Discounts</h1>
+          <h1 className="text-2xl font-semibold text-espresso-900">Coupons &amp; Discounts</h1>
           <p className="mt-1 text-sm text-espresso-700">
             Manage promotional codes, minimum order rules, and redemption limits.
           </p>
         </div>
-        <Button variant="primary" onClick={() => setModalOpen(true)}>
+        <Button variant="primary" onClick={openCreateModal}>
           <Plus className="h-4 w-4" />
           Create Coupon
         </Button>
@@ -164,17 +227,21 @@ export default function AdminCouponsPage() {
 
       <Dialog
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Create Promo Coupon"
+        onClose={() => {
+          setModalOpen(false);
+          setEditingCoupon(null);
+        }}
+        title={editingCoupon ? 'Edit Promo Coupon' : 'Create Promo Coupon'}
         maxWidth="max-w-lg"
       >
-        <form onSubmit={handleSubmit(onCreate)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <Input
             label="Coupon Code"
             {...register('code')}
             placeholder="WELCOME10"
             error={errors.code?.message}
           />
+          <Input label="Description (optional)" {...register('description')} />
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectDropdown
               label="Discount Type"
@@ -203,11 +270,23 @@ export default function AdminCouponsPage() {
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={creating}>
-              Create Coupon
+            <Button type="submit" variant="primary" isLoading={creating || updating}>
+              {editingCoupon ? 'Save Changes' : 'Create Coupon'}
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Confirm Delete"
+        description={`Delete coupon "${deleteTarget?.code}"?`}
+      >
+        <div className="flex justify-end gap-2 pt-3">
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>Delete</Button>
+        </div>
       </Dialog>
     </div>
   );
