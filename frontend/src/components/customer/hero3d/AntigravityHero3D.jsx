@@ -10,7 +10,7 @@ import {
 } from '@react-three/drei';
 import { AnimatePresence, motion, useAnimationFrame, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
@@ -952,34 +952,47 @@ export default function AntigravityHero3D({ hero3d }) {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="flex flex-wrap gap-2 lg:justify-end">
-              {items.map((item, idx) => {
-                const isActive = idx === safeIndex;
-                return (
-                  <button
-                    key={item.categorySlug || idx}
-                    type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={`relative overflow-hidden rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
-                      isActive
-                        ? 'border-espresso-900 bg-espresso-900 text-ivory-50 shadow-sm'
-                        : 'border-beige-300 bg-ivory-50/85 text-espresso-800 hover:border-leather-500'
-                    }`}
-                  >
-                    {item.categoryName}
-                    {isActive && !prefersReduced && !isPaused && (
-                      <motion.span
-                        key={`progress-${safeIndex}`}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: transitionMs / 1000, ease: 'linear' }}
-                        style={{ transformOrigin: 'left' }}
-                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-leather-400"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-2 lg:justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev - 1 + items.length) % items.length)}
+                aria-label="Previous category"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-ivory-50/90 text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentItem?.categorySlug || safeIndex}
+                  initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.25 }}
+                  className="relative overflow-hidden rounded-full border border-espresso-900 bg-espresso-900 px-4 py-1.5 text-xs font-medium text-ivory-50 shadow-sm"
+                >
+                  <span>{currentItem?.categoryName}</span>
+                  {!prefersReduced && !isPaused && (
+                    <motion.span
+                      key={`progress-${safeIndex}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: transitionMs / 1000, ease: 'linear' }}
+                      style={{ transformOrigin: 'left' }}
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-leather-400"
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev + 1) % items.length)}
+                aria-label="Next category"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-ivory-50/90 text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>
