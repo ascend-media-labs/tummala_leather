@@ -1,338 +1,989 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+  ContactShadows,
+  Environment,
+  Float,
+  Html,
+  Lightformer,
+  PresentationControls,
+} from '@react-three/drei';
+import { AnimatePresence, motion, useAnimationFrame, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, Pause, Play, Rotate3D } from 'lucide-react';
-import { DEFAULT_HERO_3D } from '../../../../../backend/src/constants/hero3dDefaults.js';
-import { clamp, drawStage, makeStage, selectSlot } from './orbit';
-import './showroom.css';
+import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
+import * as THREE from 'three';
+import { Button } from '../../common/index.js';
+import LeatherProductMesh from './LeatherModels3D.jsx';
 
-const Studio = lazy(() => import('./LeatherModels3D'));
-const number = (n) => String(n).padStart(2, '0');
-const safeLink = (url) => (/^\/(?![\/\\])|^https:\/\//i.test(url || '') ? url : '/shop');
+const FALLBACK_ITEMS = [
+  {
+    categorySlug: 'leather-bags',
+    categoryName: 'Leather Handbags',
+    headline: 'Sculpted in Full-Grain Grace',
+    tagline: 'Structured pastel & cognac totes hand-finished with solid brass.',
+    ctaLabel: 'Shop Handbags',
+    ctaLink: '/shop?category=leather-bags',
+    shapePreset: 'handbag',
+    leatherColor: '#A8795C',
+    imageUrl: '/images/hero/handbag.jpg',
+    openImageUrl: '/images/hero/handbag-open.jpg',
+  },
+  {
+    categorySlug: 'wallets-cardholders',
+    categoryName: 'Leather Wallets',
+    headline: 'Slim Precision, Built to Patina',
+    tagline: 'Hand-stitched bifolds and cardholders in vegetable-tanned hides.',
+    ctaLabel: 'Shop Wallets',
+    ctaLink: '/shop?category=wallets-cardholders',
+    shapePreset: 'wallet',
+    leatherColor: '#654536',
+    imageUrl: '/images/hero/wallet.jpg',
+    openImageUrl: '/images/hero/wallet-open.jpg',
+  },
+  {
+    categorySlug: 'leather-belts',
+    categoryName: 'Leather Belts',
+    headline: 'Timeless Waistline Craft',
+    tagline: 'Single-piece saddle leather straps with brushed antique buckles.',
+    ctaLabel: 'Shop Belts',
+    ctaLink: '/shop?category=leather-belts',
+    shapePreset: 'belt',
+    leatherColor: '#8C5F44',
+    imageUrl: '/images/hero/belt.jpg',
+  },
+  {
+    categorySlug: 'leather-backpacks',
+    categoryName: 'Leather Backpacks',
+    headline: 'Effortless Zero-Gravity Carry',
+    tagline: 'Supple full-grain rucksacks engineered for city & studio days.',
+    ctaLabel: 'Shop Backpacks',
+    ctaLink: '/shop?q=backpack',
+    shapePreset: 'backpack',
+    leatherColor: '#C59B82',
+    imageUrl: '/images/hero/backpack.jpg',
+    openImageUrl: '/images/hero/backpack-open.jpg',
+  },
+  {
+    categorySlug: 'laptop-bags',
+    categoryName: 'Laptop Bags',
+    headline: 'Tailored Workday Architecture',
+    tagline: 'Padded leather briefcases and sleeves for modern professionals.',
+    ctaLabel: 'Shop Laptop Bags',
+    ctaLink: '/shop?q=laptop',
+    shapePreset: 'laptop_bag',
+    leatherColor: '#56392C',
+    imageUrl: '/images/hero/laptop-bag.jpg',
+    openImageUrl: '/images/hero/laptop-bag-open.jpg',
+  },
+  {
+    categorySlug: 'travel-bags',
+    categoryName: 'Travel Bags',
+    headline: 'Weekenders Made for Journeys',
+    tagline: 'Spacious cabin duffels with reinforced handles and brass zips.',
+    ctaLabel: 'Shop Travel Bags',
+    ctaLink: '/shop?q=travel',
+    shapePreset: 'travel_bag',
+    leatherColor: '#9C6D50',
+    imageUrl: '/images/hero/travel-bag.jpg',
+  },
+  {
+    categorySlug: 'leather-footwear',
+    categoryName: 'Leather Footwear',
+    headline: 'Hand-Lasted Everyday Comfort',
+    tagline: 'Breathable leather loafers and mules crafted for Pan-India wear.',
+    ctaLabel: 'Shop Footwear',
+    ctaLink: '/shop?q=footwear',
+    shapePreset: 'footwear',
+    leatherColor: '#D6B5A5',
+    imageUrl: '/images/hero/footwear.jpg',
+  },
+  {
+    categorySlug: 'leather-jackets',
+    categoryName: 'Leather Jackets',
+    headline: 'Heritage Silhouettes, Soft Drape',
+    tagline: 'Supple lambskin and full-grain outerwear with bespoke tailoring.',
+    ctaLabel: 'Shop Jackets',
+    ctaLink: '/shop?q=jacket',
+    shapePreset: 'jacket',
+    leatherColor: '#3E2A22',
+    imageUrl: '/images/hero/jacket.jpg',
+  },
+];
 
-function Piece({ slot, index, selected, choose, stage, onInteract }) {
-  const { item } = slot;
-  const photo = item.imageUrl;
-  const [failed, setFailed] = useState(false);
-  const [mode, setMode] = useState('still');
-  const drag = useRef(null);
-  useLayoutEffect(() => {
-    slot.sync = () => {
-      setMode(slot.object ? 'model' : 'still');
-      stage.draw?.();
-    };
-    slot.sync();
-    return () => {
-      slot.sync = null;
-    };
-  }, [slot, stage]);
-  const release = (e) => {
-    if (drag.current?.id !== e.pointerId) return;
-    drag.current = null;
-    onInteract(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className="atelier-piece"
-        ref={(el) => {
-          slot.hit = el;
-        }}
-        aria-pressed={selected}
-        aria-label={
-          selected && mode === 'model' ? 'Rotate ' + item.categoryName : 'View ' + item.categoryName
+const cutoutCache = new Map();
+
+function useTransparentCutout(src) {
+  const [resolvedSrc, setResolvedSrc] = useState(() => cutoutCache.get(src) || '');
+
+  useEffect(() => {
+    if (!src || typeof document === 'undefined') {
+      setResolvedSrc('');
+      return undefined;
+    }
+    if (cutoutCache.has(src)) {
+      setResolvedSrc(cutoutCache.get(src));
+      return undefined;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        // Sample 4 corners to get studio ivory/beige background color
+        const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        for (const c of corners) {
+          bgR += data[c];
+          bgG += data[c + 1];
+          bgB += data[c + 2];
         }
-        onClick={() => {
-          if (!selected) choose(index);
-        }}
-        onKeyDown={(e) => {
-          if (!selected || mode !== 'model' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-          e.preventDefault();
-          slot.dragX += e.key === 'ArrowLeft' ? -0.32 : 0.32;
-          stage.draw?.();
-        }}
-        onPointerDown={(e) => {
-          if (!selected || !slot.object || !e.isPrimary || e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-          onInteract(true);
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current;
-          if (d?.id !== e.pointerId) return;
-          slot.dragX += (e.clientX - d.x) * 0.016;
-          slot.dragY = clamp(slot.dragY + (e.clientY - d.y) * 0.009, -0.75, 0.75);
-          d.x = e.clientX;
-          d.y = e.clientY;
-          stage.draw?.();
-        }}
-        onLostPointerCapture={release}
-        onPointerUp={release}
-        onPointerCancel={release}
-      >
-        {mode === 'still' && (
-          <img
-            draggable="false"
-            alt=""
-            fetchPriority={selected ? 'high' : 'low'}
-            src={
-              !failed && photo
-                ? photo
-                : '/showroom/' +
-                  (item.shapePreset || 'handbag') +
-                  (selected ? '.png' : '-small.png')
+        bgR /= 4;
+        bgG /= 4;
+        bgB /= 4;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        const isBgPixel = (idx) => {
+          const p = idx * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const dr = r - bgR;
+          const dg = g - bgG;
+          const db = b - bgB;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          // Remove both uniform studio backdrop and neutral grey-beige floor shadows
+          return dist < 64 || (luma > 168 && sat < 28 && dist < 105);
+        };
+
+        // Seed flood-fill from all 4 outer edges
+        for (let x = 0; x < w; x += 1) {
+          const top = x;
+          const bot = (h - 1) * w + x;
+          if (!visited[top] && isBgPixel(top)) {
+            visited[top] = 1;
+            queue[tail++] = top;
+          }
+          if (!visited[bot] && isBgPixel(bot)) {
+            visited[bot] = 1;
+            queue[tail++] = bot;
+          }
+        }
+        for (let y = 1; y < h - 1; y += 1) {
+          const left = y * w;
+          const right = y * w + (w - 1);
+          if (!visited[left] && isBgPixel(left)) {
+            visited[left] = 1;
+            queue[tail++] = left;
+          }
+          if (!visited[right] && isBgPixel(right)) {
+            visited[right] = 1;
+            queue[tail++] = right;
+          }
+        }
+
+        while (head < tail) {
+          const curr = queue[head++];
+          data[curr * 4 + 3] = 0;
+
+          const cx = curr % w;
+          const cy = (curr - cx) / w;
+
+          if (cx > 0) {
+            const n = curr - 1;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
             }
-            onError={() => setFailed(true)}
-          />
-        )}
-      </button>
-      {selected && (
-        <span className="atelier-mode">
-          {mode === 'model' ? (
-            <>
-              <Rotate3D size={15} /> Drag to rotate
-            </>
-          ) : (
-            'Studio image'
-          )}
+          }
+          if (cx < w - 1) {
+            const n = curr + 1;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+          if (cy > 0) {
+            const n = curr - w;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+          if (cy < h - 1) {
+            const n = curr + w;
+            if (!visited[n] && isBgPixel(n)) {
+              visited[n] = 1;
+              queue[tail++] = n;
+            }
+          }
+        }
+
+        // Clear trapped bright studio ivory inside top handle loops (top 28% of image)
+        const topLimit = Math.floor(h * 0.28);
+        for (let y = 1; y < topLimit; y += 1) {
+          for (let x = 1; x < w - 1; x += 1) {
+            const idx = y * w + x;
+            if (visited[idx]) continue;
+            const p = idx * 4;
+            const r = data[p];
+            const g = data[p + 1];
+            const b = data[p + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+            if (luma > 205 && sat < 24 && dist < 68) {
+              visited[idx] = 1;
+              data[p + 3] = 0;
+            }
+          }
+        }
+
+        // Soft 1px edge feathering on pixels adjacent to removed background
+        for (let y = 1; y < h - 1; y += 1) {
+          for (let x = 1; x < w - 1; x += 1) {
+            const idx = y * w + x;
+            if (visited[idx]) continue;
+            const hasTransparentNeighbor =
+              visited[idx - 1] || visited[idx + 1] || visited[idx - w] || visited[idx + w];
+            if (hasTransparentNeighbor) {
+              const p = idx * 4;
+              const dr = data[p] - bgR;
+              const dg = data[p + 1] - bgG;
+              const db = data[p + 2] - bgB;
+              const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+              if (dist < 105) {
+                data[p + 3] = Math.round(((dist - 42) / 63) * 255);
+                if (data[p + 3] < 0) data[p + 3] = 0;
+              }
+            }
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        const outUrl = canvas.toDataURL('image/png');
+        cutoutCache.set(src, outUrl);
+        if (!cancelled) setResolvedSrc(outUrl);
+      } catch {
+        if (!cancelled) setResolvedSrc(src);
+      }
+    };
+    img.src = src;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return resolvedSrc;
+}
+
+function OrbitingStudioImageNode({
+  item,
+  index,
+  activeIndex,
+  total,
+  orbitSpeed,
+  reducedMotion,
+  isMobile,
+  pointer,
+  isInteriorOpen,
+  onToggleInterior,
+  onSelect,
+}) {
+  const nodeRef = useRef(null);
+  const isCenter = index === activeIndex;
+  const posRef = useRef({ x: 0, y: 0, scale: 0.3, opacity: 0.85 });
+  const [hovered, setHovered] = useState(false);
+  const cutoutSrc = useTransparentCutout(item.imageUrl);
+  const openCutoutSrc = useTransparentCutout(item.openImageUrl || '');
+  const hasOpenImage = Boolean(item.openImageUrl && openCutoutSrc);
+
+  useAnimationFrame((timeMs, deltaMs) => {
+    if (!nodeRef.current) return;
+    const t = timeMs / 1000;
+    const dt = Math.min(0.05, deltaMs / 1000);
+
+    const rx = isMobile ? 128 : 300;
+    const ry = isMobile ? 54 : 82;
+
+    let targetX = 0;
+    let targetY = isCenter ? -10 : 0;
+    let targetScale = isCenter ? 1 : 0.36;
+    let targetZIndex = 25;
+    let targetOpacity = 1;
+
+    if (!isCenter && total > 1) {
+      const orbitIdx = index < activeIndex ? index : index - 1;
+      const orbitCount = total - 1;
+      const baseAngle = (orbitIdx / orbitCount) * Math.PI * 2;
+      const angle = baseAngle + (reducedMotion ? 0 : t * orbitSpeed);
+      const depth = Math.sin(angle); // -1 (back) to +1 (front)
+
+      targetX = Math.cos(angle) * rx + (reducedMotion ? 0 : pointer.x * 16);
+      targetY =
+        depth * ry +
+        (reducedMotion ? 0 : Math.sin(angle * 2 + t * 1.1) * 14 - pointer.y * 10);
+      targetScale = hovered ? (isMobile ? 0.46 : 0.5) : (isMobile ? 0.3 : 0.36) + (depth + 1) * 0.06;
+      targetZIndex = Math.round(12 + depth * 8);
+      targetOpacity = 0.68 + (depth + 1) * 0.16;
+    } else if (!reducedMotion) {
+      targetX = pointer.x * 10;
+      targetY = Math.sin(t * 1.35) * 10 - pointer.y * 8;
+    }
+
+    const lerp = Math.min(1, dt * (reducedMotion ? 18 : 5.5));
+    posRef.current.x += (targetX - posRef.current.x) * lerp;
+    posRef.current.y += (targetY - posRef.current.y) * lerp;
+    posRef.current.scale += (targetScale - posRef.current.scale) * lerp;
+    posRef.current.opacity += (targetOpacity - posRef.current.opacity) * lerp;
+
+    const el = nodeRef.current;
+    el.style.transform = `translate3d(${posRef.current.x.toFixed(1)}px, ${posRef.current.y.toFixed(1)}px, 0) scale(${posRef.current.scale.toFixed(3)})`;
+    el.style.zIndex = String(targetZIndex);
+    el.style.opacity = posRef.current.opacity.toFixed(2);
+  });
+
+  return (
+    <div
+      ref={nodeRef}
+      onClick={() => {
+        if (isCenter) {
+          onToggleInterior();
+        } else {
+          onSelect(index);
+        }
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role="button"
+      tabIndex={0}
+      aria-label={
+        isCenter
+          ? isInteriorOpen
+            ? `Close ${item.categoryName} interior`
+            : `Open ${item.categoryName} interior`
+          : `Focus ${item.categoryName}`
+      }
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (isCenter) onToggleInterior();
+          else onSelect(index);
+        }
+      }}
+      className="absolute left-1/2 top-1/2 -ml-32 -mt-32 flex h-64 w-64 cursor-pointer select-none flex-col items-center justify-center sm:-ml-36 sm:-mt-36 sm:h-72 sm:w-72 lg:-ml-40 lg:-mt-40 lg:h-80 lg:w-80"
+    >
+      <motion.div
+        animate={
+          isCenter && !reducedMotion
+            ? {
+                rotateY: pointer.x * 11,
+                rotateX: -pointer.y * 7,
+              }
+            : { rotateY: 0, rotateX: 0 }
+        }
+        transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+        style={{ transformPerspective: 1000 }}
+        className="relative flex h-full w-full items-center justify-center"
+      >
+        <AnimatePresence mode="wait">
+          {isCenter && isInteriorOpen && hasOpenImage ? (
+            <motion.img
+              key="open-real-image"
+              src={openCutoutSrc}
+              alt={`${item.categoryName} open view`}
+              draggable={false}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.94, rotateX: -12 }}
+              animate={{ opacity: 1, scale: 1.08, rotateX: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.94, rotateX: 10 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="h-[90%] w-[90%] object-contain drop-shadow-[0_24px_30px_rgba(61,40,31,0.22)]"
+            />
+          ) : cutoutSrc ? (
+            <motion.img
+              key="closed-exterior"
+              src={cutoutSrc}
+              alt={item.categoryName}
+              draggable={false}
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={
+                isCenter && isInteriorOpen && !reducedMotion
+                  ? { opacity: 1, scale: 1.07, rotateX: -5, rotateY: 5 }
+                  : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
+              }
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
+            />
+          ) : null}
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Soft ground shadow beneath the central floating product */}
+      {isCenter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none -mt-2 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
+        />
+      )}
+
+      {/* Hover category pill for orbiting products */}
+      {!isCenter && hovered && (
+        <span className="pointer-events-none -mt-4 rounded-full border border-beige-300 bg-ivory-50/95 px-3 py-1 text-[11px] font-medium tracking-wider text-espresso-900 shadow-sm backdrop-blur-sm">
+          {item.categoryName}
         </span>
       )}
+    </div>
+  );
+}
+
+function OrbitalStudioImageStage({
+  items,
+  activeIndex,
+  rotationSpeed,
+  reducedMotion,
+  isMobile,
+  pointer,
+  isInteriorOpen,
+  onToggleInterior,
+  onSelect,
+}) {
+  const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
+
+  return (
+    <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[320px] lg:h-full lg:max-h-[370px]">
+      {/* Delicate champagne orbital ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[120px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-rose-300/35 sm:h-[170px] sm:w-[600px]"
+      />
+
+      {items.map((item, idx) => (
+        <OrbitingStudioImageNode
+          key={item.categorySlug || idx}
+          item={item}
+          index={idx}
+          activeIndex={activeIndex}
+          total={items.length}
+          orbitSpeed={orbitSpeed}
+          reducedMotion={reducedMotion}
+          isMobile={isMobile}
+          pointer={pointer}
+          isInteriorOpen={isInteriorOpen}
+          onToggleInterior={onToggleInterior}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
+}
+
+function OrbitingProductNode3D({
+  item,
+  index,
+  activeIndex,
+  total,
+  rotationSpeed,
+  reducedMotion,
+  isMobile,
+  onSelect,
+}) {
+  const groupRef = useRef();
+  const [hovered, setHovered] = useState(false);
+  const isCenter = index === activeIndex;
+
+  useFrame((state, delta) => {
+    if (!groupRef.current) return;
+    const t = state.clock.elapsedTime;
+
+    const orbitRadiusX = isMobile ? 2.35 : 3.65;
+    const orbitRadiusZ = isMobile ? 1.45 : 2.05;
+
+    let targetX = 0;
+    let targetY = 0.24;
+    let targetZ = 0.75;
+    let targetScale = isMobile ? 1.12 : 1.38;
+
+    if (!isCenter && total > 1) {
+      const orbitIdx = index < activeIndex ? index : index - 1;
+      const orbitCount = total - 1;
+      const baseAngle = (orbitIdx / orbitCount) * Math.PI * 2;
+      const orbitSpeed = reducedMotion ? 0 : 0.13;
+      const angle = baseAngle + t * orbitSpeed;
+      targetX = Math.cos(angle) * orbitRadiusX;
+      targetZ = Math.sin(angle) * orbitRadiusZ - 1.35;
+      targetY = 0.16 + Math.sin(angle * 2 + t * 0.85) * 0.44;
+      targetScale = hovered ? (isMobile ? 0.5 : 0.56) : isMobile ? 0.4 : 0.46;
+    } else if (!reducedMotion) {
+      targetY = 0.24 + Math.sin(t * 1.15) * 0.1;
+    }
+
+    const dist = Math.hypot(
+      targetX - groupRef.current.position.x,
+      targetZ - groupRef.current.position.z
+    );
+    const arcLift = Math.min(0.45, dist * 0.12);
+    const lerpFactor = Math.min(1, delta * (reducedMotion ? 10 : 3.2));
+
+    groupRef.current.position.x = THREE.MathUtils.lerp(
+      groupRef.current.position.x,
+      targetX,
+      lerpFactor
+    );
+    groupRef.current.position.y = THREE.MathUtils.lerp(
+      groupRef.current.position.y,
+      targetY + arcLift,
+      lerpFactor
+    );
+    groupRef.current.position.z = THREE.MathUtils.lerp(
+      groupRef.current.position.z,
+      targetZ,
+      lerpFactor
+    );
+
+    const s = THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, lerpFactor);
+    groupRef.current.scale.setScalar(s);
+
+    if (!reducedMotion) {
+      groupRef.current.rotation.y += delta * (isCenter ? rotationSpeed : rotationSpeed * 0.55);
+    }
+  });
+
+  if (isCenter) {
+    return (
+      <PresentationControls
+        global={false}
+        cursor
+        snap={false}
+        speed={1.6}
+        zoom={1}
+        polar={[-Math.PI / 3.5, Math.PI / 3.5]}
+        azimuth={[-Infinity, Infinity]}
+      >
+        <group ref={groupRef}>
+          <Float
+            speed={reducedMotion ? 0 : 1.35}
+            rotationIntensity={reducedMotion ? 0 : 0.08}
+            floatIntensity={reducedMotion ? 0 : 0.2}
+          >
+            <LeatherProductMesh item={item} />
+          </Float>
+        </group>
+      </PresentationControls>
+    );
+  }
+
+  return (
+    <group
+      ref={groupRef}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(index);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+      }}
+    >
+      <LeatherProductMesh item={item} />
+      {hovered && (
+        <Html position={[0, 1.05, 0]} center distanceFactor={8} zIndexRange={[10, 0]}>
+          <div className="pointer-events-none whitespace-nowrap rounded-full border border-beige-300 bg-ivory-50/95 px-2.5 py-1 text-[10px] font-medium tracking-wider text-espresso-900 shadow-sm backdrop-blur-sm">
+            {item.categoryName}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+function ShowroomScene3D({
+  items,
+  activeIndex,
+  rotationSpeed,
+  reducedMotion,
+  isMobile,
+  onSelect,
+  pointer,
+}) {
+  const parallaxRef = useRef();
+
+  useFrame((_, delta) => {
+    if (!parallaxRef.current || reducedMotion) return;
+    parallaxRef.current.rotation.y = THREE.MathUtils.lerp(
+      parallaxRef.current.rotation.y,
+      pointer.x * 0.14,
+      delta * 2.8
+    );
+    parallaxRef.current.rotation.x = THREE.MathUtils.lerp(
+      parallaxRef.current.rotation.x,
+      -pointer.y * 0.08,
+      delta * 2.8
+    );
+  });
+
+  const orbitRingScaleX = isMobile ? 2.35 : 3.65;
+  const orbitRingScaleY = isMobile ? 1.45 : 2.05;
+
+  return (
+    <>
+      <ambientLight intensity={0.7} color="#FAF7F2" />
+      <directionalLight
+        position={[4.5, 7.5, 5.5]}
+        intensity={1.5}
+        color="#FFF8EE"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+      />
+      <directionalLight position={[-5, 3, -4]} intensity={0.6} color="#E8D5C4" />
+      <pointLight position={[0, -2, 3.2]} intensity={0.45} color="#D6B5A5" />
+
+      <Environment resolution={256} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          color="#FFF8EE"
+          scale={[8, 4, 1]}
+          position={[0, 5, 4]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.3}
+          color="#F5EBE3"
+          scale={[6, 6, 1]}
+          position={[-5, 2, -2]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={1.1}
+          color="#D6B5A5"
+          scale={4}
+          position={[5, 1, -3]}
+          target={[0, 0, 0]}
+        />
+      </Environment>
+
+      <group ref={parallaxRef}>
+        <mesh
+          position={[0, 0.14, -1.35]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[orbitRingScaleX, orbitRingScaleY, 1]}
+        >
+          <ringGeometry args={[0.992, 1.0, 96]} />
+          <meshBasicMaterial color="#C59B88" transparent opacity={0.22} side={THREE.DoubleSide} />
+        </mesh>
+
+        {items.map((item, idx) => (
+          <OrbitingProductNode3D
+            key={item.categorySlug || idx}
+            item={item}
+            index={idx}
+            activeIndex={activeIndex}
+            total={items.length}
+            rotationSpeed={rotationSpeed}
+            reducedMotion={reducedMotion}
+            isMobile={isMobile}
+            onSelect={onSelect}
+          />
+        ))}
+      </group>
+
+      <ContactShadows
+        position={[0, -1.78, 0]}
+        opacity={0.28}
+        scale={isMobile ? 8 : 12}
+        blur={2.8}
+        far={4.5}
+        color="#654536"
+      />
     </>
   );
 }
 
-function Showroom({ items, config }) {
-  const reduced = !!useReducedMotion();
-  const area = useRef(null),
-    rail = useRef(null);
-  const stage = useMemo(() => makeStage(items), [items]);
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [visible, setVisible] = useState(true);
-  const [webgl, setWebgl] = useState(
-    () => typeof window !== 'undefined' && !!window.WebGL2RenderingContext
-  );
-  const lost = useCallback(() => setWebgl(false), []);
-  const index = active % items.length;
-  const item = items[index];
-  const choose = useCallback(
-    (next) => {
-      if (selectSlot(stage, (next + items.length) % items.length)) {
-        setActive(stage.active);
-        stage.draw?.();
-      }
-    },
-    [items, stage]
-  );
-  useEffect(() => {
-    const element = area.current;
-    let near = true;
-    const update = () => setVisible(near && !document.hidden);
-    const observer =
-      typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver(([entry]) => {
-            near = entry.isIntersecting;
-            update();
-          })
-        : null;
-    observer?.observe(element);
-    document.addEventListener('visibilitychange', update);
-    update();
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, []);
-  useLayoutEffect(() => {
-    const el = area.current;
-    const options = {
-      reduced,
-      playing: visible && !dragging && !paused && !reduced,
-      speed: clamp(Number(config.rotationSpeed ?? 0.35), 0, 2),
-      interval: clamp(Number(config.transitionDurationMs || 5000), 2500, 15000) / 1000,
-      duration: clamp(Number(config.swapDurationMs || 1250), 300, 2200) / 1000,
-    };
-    let w = el.clientWidth,
-      h = el.clientHeight,
-      raf = 0,
-      last = performance.now();
-    const paint = (dt) => drawStage(stage, w, h, dt, options);
-    function tick(now) {
-      raf = 0;
-      const dt = Math.max(0, (now - last) / 1000);
-      last = now;
-      paint(dt);
-      if (options.playing && items.length > 1 && stage.elapsed >= options.interval)
-        choose(stage.active + 1);
-      if (visible && (options.playing || stage.progress < 1) && !raf)
-        raf = requestAnimationFrame(tick);
-    }
-    const refresh = () => {
-      paint(0);
-      if (visible && !raf && (options.playing || stage.progress < 1)) {
-        last = performance.now();
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    stage.draw = refresh;
-    const resize = new ResizeObserver(() => {
-      w = el.clientWidth;
-      h = el.clientHeight;
-      refresh();
+export default function AntigravityHero3D({ hero3d }) {
+  const prefersReduced = useReducedMotion();
+  const items = useMemo(() => {
+    const raw = hero3d?.items?.filter((i) => i.isActive !== false) || [];
+    const sorted = [...raw].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const fallbackBySlug = new Map(FALLBACK_ITEMS.map((f) => [f.categorySlug, f]));
+    const resolved = (sorted.length > 0 ? sorted : FALLBACK_ITEMS).map((item) => {
+      const fb = fallbackBySlug.get(item.categorySlug);
+      return {
+        ...item,
+        imageUrl: item.imageUrl || fb?.imageUrl || '',
+        openImageUrl: item.openImageUrl || fb?.openImageUrl || '',
+      };
     });
-    resize.observe(el);
-    refresh();
-    return () => {
-      resize.disconnect();
-      cancelAnimationFrame(raf);
-      stage.draw = null;
-    };
-  }, [config, visible, stage, paused, dragging, reduced, choose, items.length]);
+    return resolved;
+  }, [hero3d]);
+
+  const rotationSpeed = Number(hero3d?.rotationSpeed ?? 0.35);
+  const transitionMs = Math.max(2500, Number(hero3d?.transitionDurationMs ?? 5000));
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isInteriorOpen, setIsInteriorOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [webglSupported, setWebglSupported] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  const isPaused = dragging || userPaused;
+
   useEffect(() => {
-    const row = rail.current,
-      btn = row?.children[index];
-    if (btn)
-      row.scrollTo({
-        left: btn.offsetLeft - (row.clientWidth - btn.clientWidth) / 2,
-        behavior: reduced ? 'instant' : 'smooth',
-      });
-  }, [index, reduced]);
-  const title = item.headline || item.categoryName;
-  const link = safeLink(item.ctaLink);
-  const CTA = link.startsWith('/') ? Link : 'a';
-  const linkProps = CTA === Link ? { to: link } : { href: link };
-  const words = title.trim().split(/\s+/);
-  const accent = words.pop();
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (!gl) setWebglSupported(false);
+    } catch {
+      setWebglSupported(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const updateSize = () => setIsMobile(window.innerWidth < 640);
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  useEffect(() => {
+    if (!dragging || typeof window === 'undefined') return undefined;
+    const stopDragging = () => setDragging(false);
+    window.addEventListener('pointerup', stopDragging);
+    window.addEventListener('pointercancel', stopDragging);
+    return () => {
+      window.removeEventListener('pointerup', stopDragging);
+      window.removeEventListener('pointercancel', stopDragging);
+    };
+  }, [dragging]);
+
+  useEffect(() => {
+    if (prefersReduced || isPaused || items.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % items.length);
+    }, transitionMs);
+    return () => clearInterval(timer);
+  }, [prefersReduced, isPaused, items.length, transitionMs]);
+
+  // Open product interior shortly after arriving at center, then close before orbiting out
+  useEffect(() => {
+    setIsInteriorOpen(false);
+    if (prefersReduced || isPaused) return undefined;
+    const openAt = Math.min(950, Math.round(transitionMs * 0.2));
+    const closeAt = Math.max(openAt + 1200, transitionMs - 950);
+    const openTimer = setTimeout(() => setIsInteriorOpen(true), openAt);
+    const closeTimer = setTimeout(() => setIsInteriorOpen(false), closeAt);
+    return () => {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+    };
+  }, [activeIndex, prefersReduced, isPaused, transitionMs]);
+
+  const safeIndex = activeIndex % items.length;
+  const currentItem = items[safeIndex] || items[0];
+  const hasAny3dModel = Boolean(currentItem?.modelUrl);
+  const useStudioImageOrbital = !hasAny3dModel && Boolean(currentItem?.imageUrl);
+
+  const handleMouseMove = (e) => {
+    if (prefersReduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    setPointer({ x, y });
+  };
+
   return (
     <section
-      aria-label="Tummala leather collections"
-      className="atelier"
-      onPointerMove={(e) => {
-        if (reduced || dragging || e.pointerType !== 'mouse') return;
-        const r = e.currentTarget.getBoundingClientRect();
-        stage.mx = (2 * (e.clientX - r.left)) / r.width - 1;
-        stage.my = (2 * (e.clientY - r.top)) / r.height - 1;
-      }}
-      onPointerLeave={() => {
-        stage.mx = 0;
-        stage.my = 0;
-      }}
+      onMouseMove={handleMouseMove}
+      aria-label="Interactive Zero-Gravity Leather Showroom"
+      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-106px)] lg:min-h-[460px] lg:max-h-[760px]"
     >
-      <div className="atelier-top">
-        <div className="atelier-counter">
-          <b>{number(index + 1)}</b>
-          <span>
-            <i
-              ref={(el) => {
-                stage.meter = el;
-              }}
-            />
-          </span>
-          {number(items.length)}
-        </div>
-        <span className="atelier-label">
-          Tummala <em>·</em> Atelier
+      {/* Sunlit architectural showroom background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/images/hero/showroom-bg.jpg')" }}
+      />
+      {/* Subtle readability gradient for top bar and bottom editorial text */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ivory-100/35 via-transparent to-ivory-100/85"
+      />
+
+      {/* Top Editorial Bar */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-8">
+        <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
+          <Sparkles className="h-3.5 w-3.5" />
+          Zero-Gravity Leather Showroom
         </span>
-        {!reduced && (
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-1.5 text-[11px] font-medium text-espresso-700 sm:inline-flex">
+            <Move3d className="h-3.5 w-3.5 text-leather-600" />
+            {useStudioImageOrbital
+              ? 'Move cursor for 3D depth • Click orbiting pieces'
+              : 'Drag center piece to rotate 360° • Click orbiting pieces'}
+          </span>
           <button
             type="button"
-            className="atelier-toggle"
-            aria-label={paused ? 'Play animation' : 'Pause animation'}
-            onClick={() => setPaused(!paused)}
+            onClick={() => setUserPaused((p) => !p)}
+            aria-label={userPaused ? 'Resume auto-rotation' : 'Pause auto-rotation'}
+            className="inline-flex items-center gap-1.5 rounded-full border border-beige-300 bg-ivory-50/90 px-3 py-1 text-[11px] font-medium text-espresso-800 transition-colors hover:border-leather-500 hover:bg-beige-100"
           >
-            {paused ? <Play size={15} /> : <Pause size={15} />}
+            {userPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+            <span>
+              {String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+            </span>
           </button>
-        )}
+        </div>
       </div>
-      <div ref={area} className="atelier-stage">
-        <div className="atelier-path" aria-hidden="true" />
-        <div
-          className="atelier-shadow"
-          ref={(el) => {
-            stage.shadow = el;
-          }}
-        />
-        {webgl && items.some((i) => i.modelUrl || !i.imageUrl) && (
-          <div className="atelier-world" aria-hidden="true">
-            <Suspense fallback={null}>
-              <Studio slots={stage.slots} stage={stage} onLost={lost} />
-            </Suspense>
+
+      {/* Central Zero-Gravity Stage: True 3D Canvas when GLB/GLTF is active, or Real Studio Image Orbital Stage */}
+      <div
+        onPointerDown={() => {
+          if (!useStudioImageOrbital) setDragging(true);
+        }}
+        className="relative z-0 mx-auto flex min-h-0 w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
+      >
+        {webglSupported && !useStudioImageOrbital ? (
+          <div className="h-[280px] w-full sm:h-[330px] lg:h-full lg:max-h-[380px]">
+            <Canvas
+              shadows
+              dpr={[1, 2]}
+              camera={{
+                position: [0, 0.35, isMobile ? 10.2 : 8.2],
+                fov: isMobile ? 42 : 38,
+              }}
+              gl={{ antialias: true, alpha: true }}
+            >
+              <ShowroomScene3D
+                items={items}
+                activeIndex={safeIndex}
+                rotationSpeed={rotationSpeed}
+                reducedMotion={Boolean(prefersReduced)}
+                isMobile={isMobile}
+                onSelect={(idx) => setActiveIndex(idx)}
+                pointer={pointer}
+              />
+            </Canvas>
           </div>
-        )}
-        {stage.slots.map((slot, i) => (
-          <Piece
-            key={slot.item.categorySlug + '-' + i}
-            slot={slot}
-            index={i}
-            selected={i === index}
-            stage={stage}
-            choose={choose}
-            onInteract={setDragging}
+        ) : (
+          <OrbitalStudioImageStage
+            items={items}
+            activeIndex={safeIndex}
+            rotationSpeed={rotationSpeed}
+            reducedMotion={Boolean(prefersReduced)}
+            isMobile={isMobile}
+            pointer={pointer}
+            isInteriorOpen={isInteriorOpen}
+            onToggleInterior={() => setIsInteriorOpen((prev) => !prev)}
+            onSelect={(idx) => setActiveIndex(idx)}
           />
-        ))}
+        )}
       </div>
-      <div className="atelier-caption" aria-live={paused || reduced ? 'polite' : 'off'}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={index}
-            initial={{ opacity: 0, y: reduced ? 0 : 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduced ? 0 : -8 }}
-            transition={{ duration: reduced ? 0 : 0.25 }}
-          >
-            <p className="atelier-kicker">{item.categoryName}</p>
-            <h1>
-              {words.join(' ')} <em>{accent}</em>
-            </h1>
-            <p className="atelier-detail">{item.tagline}</p>
-            <CTA {...linkProps} className="atelier-cta">
-              {item.ctaLabel || 'Shop Collection'}
-              <ArrowRight size={17} />
-            </CTA>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      {items.length > 1 && (
-        <nav className="atelier-select" aria-label="Featured collections">
-          <button type="button" aria-label="Previous collection" onClick={() => choose(index - 1)}>
-            <ArrowLeft size={20} />
-          </button>
-          <div className="atelier-rail" ref={rail}>
-            {items.map((entry, i) => (
-              <button key={i} type="button" aria-pressed={i === index} onClick={() => choose(i)}>
-                {entry.categoryName.replace(/^Leather /i, '')}
-              </button>
-            ))}
+
+      {/* Bottom Typography & Interactive Category Rail */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-5 sm:px-8">
+        <div className="grid items-end gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentItem?.categorySlug || safeIndex}
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.35 }}
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-leather-600">
+                  {currentItem?.categoryName}
+                </p>
+                <h1 className="mt-1 font-serif text-2xl font-semibold leading-tight text-espresso-900 sm:text-4xl">
+                  {currentItem?.headline}
+                </h1>
+                <p className="mt-1.5 max-w-lg text-xs text-espresso-700 sm:text-sm">
+                  {currentItem?.tagline}
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-3">
+                  <Link to={currentItem?.ctaLink || '/shop'}>
+                    <Button variant="editorial" size="lg">
+                      {currentItem?.ctaLabel || 'Shop Collection'}
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <Link to="/shop">
+                    <Button variant="secondary" size="lg">
+                      Explore All
+                    </Button>
+                  </Link>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
-          <button type="button" aria-label="Next collection" onClick={() => choose(index + 1)}>
-            <ArrowRight size={20} />
-          </button>
-        </nav>
-      )}
+
+          <div className="lg:col-span-6">
+            <div className="flex flex-wrap gap-2 lg:justify-end">
+              {items.map((item, idx) => {
+                const isActive = idx === safeIndex;
+                return (
+                  <button
+                    key={item.categorySlug || idx}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`relative overflow-hidden rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      isActive
+                        ? 'border-espresso-900 bg-espresso-900 text-ivory-50 shadow-sm'
+                        : 'border-beige-300 bg-ivory-50/85 text-espresso-800 hover:border-leather-500'
+                    }`}
+                  >
+                    {item.categoryName}
+                    {isActive && !prefersReduced && !isPaused && (
+                      <motion.span
+                        key={`progress-${safeIndex}`}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: transitionMs / 1000, ease: 'linear' }}
+                        style={{ transformOrigin: 'left' }}
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-leather-400"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
-}
-
-export default function AntigravityHero3D({ hero3d }) {
-  const config = hero3d ?? DEFAULT_HERO_3D;
-  const items = useMemo(
-    () =>
-      (config.items || [])
-        .filter((item) => item.isActive !== false)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    [config]
-  );
-  if (config.enabled === false || !items.length) return null;
-  return <Showroom key={JSON.stringify(config)} items={items} config={config} />;
 }

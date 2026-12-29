@@ -1,4 +1,3 @@
-import { DEFAULT_HERO_3D } from '../../../../backend/src/constants/hero3dDefaults.js';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -87,7 +86,12 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
     policyVersionNote: '',
   });
 
-  const [hero3dConfig, setHero3dConfig] = useState(DEFAULT_HERO_3D);
+  const [hero3dConfig, setHero3dConfig] = useState({
+    enabled: true,
+    rotationSpeed: 0.35,
+    transitionDurationMs: 5000,
+    items: [],
+  });
 
   useEffect(() => {
     const s = settingsData?.data?.settings;
@@ -114,11 +118,14 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       cookiePolicy: s.legalPolicies?.cookiePolicy || '',
       policyVersionNote: '',
     });
-    setHero3dConfig({
-      ...DEFAULT_HERO_3D,
-      ...s.hero3d,
-      items: [...(s.hero3d?.items ?? DEFAULT_HERO_3D.items)].sort((a, b) => a.sortOrder - b.sortOrder),
-    });
+    if (s.hero3d) {
+      setHero3dConfig({
+        enabled: s.hero3d.enabled !== false,
+        rotationSpeed: Number(s.hero3d.rotationSpeed ?? 0.35),
+        transitionDurationMs: Number(s.hero3d.transitionDurationMs ?? 5000),
+        items: Array.isArray(s.hero3d.items) ? s.hero3d.items : [],
+      });
+    }
   }, [settingsData]);
 
   const banners = bannerData?.data?.banners || [];
@@ -147,12 +154,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
   const handleSaveCms = async (e) => {
     e.preventDefault();
     try {
-      if (activeTab === 'hero3d') {
-        await updateSettings({ hero3d: hero3dConfig }).unwrap();
-        refetchSettings();
-        toast.success('Showroom saved');
-        return;
-      }
       await updateSettings({
         logo: { url: cms.logoUrl, alt: 'Tummala Group' },
         announcementBar: {
@@ -183,6 +184,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           cookiePolicy: cms.cookiePolicy,
         },
         policyVersionNote: cms.policyVersionNote || 'Updated via Admin CMS',
+        hero3d: hero3dConfig,
       }).unwrap();
       refetchSettings();
       toast.success('Website CMS content saved');
@@ -256,7 +258,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                       3D Antigravity Hero Showroom
                     </p>
                     <p className="text-xs text-espresso-700">
-                      Leave both URLs blank for a built-in design. A PNG alone floats facing the viewer. With a GLB or GLTF, the PNG appears while loading or when 3D is unavailable.
+                      Provide a .glb/.gltf URL for true 360° 3D models, or a transparent PNG URL for an honest floating studio showcase.
                     </p>
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
@@ -285,7 +287,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                     }
                   />
                   <Input
-                    label="Category change interval (ms)"
+                    label="Transition Duration (ms)"
                     type="number"
                     step="500"
                     min="2500"
@@ -298,10 +300,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                       })
                     }
                   />
-                  <Input label="Transition duration (ms)" type="number" min="300" max="2200"
-                    value={hero3dConfig.swapDurationMs}
-                    onChange={(e) => setHero3dConfig({ ...hero3dConfig, swapDurationMs: Number(e.target.value) })}
-                  />
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
@@ -312,7 +310,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                     type="button"
                     size="sm"
                     variant="secondary"
-                    disabled={hero3dConfig.items.length >= 12}
                     onClick={() =>
                       setHero3dConfig((prev) => ({
                         ...prev,
@@ -353,7 +350,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                     };
                     return (
                       <div
-                        key={idx}
+                        key={item.categorySlug || idx}
                         className="space-y-3 rounded-xl border border-beige-200 bg-ivory-100 p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -486,8 +483,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                               { value: 'travel_bag', label: 'Travel Bag' },
                               { value: 'footwear', label: 'Footwear' },
                               { value: 'jacket', label: 'Jacket' },
-                              { value: 'crossbody', label: 'Crossbody' },
-                              { value: 'accessory', label: 'Key fob' },
                             ]}
                           />
                           <div>
@@ -529,7 +524,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             placeholder="Optional GLB URL"
                           />
                           <Input
-                            label="Product PNG URL"
+                            label="Fallback PNG URL"
                             value={item.imageUrl || ''}
                             onChange={(e) => {
                               const next = [...hero3dConfig.items];
@@ -537,6 +532,16 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                               setHero3dConfig({ ...hero3dConfig, items: next });
                             }}
                             placeholder="Optional PNG URL"
+                          />
+                          <Input
+                            label="Open-State Image URL"
+                            value={item.openImageUrl || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], openImageUrl: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                            placeholder="Optional open-view URL"
                           />
                         </div>
                       </div>

@@ -1,4 +1,3 @@
-import { heroSchema } from '../validators/hero3d.js';
 import crypto from 'node:crypto';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
@@ -669,14 +668,6 @@ export const getAdminSettings = asyncHandler(async (_req, res) => {
 });
 
 export const updateAdminSettings = asyncHandler(async (req, res) => {
-  if (req.body?.hero3d !== undefined) {
-    const result = heroSchema.safeParse(req.body.hero3d);
-    if (!result.success) {
-      const issue = result.error.issues[0];
-      throw new ApiError(400, `Showroom ${issue.path.join('.')}: ${issue.message}`);
-    }
-    req.body.hero3d = result.data;
-  }
   const existing = await SiteSettings.findOne({ key: 'default' });
   const incomingPolicies = req.body?.legalPolicies;
   const newVersions = [];
