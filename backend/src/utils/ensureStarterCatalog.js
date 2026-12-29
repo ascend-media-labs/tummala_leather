@@ -79,6 +79,7 @@ function buildProduct({
   slug,
   categoryId,
   image,
+  extraImages = [],
   price,
   mrp,
   color = 'Cognac Brown',
@@ -90,11 +91,15 @@ function buildProduct({
   bestseller = false,
   sizeChart = undefined,
 }) {
+  const images = [
+    { url: image, alt: name, isPrimary: true },
+    ...extraImages.map((url, i) => ({ url, alt: `${name} angle ${i + 2}`, isPrimary: false })),
+  ];
   return {
     name,
     slug,
     category: categoryId,
-    images: [{ url: image, alt: name, isPrimary: true }],
+    images,
     description: `Handcrafted ${name.toLowerCase()} in ${material.toLowerCase()} with solid antique brass hardware and soft cotton-twill lining.`,
     shortDescription: `${name} crafted in fine Indian leather.`,
     leatherMaterial: material,
@@ -201,6 +206,7 @@ export async function ensureStarterCatalog() {
       slug: 'ivory-blossom-leather-tote',
       categoryId: catMap['leather-bags']._id,
       image: '/images/hero/handbag.jpg',
+      extraImages: ['/images/hero/handbag-open.jpg'],
       price: 499900,
       mrp: 599900,
       color: 'Cognac Tan',
@@ -215,7 +221,8 @@ export async function ensureStarterCatalog() {
       name: 'Atelier Structured Satchel',
       slug: 'atelier-structured-satchel',
       categoryId: catMap['leather-bags']._id,
-      image: '/images/hero/handbag-open.jpg',
+      image: '/images/products/satchel-cognac.jpg',
+      extraImages: ['/images/hero/handbag-open.jpg'],
       price: 549900,
       mrp: 649900,
       color: 'Warm Camel',
@@ -228,7 +235,8 @@ export async function ensureStarterCatalog() {
       name: 'Pastel Rose Top-Handle Bag',
       slug: 'pastel-rose-top-handle-bag',
       categoryId: catMap['leather-bags']._id,
-      image: '/images/hero/handbag.jpg',
+      image: '/images/products/shoulder-tan.jpg',
+      extraImages: ['/images/hero/handbag-open.jpg'],
       price: 449900,
       mrp: 529900,
       color: 'Blush Beige',
@@ -243,6 +251,7 @@ export async function ensureStarterCatalog() {
       slug: 'blush-beige-bifold-wallet',
       categoryId: catMap['leather-wallets']._id,
       image: '/images/hero/wallet.jpg',
+      extraImages: ['/images/hero/wallet-open.jpg'],
       price: 149900,
       mrp: 199900,
       color: 'Espresso',
@@ -255,7 +264,8 @@ export async function ensureStarterCatalog() {
       name: 'Heritage RFID Cardholder',
       slug: 'heritage-rfid-cardholder',
       categoryId: catMap['leather-wallets']._id,
-      image: '/images/hero/wallet-open.jpg',
+      image: '/images/products/cardholder-espresso.jpg',
+      extraImages: ['/images/hero/wallet-open.jpg'],
       price: 119900,
       mrp: 149900,
       color: 'Saddle Brown',
@@ -322,6 +332,7 @@ export async function ensureStarterCatalog() {
       slug: 'caramel-atelier-rucksack',
       categoryId: catMap['leather-backpacks']._id,
       image: '/images/hero/backpack.jpg',
+      extraImages: ['/images/hero/backpack-open.jpg'],
       price: 699900,
       mrp: 799900,
       color: 'Caramel Tan',
@@ -347,7 +358,8 @@ export async function ensureStarterCatalog() {
       name: 'Slim Studio Daypack',
       slug: 'slim-studio-daypack',
       categoryId: catMap['leather-backpacks']._id,
-      image: '/images/hero/backpack.jpg',
+      image: '/images/products/backpack-cream.jpg',
+      extraImages: ['/images/hero/backpack-open.jpg'],
       price: 599900,
       mrp: 699900,
       color: 'Saddle Tan',
@@ -362,6 +374,7 @@ export async function ensureStarterCatalog() {
       slug: 'executive-espresso-briefcase',
       categoryId: catMap['laptop-bags']._id,
       image: '/images/hero/laptop-bag.jpg',
+      extraImages: ['/images/hero/laptop-bag-open.jpg'],
       price: 649900,
       mrp: 749900,
       color: 'Dark Espresso',
@@ -485,7 +498,8 @@ export async function ensureStarterCatalog() {
       name: 'Everyday Ivory Crossbody',
       slug: 'everyday-ivory-crossbody',
       categoryId: catMap['crossbody-bags']._id,
-      image: '/images/hero/handbag.jpg',
+      image: '/images/products/shoulder-tan.jpg',
+      extraImages: ['/images/hero/handbag-open.jpg'],
       price: 349900,
       mrp: 419900,
       color: 'Pastel Beige',
@@ -497,7 +511,8 @@ export async function ensureStarterCatalog() {
       name: 'Convertible Sling Pouch',
       slug: 'convertible-sling-pouch',
       categoryId: catMap['crossbody-bags']._id,
-      image: '/images/hero/handbag-open.jpg',
+      image: '/images/products/satchel-cognac.jpg',
+      extraImages: ['/images/hero/handbag-open.jpg'],
       price: 299900,
       mrp: 359900,
       color: 'Cognac',
@@ -551,8 +566,23 @@ export async function ensureStarterCatalog() {
     const existing = await Product.findOne({ slug: product.slug });
     if (!existing) {
       await Product.create(product);
-    } else if (!existing.name || !existing.category || existing.status !== 'published') {
-      await Product.findOneAndUpdate({ slug: product.slug }, product, { new: true });
+    } else if (
+      !existing.name ||
+      !existing.category ||
+      existing.status !== 'published' ||
+      (existing.images?.length || 0) < product.images.length ||
+      existing.images?.[0]?.url !== product.images[0].url
+    ) {
+      await Product.findOneAndUpdate(
+        { slug: product.slug },
+        {
+          name: existing.name || product.name,
+          category: existing.category || product.category,
+          status: 'published',
+          images: product.images,
+        },
+        { new: true }
+      );
     }
   }
 

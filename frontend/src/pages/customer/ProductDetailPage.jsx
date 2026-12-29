@@ -379,20 +379,24 @@ export default function ProductDetailPage() {
       'object-cover object-center scale-110',
       'object-cover scale-125 object-[65%_35%]',
     ];
+    const isDefaultColor =
+      !activeVariant?.colorHex || activeVariant.colorHex === variants[0]?.colorHex;
     const result = [];
     for (let i = 0; i < 4; i += 1) {
-      const hasExplicit = Boolean(activeVariant?.images?.[i] || product?.images?.[i]);
       const source =
         activeVariant?.images?.[i] ||
         (activeVariant?.images?.length ? null : product?.images?.[i]);
+      const tileUrl = !isDefaultColor && !activeVariant?.images?.length
+        ? recoloredUrl
+        : source?.url || baseUrl;
       result.push({
-        url: activeVariant?.images?.length ? source?.url || baseUrl : recoloredUrl || source?.url || baseUrl,
+        url: tileUrl,
         alt: source?.alt || `${baseAlt} view ${i + 1}`,
-        imgClass: hasExplicit && i === 0 ? 'object-cover object-center' : cropStyles[i],
+        imgClass: source?.url ? 'object-cover object-center' : cropStyles[i],
       });
     }
     return result;
-  }, [activeVariant, product, recoloredUrl, rawBaseUrl]);
+  }, [activeVariant, variants, product, recoloredUrl, rawBaseUrl]);
 
   const handleSelectColor = (colorObj) => {
     if (!colorObj.hasStock) return;
