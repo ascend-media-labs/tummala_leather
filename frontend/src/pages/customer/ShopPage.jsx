@@ -65,6 +65,8 @@ export default function ShopPage({ mode = 'shop' }) {
       minPrice: searchParams.get('minPrice') || '',
       maxPrice: searchParams.get('maxPrice') || '',
       inStock: searchParams.get('inStock') || '',
+      featured: searchParams.get('featured') || '',
+      bestseller: searchParams.get('bestseller') || '',
       sort: searchParams.get('sort') || 'newest',
       page: Number(searchParams.get('page')) || 1,
     }),
@@ -131,30 +133,55 @@ export default function ShopPage({ mode = 'shop' }) {
 
   const filterSidebarContent = (
     <div className="space-y-6">
+      <div className="flex items-center justify-between border-b border-beige-200 pb-3">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Filters
+        </span>
+        <button
+          type="button"
+          onClick={resetAllFilters}
+          className="text-[11px] font-medium uppercase tracking-wider text-espresso-600 hover:text-espresso-900 hover:underline"
+        >
+          Clean all
+        </button>
+      </div>
+
       <div>
-        <div className="flex items-center justify-between">
-          <h3 className="font-serif text-base font-semibold text-espresso-900">Category</h3>
-          {filters.category && (
-            <button
-              type="button"
-              onClick={() => updateFilter('category', '')}
-              className="text-xs text-leather-600 hover:underline"
-            >
-              reset
-            </button>
-          )}
-        </div>
-        <div className="mt-2.5 space-y-2">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
+          Categories
+        </h3>
+        <div className="mt-3 space-y-2.5">
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
+            <input
+              type="checkbox"
+              checked={!filters.category}
+              onChange={() => updateFilter('category', '')}
+              className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
+            />
+            <span className={!filters.category ? 'font-semibold text-espresso-900' : 'text-espresso-700'}>
+              all items
+            </span>
+          </label>
           {categories.map((cat) => (
-            <label key={cat._id} className="flex cursor-pointer items-center gap-2.5 text-sm">
+            <label key={cat._id} className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
               <input
-                type="radio"
-                name="categoryFilter"
+                type="checkbox"
                 checked={filters.category === cat.slug}
-                onChange={() => updateFilter('category', cat.slug)}
-                className="accent-leather-600"
+                onChange={() =>
+                  updateFilter('category', filters.category === cat.slug ? '' : cat.slug)
+                }
+                className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
               />
-              <span className="text-espresso-800">{cat.name}</span>
+              <span
+                className={
+                  filters.category === cat.slug
+                    ? 'font-semibold text-espresso-900'
+                    : 'text-espresso-700'
+                }
+              >
+                {cat.name}
+              </span>
             </label>
           ))}
         </div>
@@ -162,32 +189,26 @@ export default function ShopPage({ mode = 'shop' }) {
 
       {facets.colors.length > 0 && (
         <div className="border-t border-beige-200 pt-5">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif text-base font-semibold text-espresso-900">Color</h3>
-            {filters.color && (
-              <button
-                type="button"
-                onClick={() => updateFilter('color', '')}
-                className="text-xs text-leather-600 hover:underline"
-              >
-                reset
-              </button>
-            )}
-          </div>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
+            Color
+          </h3>
+          <div className="mt-3 space-y-2">
             {facets.colors.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => updateFilter('color', filters.color === c ? '' : c)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  filters.color === c
-                    ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
-                    : 'border-beige-200 bg-ivory-50 text-espresso-800 hover:bg-beige-100'
-                }`}
-              >
-                {c}
-              </button>
+              <label key={c} className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
+                <input
+                  type="checkbox"
+                  checked={filters.color === c}
+                  onChange={() => updateFilter('color', filters.color === c ? '' : c)}
+                  className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
+                />
+                <span
+                  className={
+                    filters.color === c ? 'font-semibold text-espresso-900' : 'text-espresso-700'
+                  }
+                >
+                  {c}
+                </span>
+              </label>
             ))}
           </div>
         </div>
@@ -307,23 +328,51 @@ export default function ShopPage({ mode = 'shop' }) {
         }}
       />
 
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: pageTitle }]} />
+      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Catalog' }]} />
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-6">
-        <div>
-          <h1 className="text-3xl font-semibold text-espresso-900 sm:text-4xl">{pageTitle}</h1>
-          <p className="mt-1 text-sm text-espresso-700">
-            {pagination.total} handcrafted leather piece{pagination.total === 1 ? '' : 's'}
-          </p>
+      {/* Minimalist Collection Tabs + Sort Bar */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-beige-200 pb-4">
+        <div className="flex flex-wrap items-center gap-6 text-xs font-medium uppercase tracking-[0.14em]">
+          {[
+            { label: 'All Collection', param: '', val: '' },
+            { label: 'Featured', param: 'featured', val: 'true' },
+            { label: 'Bestsellers', param: 'bestseller', val: 'true' },
+          ].map((tab) => {
+            const isActive =
+              tab.param === ''
+                ? !searchParams.get('featured') && !searchParams.get('bestseller')
+                : searchParams.get(tab.param) === tab.val;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('featured');
+                  next.delete('bestseller');
+                  if (tab.param) next.set(tab.param, tab.val);
+                  next.delete('page');
+                  setSearchParams(next);
+                }}
+                className={`border-b-2 pb-1.5 transition-colors ${
+                  isActive
+                    ? 'border-espresso-900 text-espresso-900'
+                    : 'border-transparent text-espresso-600 hover:text-espresso-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="w-52 sm:w-60">
+          <div className="w-44 sm:w-52">
             <Input
               value={filters.q}
               onChange={(e) => updateFilter('q', e.target.value)}
-              placeholder="Search products..."
-              leftIcon={<Search className="h-4 w-4" />}
+              placeholder="Search catalog..."
+              leftIcon={<Search className="h-3.5 w-3.5" />}
             />
           </div>
 
