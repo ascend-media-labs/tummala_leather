@@ -337,8 +337,8 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const spacing = isMobile ? 105 : 155;
-    const centerClearance = isMobile ? 32 : 52;
+    const spacing = isMobile ? 120 : 178;
+    const centerClearance = isMobile ? 38 : 64;
     const wrapThreshold = (total * spacing) * 0.5;
 
     // Signed circular slot relative to activeIndex: 0 is center, negative is left, positive is right
@@ -348,7 +348,7 @@ function OrbitingStudioImageNode({
 
     let targetX = 0;
     let targetY = -8;
-    let targetScale = 0.94;
+    let targetScale = 1.12;
     let targetZIndex = 30;
     let targetOpacity = 1;
 
@@ -362,9 +362,9 @@ function OrbitingStudioImageNode({
         (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
 
       const absSlot = Math.abs(slot);
-      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.45 : 0.74;
+      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.58 : 0.92;
 
-      targetScale = hovered ? (isMobile ? 0.54 : 0.62) : isMobile ? 0.4 : 0.46;
+      targetScale = hovered ? (isMobile ? 0.62 : 0.72) : isMobile ? 0.52 : 0.62;
       targetZIndex = 20 - Math.round(absSlot);
       targetOpacity = edgeFade;
 
@@ -486,7 +486,7 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-[80%] w-[80%] object-contain transition-all duration-300 ${isCenter
+              className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${isCenter
                   ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
                   : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
                 }`}
