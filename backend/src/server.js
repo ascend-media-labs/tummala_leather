@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import app from './app.js';
 import env from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
+import { ensureStarterCatalog } from './utils/ensureStarterCatalog.js';
 import { registerSocketHandlers } from './sockets/index.js';
 import {
   startReservationCleanupJob,
@@ -62,6 +63,16 @@ process.on('uncaughtException', (error) => {
 const startServer = async () => {
   await connectDB();
   if (env.nodeEnv !== 'test') {
+    try {
+      const result = await ensureStarterCatalog();
+      if (result.seeded) {
+        console.log(
+          `[CATALOG] Starter catalog ensured (${result.categories} categories, ${result.products} products).`
+        );
+      }
+    } catch (err) {
+      console.warn(`[CATALOG] Starter catalog sync skipped: ${err.message}`);
+    }
     startReservationCleanupJob();
   }
 
