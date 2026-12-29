@@ -403,61 +403,35 @@ export default function ProductDetailPage() {
     product?.images?.[0]?.url ||
     (product ? resolveLeatherImage(product) : '');
 
-  const tryOnBaseUrl = useMemo(() => {
-    const searchStr = `${product?.name || ''} ${product?.slug || ''} ${
-      product?.category?.slug || ''
-    } ${product?.category?.name || ''}`.toLowerCase();
-    if (/jacket|coat|outerwear|biker|bomber/.test(searchStr)) {
-      return '/images/tryon/tryon-jacket.jpg';
-    }
-    if (/backpack|rucksack/.test(searchStr)) {
-      return '/images/tryon/tryon-backpack.jpg';
-    }
-    if (/crossbody|sling|shoulder|clutch|satchel/.test(searchStr)) {
-      return '/images/tryon/tryon-crossbody.jpg';
-    }
-    if (/travel|duffel|weekender|luggage/.test(searchStr)) {
-      return '/images/collections/travel-carry-collection.jpg';
-    }
-    if (/shoe|loafer|boot|footwear|mule|sandal|oxford/.test(searchStr)) {
-      return '/images/collections/travel-carry-collection.jpg';
-    }
-    if (/laptop|briefcase|messenger|work/.test(searchStr)) {
-      return '/images/collections/mens-collection.jpg';
-    }
-    if (/wallet|cardholder|bifold|belt|buckle/.test(searchStr)) {
-      return '/images/collections/mens-collection.jpg';
-    }
-    return '/images/collections/womens-collection.jpg';
-  }, [product]);
-
   const galleryImages = useMemo(() => {
     const baseUrl = rawBaseUrl;
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
-    // Ensure a 4-panel 2x2 studio gallery (sharp native resolution + on-model try-on panel)
+    // Ensure a 4-panel 2x2 studio gallery synced to the exact same product
     const cropStyles = [
       'object-cover object-center',
       'object-cover object-center -scale-x-100',
       'object-cover object-[35%_55%]',
-      'object-cover object-top',
+      'object-cover object-[65%_45%] -scale-x-100',
     ];
+
+    const isMismatchedSeedImage = (url) =>
+      Boolean(
+        url &&
+          baseUrl &&
+          url !== baseUrl &&
+          /\/images\/hero\/.*-open\.jpg/i.test(url) &&
+          !/\/images\/hero\/.*-open\.jpg/i.test(baseUrl) &&
+          !baseUrl.startsWith(url.replace('-open.jpg', ''))
+      );
 
     const result = [];
     for (let i = 0; i < 4; i += 1) {
-      if (i === 3) {
-        result.push({
-          url: tryOnBaseUrl,
-          alt: `${baseAlt} on model try-on`,
-          imgClass: 'object-cover object-top',
-          isTryOn: true,
-        });
-        continue;
-      }
-      const source =
+      const candidate =
         activeVariant?.images?.[i] ||
         (activeVariant?.images?.length ? null : product?.images?.[i]);
+      const source = candidate && !isMismatchedSeedImage(candidate.url) ? candidate : null;
       result.push({
         url: source?.url || baseUrl,
         alt: source?.alt || `${baseAlt} view ${i + 1}`,
@@ -466,7 +440,7 @@ export default function ProductDetailPage() {
       });
     }
     return result;
-  }, [activeVariant, product, rawBaseUrl, tryOnBaseUrl]);
+  }, [activeVariant, product, rawBaseUrl]);
 
   const handleSelectColor = (colorObj) => {
     if (!colorObj.hasStock) return;
