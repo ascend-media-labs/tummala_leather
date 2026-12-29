@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Download, Plus, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
@@ -27,11 +27,40 @@ function formatInr(paise = 0) {
   }).format(paise / 100);
 }
 
+function deriveCategoryCode(category) {
+  const raw = (category?.slug || category?.name || 'PRD')
+    .replace(/^leather-/i, '')
+    .replace(/[^a-zA-Z]/g, '')
+    .toUpperCase();
+  return (raw.slice(0, 3) || 'PRD').padEnd(3, 'X');
+}
+
+function generateNextSku(allProducts, categories, categoryId) {
+  const cat = categories.find((c) => c._id === categoryId);
+  const prefix = cat ? `TG-${deriveCategoryCode(cat)}-` : 'TG-';
+
+  let maxNum = 0;
+  for (const prod of allProducts) {
+    for (const v of prod?.variants || []) {
+      const sku = String(v?.sku || '').toUpperCase();
+      if (!sku) continue;
+      if (cat && !sku.startsWith(prefix)) continue;
+      const match = sku.match(/(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNum) maxNum = num;
+      }
+    }
+  }
+  return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+}
+
 export default function AdminProductsPage() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
+  const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState({
@@ -50,16 +79,44 @@ export default function AdminProductsPage() {
   });
 
   const { data, isLoading } = useGetAdminProductsQuery({ q, status, page });
+  const { data: allSkuData } = useGetAdminProductsQuery({ page: 1, limit: 200 });
   const { data: catData } = useGetAdminCategoriesQuery();
   const [createProduct, { isLoading: creating }] = useCreateAdminProductMutation();
   const [deleteProduct, { isLoading: deleting }] = useDeleteAdminProductMutation();
 
   const products = data?.data?.products || [];
+  const allProductsForSku = useMemo(
+    () => allSkuData?.data?.products || products,
+    [allSkuData, products]
+  );
   const pagination = data?.data?.pagination || { page: 1, totalPages: 1 };
   const categories = catData?.data?.categories || [];
 
+  const openCreateModal = () => {
+    const nextSku = generateNextSku(allProductsForSku, categories, '');
+    setSkuTouched(false);
+    setForm({
+      name: '',
+      slug: '',
+      category: '',
+      leatherMaterial: 'Full-Grain Leather',
+      description: '',
+      sku: nextSku,
+      color: 'Ivory',
+      size: 'One Size',
+      regularPriceInr: 4999,
+      sellingPriceInr: 3999,
+      stock: 10,
+      status: 'published',
+    });
+    setCreateOpen(true);
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
+    const finalSku = (
+      form.sku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
+    ).toUpperCase();
     try {
       await createProduct({
         name: form.name,
@@ -70,7 +127,7 @@ export default function AdminProductsPage() {
         status: form.status,
         variants: [
           {
-            sku: form.sku.toUpperCase(),
+            sku: finalSku,
             color: form.color,
             size: form.size,
             regularPricePaise: Math.round(Number(form.regularPriceInr) * 100),
@@ -79,7 +136,7 @@ export default function AdminProductsPage() {
           },
         ],
       }).unwrap();
-      toast.success('Product created');
+      toast.success(`Product created (${finalSku})`);
       setCreateOpen(false);
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to create product');
@@ -175,7 +232,7 @@ export default function AdminProductsPage() {
             <Download className="h-4 w-4" />
             Export
           </Button>
-          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <Button variant="primary" size="sm" onClick={openCreateModal}>
             <Plus className="h-4 w-4" />
             Add Product
           </Button>
@@ -232,16 +289,28 @@ export default function AdminProductsPage() {
           <SelectDropdown
             label="Category"
             value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            onChange={(e) => {
+              const nextCatId = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                category: nextCatId,
+                sku: skuTouched
+                  ? prev.sku
+                  : generateNextSku(allProductsForSku, categories, nextCatId),
+              }));
+            }}
             placeholder="Select category"
             options={categories.map((c) => ({ value: c._id, label: c.name }))}
             required
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Variant SKU"
+              label="Variant SKU (Auto-Generated)"
               value={form.sku}
-              onChange={(e) => setForm({ ...form, sku: e.target.value })}
+              onChange={(e) => {
+                setSkuTouched(true);
+                setForm({ ...form, sku: e.target.value });
+              }}
               placeholder="TG-BAG-001"
               required
             />
