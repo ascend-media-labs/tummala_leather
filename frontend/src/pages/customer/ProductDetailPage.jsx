@@ -372,17 +372,52 @@ export default function ProductDetailPage() {
     const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
     if (!baseUrl) return [];
 
-    // Ensure a 4-panel 2x2 studio gallery (sharp native resolution without blurry upscaling)
+    // Ensure a 4-panel 2x2 studio gallery (sharp native resolution + on-model try-on panel)
     const cropStyles = [
       'object-cover object-center',
       'object-cover object-center -scale-x-100',
       'object-cover object-[35%_55%]',
-      'object-cover object-[65%_40%]',
+      'object-cover object-top',
     ];
+    const searchStr = `${product?.name || ''} ${product?.slug || ''} ${
+      product?.category?.slug || ''
+    } ${product?.category?.name || ''}`.toLowerCase();
+    const resolveTryOnUrl = () => {
+      if (/jacket|coat|outerwear|biker|bomber/.test(searchStr)) {
+        return '/images/tryon/tryon-jacket.jpg';
+      }
+      if (/backpack|rucksack/.test(searchStr)) {
+        return '/images/tryon/tryon-backpack.jpg';
+      }
+      if (/travel|duffel|weekender|luggage/.test(searchStr)) {
+        return '/images/collections/travel-carry-collection.jpg';
+      }
+      if (/shoe|loafer|boot|footwear|mule|sandal|oxford/.test(searchStr)) {
+        return '/images/collections/travel-carry-collection.jpg';
+      }
+      if (/laptop|briefcase|messenger|work/.test(searchStr)) {
+        return '/images/collections/mens-collection.jpg';
+      }
+      if (/wallet|cardholder|bifold|belt|buckle/.test(searchStr)) {
+        return '/images/collections/mens-collection.jpg';
+      }
+      return '/images/collections/womens-collection.jpg';
+    };
+    const tryOnUrl = resolveTryOnUrl();
+
     const isDefaultColor =
       !activeVariant?.colorHex || activeVariant.colorHex === variants[0]?.colorHex;
     const result = [];
     for (let i = 0; i < 4; i += 1) {
+      if (i === 3) {
+        result.push({
+          url: tryOnUrl,
+          alt: `${baseAlt} on model try-on`,
+          imgClass: 'object-cover object-top',
+          isTryOn: true,
+        });
+        continue;
+      }
       const source =
         activeVariant?.images?.[i] ||
         (activeVariant?.images?.length ? null : product?.images?.[i]);
@@ -393,6 +428,7 @@ export default function ProductDetailPage() {
         url: tileUrl,
         alt: source?.alt || `${baseAlt} view ${i + 1}`,
         imgClass: source?.url ? 'object-cover object-center' : cropStyles[i],
+        isTryOn: false,
       });
     }
     return result;
@@ -613,6 +649,11 @@ export default function ProductDetailPage() {
                       img.imgClass || 'object-cover object-center'
                     }`}
                   />
+                  {img.isTryOn && (
+                    <span className="absolute left-3 top-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 backdrop-blur-sm">
+                      On Model • Styled Fit
+                    </span>
+                  )}
                   <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
                     <ZoomIn className="h-4 w-4" />
                   </span>
