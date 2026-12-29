@@ -152,14 +152,31 @@ export default function ProductDetailPage() {
   );
 
   const galleryImages = useMemo(() => {
-    const imgs = [
+    const raw = [
       ...(activeVariant?.images || []),
       ...(product?.images || []),
     ];
-    if (imgs.length === 0 && product) {
-      return [{ url: resolveLeatherImage(product), alt: product.name }];
+    const baseUrl = raw[0]?.url || (product ? resolveLeatherImage(product) : '');
+    const baseAlt = product?.name?.replace('[DEV SAMPLE] ', '') || 'Leather piece';
+    if (!baseUrl) return [];
+
+    // Ensure a 4-panel 2x2 studio gallery (using distinct detail crops when < 4 photos exist)
+    const cropStyles = [
+      'object-contain p-6',
+      'object-contain p-6 -scale-x-100',
+      'object-contain p-10 scale-110',
+      'object-cover scale-125 object-[65%_35%]',
+    ];
+    const result = [];
+    for (let i = 0; i < 4; i += 1) {
+      const source = raw[i] || { url: baseUrl, alt: `${baseAlt} angle ${i + 1}` };
+      result.push({
+        url: source.url,
+        alt: source.alt || `${baseAlt} view ${i + 1}`,
+        imgClass: raw[i] ? 'object-contain p-6' : cropStyles[i],
+      });
     }
-    return imgs;
+    return result;
   }, [activeVariant, product]);
 
   const handleSelectColor = (colorObj) => {
@@ -359,14 +376,10 @@ export default function ProductDetailPage() {
       />
 
       <div className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Left: Clean 2-column Studio Image Gallery */}
+        {/* Left: Clean 2x2 Studio Image Gallery */}
         <div className="lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div
-              className={`grid gap-3 ${
-                galleryImages.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-              }`}
-            >
+            <div className="grid grid-cols-2 gap-3">
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
@@ -377,7 +390,9 @@ export default function ProductDetailPage() {
                   <img
                     src={img.url}
                     alt={img.alt || `${product.name} view ${idx + 1}`}
-                    className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105"
+                    className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
+                      img.imgClass || 'object-contain p-6'
+                    }`}
                   />
                   <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
                     <ZoomIn className="h-4 w-4" />
@@ -386,7 +401,7 @@ export default function ProductDetailPage() {
               ))}
             </div>
           ) : (
-            <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-[#F7F6F4] p-10 text-center">
+            <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-ivory-50 p-10 text-center">
               <div>
                 <p className="font-serif text-2xl italic text-leather-600">{product.name}</p>
               </div>
@@ -400,7 +415,7 @@ export default function ProductDetailPage() {
             <div className="border-b border-beige-200 pb-5">
               <div className="flex items-start justify-between gap-4">
                 <h1 className="font-sans text-3xl font-semibold tracking-tight text-espresso-900 sm:text-4xl">
-                  {product.name}
+                  {product.name?.replace('[DEV SAMPLE] ', '')}
                 </h1>
                 <button
                   type="button"
@@ -563,7 +578,7 @@ export default function ProductDetailPage() {
                 type="button"
                 disabled={availableStock < 1 || addingToCart}
                 onClick={() => handleAddToCart(true)}
-                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#1B1918] px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-espresso-900 px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Buy Now • UPI / Card
               </button>
