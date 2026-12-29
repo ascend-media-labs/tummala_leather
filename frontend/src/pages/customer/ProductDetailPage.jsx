@@ -358,52 +358,55 @@ export default function ProductDetailPage() {
         ]}
       />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-12">
-        {/* Left: 2-column Image Gallery with Zoom */}
+      <div className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Left: Clean 2-column Studio Image Gallery */}
         <div className="lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div
+              className={`grid gap-3 ${
+                galleryImages.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
                   type="button"
                   onClick={() => setZoomImageUrl(img.url)}
-                  className="group relative aspect-[4/5] overflow-hidden border border-beige-200 bg-ivory-50 text-left"
+                  className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
                 >
                   <img
                     src={img.url}
                     alt={img.alt || `${product.name} view ${idx + 1}`}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
                     <ZoomIn className="h-4 w-4" />
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-rose-100/40 p-10 text-center">
+            <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-[#F7F6F4] p-10 text-center">
               <div>
                 <p className="font-serif text-2xl italic text-leather-600">{product.name}</p>
-                <p className="mt-2 text-xs text-espresso-700">
-                  [DEV PLACEHOLDER — Upload Product Photography via Admin]
-                </p>
               </div>
             </div>
           )}
         </div>
 
-        {/* Right: Sticky Product Details */}
+        {/* Right: Sticky Minimal Luxury Product Details */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 space-y-6">
-            <div>
+            <div className="border-b border-beige-200 pb-5">
               <div className="flex items-start justify-between gap-4">
-                <h1 className="text-3xl font-semibold text-espresso-900">{product.name}</h1>
+                <h1 className="font-sans text-3xl font-semibold tracking-tight text-espresso-900 sm:text-4xl">
+                  {product.name}
+                </h1>
                 <button
                   type="button"
                   onClick={handleWishlist}
                   aria-label="Toggle wishlist"
-                  className="rounded-full border border-beige-200 p-2.5 text-espresso-800 hover:bg-beige-100"
+                  className="rounded-full border border-beige-200 p-2.5 text-espresso-800 transition-colors hover:bg-beige-100"
                 >
                   <Heart
                     className={`h-5 w-5 ${isWishlisted ? 'fill-leather-600 text-leather-600' : ''}`}
@@ -411,13 +414,13 @@ export default function ProductDetailPage() {
                 </button>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-baseline gap-3">
-                <span className="text-2xl font-semibold text-espresso-900">
+              <div className="mt-2.5 flex flex-wrap items-baseline gap-3">
+                <span className="text-lg font-medium text-espresso-800">
                   {formatInr(activeVariant?.sellingPricePaise)}
                 </span>
                 {discountPct > 0 && (
                   <>
-                    <span className="text-sm text-espresso-700 line-through">
+                    <span className="text-sm text-espresso-600 line-through">
                       {formatInr(activeVariant?.regularPricePaise)}
                     </span>
                     <Badge variant="rose">{discountPct}% OFF</Badge>
@@ -425,7 +428,7 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <div className="mt-2 flex items-center gap-3 text-xs text-espresso-700">
+              <div className="mt-2 flex items-center gap-2.5 text-xs text-espresso-600">
                 <span>SKU: {activeVariant?.sku}</span>
                 <span>•</span>
                 {availableStock > 0 ? (
@@ -439,11 +442,12 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Color Selection */}
-            <div className="border-t border-beige-200 pt-5">
-              <p className="text-xs font-medium text-espresso-700">
-                Color: <span className="font-semibold text-espresso-900">{selectedColor}</span>
+            <div>
+              <p className="text-sm text-espresso-700">
+                Color{' '}
+                <span className="ml-2 font-medium text-espresso-900">{selectedColor}</span>
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2.5">
+              <div className="mt-3 flex flex-wrap gap-3">
                 {colors.map((c) => {
                   const active = selectedColor === c.color;
                   return (
@@ -454,14 +458,14 @@ export default function ProductDetailPage() {
                       onClick={() => handleSelectColor(c)}
                       title={c.hasStock ? c.color : `${c.color} (Out of stock)`}
                       aria-label={`Select color ${c.color}`}
-                      className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-all ${
+                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all ${
                         active
-                          ? 'ring-2 ring-espresso-900 ring-offset-2'
+                          ? 'ring-2 ring-espresso-900 ring-offset-2 ring-offset-ivory-100'
                           : 'border-beige-300'
                       } ${!c.hasStock ? 'cursor-not-allowed opacity-40' : 'hover:scale-105'}`}
                       style={{ backgroundColor: c.colorHex }}
                     >
-                      {active && <Check className="h-3.5 w-3.5 text-espresso-900 drop-shadow" />}
+                      {active && <Check className="h-3.5 w-3.5 text-ivory-50 drop-shadow" />}
                     </button>
                   );
                 })}
@@ -469,111 +473,114 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Size Selection + Size Chart */}
-            <div>
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-espresso-700">
-                  Size: <span className="font-semibold text-espresso-900">{selectedSize}</span>
-                </p>
-                {product.sizeChart && (
-                  <button
-                    type="button"
-                    onClick={() => setSizeChartOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
-                  >
-                    <Ruler className="h-3.5 w-3.5" />
-                    Size Chart
-                  </button>
-                )}
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {sizesForColor.map((s) => {
-                  const active = selectedSize === s.size;
-                  const disabled = !s.existsForColor || !s.available;
-                  return (
+            {sizesForColor.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-espresso-700">
+                    Size <span className="ml-2 font-medium text-espresso-900">{selectedSize}</span>
+                  </p>
+                  {product.sizeChart && (
                     <button
-                      key={s.size}
                       type="button"
-                      disabled={disabled}
-                      onClick={() => {
-                        setSelectedSize(s.size);
-                        setQuantity(1);
-                      }}
-                      className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
-                        active
-                          ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
-                          : 'border-beige-200 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
-                      } ${disabled ? 'cursor-not-allowed line-through opacity-40' : ''}`}
+                      onClick={() => setSizeChartOpen(true)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
                     >
-                      {s.size}
+                      <Ruler className="h-3.5 w-3.5" />
+                      Size Chart
                     </button>
-                  );
-                })}
+                  )}
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {sizesForColor.map((s) => {
+                    const active = selectedSize === s.size;
+                    const disabled = !s.existsForColor || !s.available;
+                    return (
+                      <button
+                        key={s.size}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => {
+                          setSelectedSize(s.size);
+                          setQuantity(1);
+                        }}
+                        className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                            : 'border-beige-300 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
+                        } ${disabled ? 'cursor-not-allowed line-through opacity-40' : ''}`}
+                      >
+                        {s.size}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Quantity + Add to Cart + Buy Now */}
-            <div className="space-y-3 pt-2">
+            {/* Quantity + Full-Pill Add to Cart + Express Buy Now */}
+            <div className="space-y-3 pt-1">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center rounded-xl border border-beige-200 bg-ivory-50">
+                <div className="inline-flex h-12 items-center rounded-full border border-beige-300 bg-ivory-50 px-1.5">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
-                    className="p-3 text-espresso-800 disabled:opacity-40"
+                    className="p-2.5 text-espresso-800 disabled:opacity-40"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
-                  <span className="w-8 text-center text-sm font-medium">{quantity}</span>
+                  <span className="w-8 text-center text-sm font-medium text-espresso-900">
+                    {quantity}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(availableStock || 1, q + 1))}
                     disabled={quantity >= availableStock}
                     aria-label="Increase quantity"
-                    className="p-3 text-espresso-800 disabled:opacity-40"
+                    className="p-2.5 text-espresso-800 disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <Button
-                  variant="editorial"
-                  size="lg"
-                  className="flex-1"
-                  disabled={availableStock < 1}
-                  isLoading={addingToCart}
+                <button
+                  type="button"
+                  disabled={availableStock < 1 || addingToCart}
                   onClick={() => handleAddToCart(false)}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-espresso-900 px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-leather-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  {availableStock < 1 ? 'Out of Stock' : 'Add to Bag'}
-                </Button>
+                  {addingToCart
+                    ? 'Adding...'
+                    : availableStock < 1
+                      ? 'Out of Stock'
+                      : 'Add to cart'}
+                </button>
               </div>
 
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full"
+              <button
+                type="button"
                 disabled={availableStock < 1 || addingToCart}
                 onClick={() => handleAddToCart(true)}
+                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#1B1918] px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Buy Now
-              </Button>
+                Buy Now • UPI / Card
+              </button>
 
-              <div className="flex gap-2">
+              <div className="flex items-center justify-center gap-4 pt-1 text-xs text-espresso-700">
                 <a
                   href={whatsappEnquiryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1"
+                  className="inline-flex items-center gap-1 hover:text-espresso-900 hover:underline"
                 >
-                  <Button variant="secondary" size="md" className="w-full">
-                    <MessageCircle className="h-4 w-4" />
-                    Enquire on WhatsApp
-                  </Button>
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Enquire on WhatsApp
                 </a>
-                <Button
-                  variant="secondary"
-                  size="md"
+                <span>•</span>
+                <button
+                  type="button"
                   onClick={() => {
                     const shareUrl = buildUtmShareUrl(
                       `/product/${product.slug}`,
@@ -583,12 +590,20 @@ export default function ProductDetailPage() {
                     navigator.clipboard?.writeText(shareUrl);
                     toast.success('UTM-tagged product link copied!');
                   }}
+                  className="inline-flex items-center gap-1 hover:text-espresso-900 hover:underline"
                 >
-                  <Share2 className="h-4 w-4" />
-                  Share
-                </Button>
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share link
+                </button>
               </div>
             </div>
+
+            {/* Clean Editorial Description */}
+            {product.description && (
+              <p className="border-t border-beige-200 pt-5 text-sm leading-relaxed text-espresso-700">
+                {product.description}
+              </p>
+            )}
 
             {/* Pincode Delivery Checker */}
             <form
