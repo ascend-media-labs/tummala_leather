@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Heart } from 'lucide-react';
 import { Badge } from './Card.jsx';
-import { resolveLeatherImage } from '../../utils/productImageFallback.js';
+import { resolveInStyleImage, resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
@@ -16,6 +16,7 @@ function formatInr(paise) {
 export default function ProductCard({ product, onWishlistToggle, isWishlisted = false }) {
   const prefersReduced = useReducedMotion();
   const primaryImage = resolveLeatherImage(product);
+  const inStyleImage = product?.images?.[1]?.url || resolveInStyleImage(product);
   const firstVariant = product?.variants?.[0];
 
   return (
@@ -24,15 +25,25 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
       transition={{ duration: 0.2 }}
       className="group relative flex flex-col"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#F4F2EE]">
-        <Link to={`/product/${product?.slug || ''}`} className="block h-full w-full">
+      <div className="relative aspect-[4/5] overflow-hidden bg-ivory-50">
+        <Link to={`/product/${product?.slug || ''}`} className="relative block h-full w-full">
           <img
             src={primaryImage}
             alt={product?.images?.[0]?.alt || product.name}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-contain p-5 transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-contain p-5 transition-all duration-500 group-hover:scale-105 group-hover:opacity-0"
           />
+          <img
+            src={inStyleImage}
+            alt={`${product?.name?.replace('[DEV SAMPLE] ', '')} in style`}
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-all duration-500 group-hover:scale-105 group-hover:opacity-100"
+          />
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+            In Style
+          </span>
         </Link>
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
