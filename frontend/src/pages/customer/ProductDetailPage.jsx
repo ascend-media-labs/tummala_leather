@@ -614,7 +614,7 @@ export default function ProductDetailPage() {
 
         {/* Right: Sticky Minimal Luxury Product Details */}
         <div className="lg:col-span-5">
-          <div className="sticky top-24 space-y-6">
+          <div className="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
             <div className="border-b border-beige-200 pb-5">
               <div className="flex items-start justify-between gap-4">
                 <h1 className="font-sans text-3xl font-semibold tracking-tight text-espresso-900 sm:text-4xl">
