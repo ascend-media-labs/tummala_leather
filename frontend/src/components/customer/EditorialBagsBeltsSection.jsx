@@ -17,7 +17,7 @@ const EDITORIAL_COLLECTIONS = [
     label: 'Artisanal Leather Belts',
     count: 24,
     to: '/shop?category=leather-belts',
-    image: '/images/hero/belt.jpg',
+    image: '/images/hero/editorial-belt.jpg',
     caption: 'Single-piece full-grain straps with brushed antique buckles',
   },
   {
@@ -33,7 +33,7 @@ const EDITORIAL_COLLECTIONS = [
     label: 'Backpacks & Weekenders',
     count: 18,
     to: '/shop?q=backpack',
-    image: '/images/hero/travel-bag.jpg',
+    image: '/images/hero/editorial-backpack.jpg',
     caption: 'Cabin-ready leather duffels & sculpted city rucksacks',
   },
 ];
@@ -73,25 +73,30 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   return (
     <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="overflow-hidden border border-beige-200 bg-ivory-50">
-        {/* 1. Top Editorial Banner */}
-        <div className="relative flex min-h-[220px] flex-col items-start justify-center overflow-hidden bg-gradient-to-r from-[#5D4133] via-[#7A5643] to-[#563A2D] px-6 py-8 text-left sm:min-h-[250px] sm:px-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(232,213,196,0.22),transparent_65%)]"
-          />
-          <p className="relative z-10 text-[11px] font-medium uppercase tracking-[0.28em] text-ivory-100/80">
-            Tummala Atelier • Bags &amp; Belts
-          </p>
-          <h2 className="relative z-10 mt-2 font-serif text-4xl font-light tracking-tight text-ivory-50 sm:text-6xl">
-            The Elements
-            <span className="block">of Style</span>
-          </h2>
-          <Link
-            to="/shop?category=leather-bags"
-            className="relative z-10 mt-5 border-b border-ivory-100/60 pb-0.5 text-xs font-medium uppercase tracking-[0.2em] text-ivory-50 transition-colors hover:border-ivory-50"
-          >
-            Explore Bags &amp; Belts
-          </Link>
+        {/* 1. Top Minimalist Editorial Banner (inspired by clean studio look with handbag on right) */}
+        <div className="relative grid min-h-[280px] items-center gap-6 overflow-hidden border-b border-beige-200 bg-[#FAF9F7] px-6 py-8 sm:min-h-[320px] sm:px-12 lg:grid-cols-12">
+          <div className="relative z-10 text-left lg:col-span-6">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-espresso-700">
+              Tummala Atelier — Minimalistic Leather Goods
+            </p>
+            <h2 className="mt-3 font-sans text-4xl font-light uppercase leading-[1.06] tracking-tight text-espresso-900 sm:text-5xl">
+              The Elements
+              <span className="block">of Style</span>
+            </h2>
+            <Link
+              to="/shop?category=leather-bags"
+              className="mt-6 inline-block border-b border-espresso-900 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-espresso-900 transition-colors hover:border-leather-600 hover:text-leather-600"
+            >
+              Explore
+            </Link>
+          </div>
+          <div className="flex items-center justify-center lg:col-span-6 lg:justify-end">
+            <img
+              src="/images/hero/handbag.jpg"
+              alt="Tummala Atelier Handcrafted Leather Handbag"
+              className="h-56 w-56 object-contain mix-blend-multiply sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+            />
+          </div>
         </div>
 
         {/* 2. Interactive Collection Index + Portrait Preview */}
@@ -131,7 +136,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           <div className="flex justify-center lg:col-span-6 lg:justify-end">
             <Link
               to={active.to}
-              className="group relative block w-full max-w-[380px] overflow-hidden bg-[#EFE8DE]"
+              className="group relative block w-full max-w-[380px] overflow-hidden bg-ivory-50"
             >
               <div className="aspect-[4/5] w-full overflow-hidden">
                 <AnimatePresence mode="wait">
@@ -159,12 +164,12 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           {/* Left: Artisanal Belt Showcase */}
           <Link
             to="/shop?category=leather-belts"
-            className="group relative flex min-h-[320px] items-center justify-center overflow-hidden bg-[#E9DDD0] p-8 sm:min-h-[380px]"
+            className="group relative flex min-h-[320px] items-center justify-center overflow-hidden bg-[#F4F3F1] p-8 sm:min-h-[380px]"
           >
             <img
-              src="/images/hero/belt.jpg"
+              src="/images/hero/editorial-belt.jpg"
               alt="Tummala Leather Belts"
-              className="h-64 w-64 object-contain transition-transform duration-500 group-hover:scale-105 sm:h-72 sm:w-72"
+              className="h-64 w-64 object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105 sm:h-72 sm:w-72"
             />
             <span className="absolute bottom-5 left-6 text-[11px] font-medium uppercase tracking-[0.2em] text-espresso-900">
               Artisanal Belts →
@@ -174,7 +179,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           {/* Right: Minimalist Piece Card (Title top-left, Price top-right) */}
           <Link
             to={spotlightLink}
-            className="group relative flex min-h-[320px] flex-col justify-between border-t border-beige-200 bg-[#F6F3EE] p-6 sm:min-h-[380px] sm:p-8 lg:border-l lg:border-t-0"
+            className="group relative flex min-h-[320px] flex-col justify-between border-t border-beige-200 bg-ivory-50 p-6 sm:min-h-[380px] sm:p-8 lg:border-l lg:border-t-0"
           >
             <div className="flex items-start justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.16em] text-espresso-800">
               <span className="max-w-[70%] truncate">{spotlightTitle}</span>
