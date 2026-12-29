@@ -14,7 +14,6 @@ import { ArrowUpRight, Move3d, Pause, Play, Sparkles } from 'lucide-react';
 import * as THREE from 'three';
 import { Button } from '../../common/index.js';
 import LeatherProductMesh from './LeatherModels3D.jsx';
-import ProductOpenInterior from './ProductOpenInterior.jsx';
 
 const FALLBACK_ITEMS = [
   {
@@ -286,6 +285,8 @@ function OrbitingStudioImageNode({
   const [hovered, setHovered] = useState(false);
   const isCenter = index === activeIndex;
   const cutoutSrc = useTransparentCutout(item.imageUrl);
+  const openCutoutSrc = useTransparentCutout(item.openImageUrl || '');
+  const hasOpenImage = Boolean(item.openImageUrl);
 
   useAnimationFrame((timeMs, deltaMs) => {
     if (!nodeRef.current) return;
@@ -376,49 +377,42 @@ function OrbitingStudioImageNode({
         className="relative flex h-full w-full items-center justify-center"
       >
         <AnimatePresence mode="wait">
-          {isCenter && isInteriorOpen ? (
-            <motion.div
-              key="open-interior"
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.86, rotateX: -18 }}
-              animate={{ opacity: 1, scale: 1, rotateX: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.86, rotateX: 16 }}
+          {isCenter && isInteriorOpen && hasOpenImage ? (
+            <motion.img
+              key="open-real-image"
+              src={openCutoutSrc}
+              alt={`${item.categoryName} open view`}
+              draggable={false}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.94, rotateX: -12 }}
+              animate={{ opacity: 1, scale: 1.06, rotateX: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.94, rotateX: 10 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              style={{ transformPerspective: 1000 }}
-              className="flex w-full items-center justify-center px-2"
-            >
-              <ProductOpenInterior
-                categorySlug={item.categorySlug}
-                shapePreset={item.shapePreset}
-                reducedMotion={reducedMotion}
-              />
-            </motion.div>
+              className="h-[90%] w-[90%] object-contain drop-shadow-[0_24px_30px_rgba(61,40,31,0.22)]"
+            />
           ) : (
             <motion.img
               key="closed-exterior"
               src={cutoutSrc}
               alt={item.categoryName}
               draggable={false}
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.92, rotateX: 12 }}
-              animate={{ opacity: 1, scale: 1, rotateX: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.9, rotateX: -14 }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              animate={
+                isCenter && isInteriorOpen && !reducedMotion
+                  ? { opacity: 1, scale: 1.08, rotateY: 6 }
+                  : { opacity: 1, scale: 1, rotateY: 0 }
+              }
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="h-[88%] w-[88%] object-contain drop-shadow-[0_20px_26px_rgba(61,40,31,0.2)]"
             />
           )}
         </AnimatePresence>
       </motion.div>
 
-      {/* Soft ground shadow & subtle Open/Close cue beneath the central floating product */}
+      {/* Soft ground shadow beneath the central floating product */}
       {isCenter && (
-        <div className="flex flex-col items-center">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none -mt-2 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
-          />
-          <span className="mt-1 rounded-full border border-beige-300/90 bg-ivory-50/90 px-3 py-0.5 text-[10px] font-medium tracking-wider text-leather-700 shadow-sm backdrop-blur-sm">
-            {isInteriorOpen ? 'Inside View • Tap to Close' : 'Tap to Open Interior'}
-          </span>
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none -mt-2 h-4 w-44 rounded-full bg-espresso-900/15 blur-lg sm:w-56"
+        />
       )}
 
       {/* Hover category pill for orbiting products */}
@@ -713,6 +707,7 @@ export default function AntigravityHero3D({ hero3d }) {
       return {
         ...item,
         imageUrl: item.imageUrl || fb?.imageUrl || '',
+        openImageUrl: item.openImageUrl || fb?.openImageUrl || '',
       };
     });
     return resolved;

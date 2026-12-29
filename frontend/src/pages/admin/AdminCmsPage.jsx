@@ -533,6 +533,16 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             }}
                             placeholder="Optional PNG URL"
                           />
+                          <Input
+                            label="Open-State Image URL"
+                            value={item.openImageUrl || ''}
+                            onChange={(e) => {
+                              const next = [...hero3dConfig.items];
+                              next[idx] = { ...next[idx], openImageUrl: e.target.value };
+                              setHero3dConfig({ ...hero3dConfig, items: next });
+                            }}
+                            placeholder="Optional open-view URL"
+                          />
                         </div>
                       </div>
                     );
