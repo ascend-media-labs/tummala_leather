@@ -155,39 +155,61 @@ export default function HomePage() {
                   className="flex flex-col items-center justify-center lg:col-span-3"
                 >
                   <div className="relative flex h-44 w-48 flex-col items-center justify-end">
-                    {/* Warm golden light spilling out of the open box */}
+                    {/* Warm golden spotlight aura spilling out after the box opens */}
                     <motion.div
                       initial={prefersReduced ? false : { opacity: 0, scale: 0.6 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
+                      whileInView={
+                        prefersReduced
+                          ? { opacity: 1, scale: 1 }
+                          : { opacity: [0, 1, 0.85, 1], scale: [0.6, 1.12, 1.04, 1.1] }
+                      }
                       viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.6, delay: 0.25 }}
-                      className="pointer-events-none absolute -top-2 right-0 h-24 w-36 rounded-full bg-[radial-gradient(circle,rgba(245,211,154,0.65)_0%,transparent_72%)] blur-md"
+                      transition={{ duration: 1.4, delay: 0.25, ease: 'easeOut' }}
+                      className="pointer-events-none absolute -top-4 inset-x-0 mx-auto h-32 w-48 rounded-full bg-[radial-gradient(circle,rgba(255,228,170,0.85)_0%,rgba(226,178,118,0.4)_48%,transparent_75%)] blur-lg"
                     />
 
                     {/* Hinged Box Lid opening upward */}
                     <motion.div
                       initial={prefersReduced ? false : { rotate: 0, y: 0 }}
-                      whileInView={{ rotate: -26, y: -14, x: -6 }}
+                      whileInView={{ rotate: -28, y: -16, x: -6 }}
                       viewport={{ once: true, amount: 0.2 }}
                       transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                       style={{ transformOrigin: 'left bottom' }}
-                      className="relative z-10 h-9 w-40 rounded-t-xl border border-[#C69C6D]/50 bg-gradient-to-b from-[#6B4837] to-[#4A3024] shadow-md"
+                      className="relative z-10 h-9 w-40 rounded-t-xl border border-[#E4BD85]/80 bg-gradient-to-b from-[#78513E] to-[#4F3326] shadow-[0_6px_18px_rgba(228,189,133,0.35)]"
                     >
-                      <div className="mx-auto mt-2 h-1 w-12 rounded-full bg-[#D8B48A]/70" />
+                      <div className="mx-auto mt-2 h-1 w-14 rounded-full bg-[#F5DCAA]/90 shadow-[0_0_8px_rgba(245,220,170,0.75)]" />
                     </motion.div>
 
-                    {/* Open Trunk Base */}
-                    <div className="relative z-20 flex h-24 w-40 flex-col items-center justify-center rounded-b-2xl rounded-t-sm border border-[#C69C6D]/45 bg-gradient-to-br from-[#5A3B2D] via-[#452C21] to-[#2F1D15] shadow-[0_18px_32px_-8px_rgba(45,28,18,0.45)]">
+                    {/* Highlighted Open Trunk Base */}
+                    <motion.div
+                      initial={
+                        prefersReduced
+                          ? false
+                          : { boxShadow: '0 14px 24px -8px rgba(45,28,18,0.35)' }
+                      }
+                      whileInView={{
+                        boxShadow:
+                          '0 0 34px rgba(235,194,132,0.58), 0 20px 36px -8px rgba(45,28,18,0.5)',
+                      }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.65, delay: 0.35 }}
+                      className="relative z-20 flex h-24 w-40 flex-col items-center justify-center overflow-hidden rounded-b-2xl rounded-t-sm border-2 border-[#E4BD85]/85 bg-gradient-to-br from-[#634131] via-[#4A2F23] to-[#321F17]"
+                    >
+                      {/* Golden inner rim highlight */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#FFE6B8] to-transparent opacity-90"
+                      />
                       {/* Brass clasps */}
-                      <span className="absolute -top-1 left-5 h-2.5 w-3 rounded-sm bg-[#DFBE8C]" />
-                      <span className="absolute -top-1 right-5 h-2.5 w-3 rounded-sm bg-[#DFBE8C]" />
-                      <span className="font-serif text-xs font-semibold uppercase tracking-[0.26em] text-[#EBD2AD]">
+                      <span className="absolute -top-0.5 left-5 h-3 w-3.5 rounded-sm bg-gradient-to-b from-[#FFE6B5] to-[#C89B5E] shadow-[0_0_8px_rgba(255,230,181,0.8)]" />
+                      <span className="absolute -top-0.5 right-5 h-3 w-3.5 rounded-sm bg-gradient-to-b from-[#FFE6B5] to-[#C89B5E] shadow-[0_0_8px_rgba(255,230,181,0.8)]" />
+                      <span className="font-serif text-xs font-semibold uppercase tracking-[0.26em] text-[#FFE8BD] drop-shadow-[0_0_10px_rgba(255,232,189,0.65)]">
                         Tummala
                       </span>
-                      <span className="mt-0.5 text-[9px] uppercase tracking-[0.2em] text-ivory-100/70">
+                      <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.22em] text-ivory-100/85">
                         Atelier Box
                       </span>
-                    </div>
+                    </motion.div>
                   </div>
                 </motion.div>
 
