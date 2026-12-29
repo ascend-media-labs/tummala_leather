@@ -647,8 +647,6 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="mt-2 flex items-center gap-2.5 text-xs text-espresso-600">
-                <span>SKU: {activeVariant?.sku}</span>
-                <span>•</span>
                 {availableStock > 0 ? (
                   <span className="font-medium text-pastel-sage">
                     In Stock ({availableStock} available)
