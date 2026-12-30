@@ -51,15 +51,15 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     createAdminCategory: builder.mutation({
       query: (body) => ({ url: '/admin/categories', method: 'POST', body }),
-      invalidatesTags: ['Category'],
+      invalidatesTags: ['Category', 'Storefront'],
     }),
     updateAdminCategory: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/categories/${id}`, method: 'PATCH', body }),
-      invalidatesTags: ['Category'],
+      invalidatesTags: ['Category', 'Storefront'],
     }),
     deleteAdminCategory: builder.mutation({
       query: (id) => ({ url: `/admin/categories/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Category'],
+      invalidatesTags: ['Category', 'Storefront'],
     }),
     getAdminSizeCharts: builder.query({
       query: () => '/admin/size-charts',

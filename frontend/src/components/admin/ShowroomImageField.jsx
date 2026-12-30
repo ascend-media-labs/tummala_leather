@@ -27,11 +27,12 @@ export default function ShowroomImageField({
   const loadedUrl = image?.url;
   const [failedUrl, setFailedUrl] = useState('');
   const [error, setError] = useState('');
+  const checkPreview = Boolean(required || maxWidth || kind === 'category');
   const invalid = value && fieldError('imageUrl', value, '');
 
   useEffect(() => {
-    const failed = (required || maxWidth) && value && failedUrl === value;
-    const waiting = (required || maxWidth) && value && value !== loadedUrl;
+    const failed = checkPreview && value && failedUrl === value;
+    const waiting = checkPreview && value && value !== loadedUrl;
     urlInput.current.setCustomValidity(
       invalid ||
         (failed
@@ -40,7 +41,7 @@ export default function ShowroomImageField({
             ? 'Wait for the preview to load.'
             : '')
     );
-  }, [invalid, failedUrl, loadedUrl, value, required, maxWidth]);
+  }, [invalid, failedUrl, loadedUrl, value, checkPreview]);
 
   function change(url) {
     setFailedUrl('');
@@ -67,6 +68,7 @@ export default function ShowroomImageField({
       const url = await upload(
         maxWidth ? await prepareBannerImage(preview, maxWidth) : file
       ).unwrap();
+      if (!fileInput.current) return;
       setOriginal({ url, width: preview.naturalWidth, height: preview.naturalHeight });
       change(url);
       toast.success('Image uploaded. Save to publish.');
@@ -75,7 +77,7 @@ export default function ShowroomImageField({
     } finally {
       URL.revokeObjectURL(local);
       setBusy(false);
-      onBusy(false);
+      if (fileInput.current) onBusy(false);
     }
   }
 

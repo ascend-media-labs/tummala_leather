@@ -15,6 +15,11 @@ const sizes = {
   ],
   logo: [512, 512, 'Use a square mark with a transparent background.'],
   about: [1800, 600, 'Keep the main subject near the centre.'],
+  category: [
+    1200,
+    1200,
+    'Use a square photo for Shop by Category. Centre the product with space around it.',
+  ],
   product: [1200, 1500, 'Use the same portrait ratio for the gallery and hover photo.'],
   AuthLayout: [1200, 1200, 'Keep the subject centred for the shorter mobile layout.'],
   Home: [1200, 900, 'Keep the main subject centred for the homepage story.'],
