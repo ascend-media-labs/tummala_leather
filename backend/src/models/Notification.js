@@ -12,6 +12,9 @@ const Notification = createMySqlModel({
   extractColumns: (doc) => ({
     user_id: doc.user ? String(doc.user?._id || doc.user) : null,
     audience: doc.audience || 'customer',
+    title: doc.title || null,
+    message: doc.message || null,
+    type: doc.type || null,
     is_read: doc.isRead ? 1 : 0,
   }),
 });

@@ -10,6 +10,11 @@ const Banner = createMySqlModel({
   },
   extractColumns: (doc) => ({
     placement: doc.placement || 'hero',
+    title: doc.title || null,
+    subtitle: doc.subtitle || null,
+    image_url: doc.imageUrl || null,
+    link_url: doc.linkUrl || null,
+    sort_order: Number(doc.sortOrder || 0),
     is_active: doc.isActive === false ? 0 : 1,
   }),
 });

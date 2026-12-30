@@ -13,6 +13,8 @@ const ReturnRequest = createMySqlModel({
     return_number: doc.returnNumber,
     order_id: String(doc.order?._id || doc.order),
     user_id: String(doc.user?._id || doc.user),
+    reason: doc.reason || null,
+    refund_amount_paise: typeof doc.refundAmountPaise === 'number' ? doc.refundAmountPaise : null,
     status: doc.status || 'requested',
   }),
 });

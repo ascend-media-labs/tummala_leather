@@ -13,6 +13,8 @@ const PrivacyRequest = createMySqlModel({
   extractColumns: (doc) => ({
     user_id: doc.user ? String(doc.user?._id || doc.user) : null,
     email: doc.email,
+    request_type: doc.requestType || null,
+    notes: doc.notes || null,
     status: doc.status || 'pending',
   }),
 });

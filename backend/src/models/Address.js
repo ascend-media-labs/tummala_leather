@@ -19,6 +19,11 @@ const Address = createMySqlModel({
   },
   extractColumns: (doc) => ({
     user_id: String(doc.user),
+    full_name: doc.fullName || null,
+    phone: doc.phone || null,
+    city: doc.city || null,
+    state: doc.state || null,
+    pincode: doc.pincode || null,
     is_default: doc.isDefault ? 1 : 0,
   }),
 });

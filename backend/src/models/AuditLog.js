@@ -7,6 +7,8 @@ const AuditLog = createMySqlModel({
   extractColumns: (doc) => ({
     entity_type: doc.entityType || 'System',
     entity_id: String(doc.entityId || ''),
+    action: doc.action || null,
+    actor_email: doc.actorEmail || null,
   }),
 });
 

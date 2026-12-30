@@ -12,6 +12,8 @@ const NewsletterSubscriber = createMySqlModel({
   },
   extractColumns: (doc) => ({
     email: doc.email,
+    source: doc.source || 'footer',
+    is_subscribed: doc.isSubscribed === false ? 0 : 1,
   }),
 });
 
