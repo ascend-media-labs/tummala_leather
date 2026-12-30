@@ -668,8 +668,11 @@
     "resetFilters": "Reset Filters",
     "quickView": "Quick View",
     "filterCollection": "Filter Collection",
-    "devPlaceholder": "[DEV PLACEHOLDER]",
-    "viewFullDetails": "View Full Details"
+    "viewFullDetails": "View Full Details",
+    "addToCart": "Add to Cart",
+    "adding": "Adding?",
+    "soldOut": "Out of Stock",
+    "chooseOption": "Choose an option"
   },
   "SizeGuide": {
     "home": "Home",

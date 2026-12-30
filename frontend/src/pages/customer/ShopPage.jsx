@@ -2,11 +2,10 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Eye, Search, SlidersHorizontal } from 'lucide-react';
+import { Eye, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
-  Badge,
   Breadcrumbs,
   Button,
   Dialog,
@@ -25,6 +24,13 @@ import {
   useGetWishlistQuery,
   useToggleWishlistMutation,
 } from '../../features/customer/catalogApi.js';
+
+import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
+
+function activeVariants(product) {
+  return (product?.variants || []).filter((v) => v.sku && v.isActive !== false);
+}
 
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
@@ -53,6 +59,18 @@ export default function ShopPage({ mode = 'shop' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quickPreviewProduct, setQuickPreviewProduct] = useState(null);
+
+  const [selectedSku, setSelectedSku] = useState('');
+  const { addProduct, isLoading: adding, pendingId } = useAddProduct();
+  const options = activeVariants(quickPreviewProduct);
+  const chosen = options.find((v) => v.sku === selectedSku);
+  const inStock = options.some(availableUnits);
+
+  function openPreview(product) {
+    const variants = activeVariants(product);
+    setSelectedSku(variants.length === 1 ? variants[0].sku : '');
+    setQuickPreviewProduct(product);
+  }
 
   const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -436,24 +454,47 @@ export default function ShopPage({ mode = 'shop' }) {
           ) : (
             <div className="space-y-8">
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product) => (
-                  <div key={product._id} className="relative">
-                    <ProductCard
-                      product={product}
-                      isWishlisted={wishlistedIds.has(product._id)}
-                      onWishlistToggle={handleWishlistToggle}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setQuickPreviewProduct(product)}
-                      aria-label={`Quick preview ${product.name}`}
-                      className="absolute left-3 bottom-20 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
-                    >
-                      <Eye className="h-3 w-3" />
-                      {copy.quickView}
-                    </button>
-                  </div>
-                ))}
+                {products.map((product) => {
+                  const variants = activeVariants(product);
+                  const soldOut = !variants.some(availableUnits);
+                  return (
+                    <div key={product._id} className="min-w-0">
+                      <div className="relative">
+                        <ProductCard
+                          product={product}
+                          isWishlisted={wishlistedIds.has(product._id)}
+                          onWishlistToggle={handleWishlistToggle}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => openPreview(product)}
+                          aria-label={`Quick preview ${product.name}`}
+                          className="absolute left-3 bottom-20 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
+                        >
+                          <Eye className="h-3 w-3" />
+                          {copy.quickView}
+                        </button>
+                      </div>
+                      <Button
+                        variant="editorial"
+                        className="mt-3 min-h-10 w-full"
+                        disabled={soldOut || adding}
+                        onClick={() =>
+                          variants.length === 1
+                            ? addProduct(product, variants[0])
+                            : openPreview(product)
+                        }
+                      >
+                        {!soldOut && <ShoppingBag size={15} aria-hidden="true" />}
+                        {soldOut
+                          ? copy.soldOut
+                          : pendingId === product._id
+                            ? copy.adding
+                            : copy.addToCart}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
 
               <Pagination
@@ -483,44 +524,59 @@ export default function ShopPage({ mode = 'shop' }) {
         maxWidth="max-w-xl"
       >
         {quickPreviewProduct && (
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="aspect-[4/5] overflow-hidden rounded-xl border border-beige-200 bg-beige-100/50">
-              {quickPreviewProduct.images?.[0]?.url ? (
-                <img
-                  src={quickPreviewProduct.images[0].url}
-                  alt={quickPreviewProduct.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center p-4 text-center text-xs text-espresso-700">
-                  {copy.devPlaceholder}
-                </div>
+          <div className="grid max-h-[65svh] gap-5 overflow-y-auto sm:grid-cols-2">
+            <img
+              src={resolveLeatherImage(quickPreviewProduct)}
+              alt={quickPreviewProduct.name}
+              className="h-36 w-full rounded-lg bg-ivory-100 object-contain sm:h-72"
+            />
+            <div className="flex flex-col">
+              <p className="text-lg font-semibold">
+                {formatInr(
+                  (chosen || options.find(availableUnits) || options[0])?.sellingPricePaise
+                )}
+              </p>
+              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-espresso-700">
+                {quickPreviewProduct.shortDescription || quickPreviewProduct.description}
+              </p>
+              {options.length > 0 && (
+                <fieldset className="my-4">
+                  <legend className="mb-2 text-xs font-medium">{copy.chooseOption}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {options.map((v) => (
+                      <button
+                        key={v.sku}
+                        type="button"
+                        disabled={!availableUnits(v) || adding}
+                        aria-pressed={selectedSku === v.sku}
+                        onClick={() => setSelectedSku(v.sku)}
+                        className="rounded-md border border-beige-200 px-3 py-2 text-xs aria-pressed:bg-espresso-900 aria-pressed:text-ivory-50 disabled:opacity-40 disabled:line-through"
+                      >
+                        {[v.color, v.size].filter(Boolean).join(' / ') || v.sku}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
               )}
-            </div>
-            <div className="flex flex-col justify-between">
-              <div>
-                <p className="text-lg font-semibold text-espresso-900">
-                  {formatInr(quickPreviewProduct.variants?.[0]?.sellingPricePaise)}
-                </p>
-                <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-espresso-700">
-                  {quickPreviewProduct.shortDescription || quickPreviewProduct.description}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(quickPreviewProduct.variants || []).map((v) => (
-                    <Badge key={v.sku} variant="default">
-                      {v.color} • {v.size}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+              <Button
+                variant="editorial"
+                className="mt-auto w-full"
+                disabled={!availableUnits(chosen) || adding}
+                onClick={async () => {
+                  if (await addProduct(quickPreviewProduct, chosen))
+                    setQuickPreviewProduct((current) =>
+                      current === quickPreviewProduct ? null : current
+                    );
+                }}
+              >
+                <ShoppingBag size={15} aria-hidden="true" />
+                {!inStock ? copy.soldOut : adding ? copy.adding : copy.addToCart}
+              </Button>
               <Link
                 to={`/product/${quickPreviewProduct.slug}`}
-                onClick={() => setQuickPreviewProduct(null)}
-                className="mt-6 block"
+                className="mt-3 block text-center text-xs underline underline-offset-4"
               >
-                <Button variant="editorial" className="w-full">
-                  {copy.viewFullDetails}
-                </Button>
+                {copy.viewFullDetails}
               </Link>
             </div>
           </div>

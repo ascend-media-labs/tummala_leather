@@ -1,6 +1,6 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Check,
@@ -29,9 +29,8 @@ import {
 } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
-import { addGuestItem } from '../../features/customer/guestCartSlice.js';
+import { useAddProduct } from '../../features/customer/useAddProduct.js';
 import {
-  useAddToCartMutation,
   useGetProductBySlugQuery,
   useGetWishlistQuery,
   useLazyCheckPincodeQuery,
@@ -39,7 +38,7 @@ import {
   useToggleWishlistMutation,
 } from '../../features/customer/catalogApi.js';
 import { buildUtmShareUrl } from '../../utils/utm.js';
-import { trackAddToCart, trackViewItem } from '../../utils/analytics.js';
+import { trackViewItem } from '../../utils/analytics.js';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise) {
@@ -302,14 +301,14 @@ export default function ProductDetailPage() {
   const copy = useStoreCopy('ProductDetail');
 
   const { slug } = useParams();
-  const dispatch = useDispatch();
+
   const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
 
   const { data, isLoading, isError, refetch } = useGetProductBySlugQuery(slug);
   const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
   const [toggleWishlist] = useToggleWishlistMutation();
-  const [addToCart, { isLoading: addingToCart }] = useAddToCartMutation();
+  const { addProduct, isLoading: addingToCart } = useAddProduct();
   const [checkPincode, { data: pincodeData, isFetching: checkingPincode, error: pincodeError }] =
     useLazyCheckPincodeQuery();
 
@@ -455,40 +454,8 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = async (redirectToCart = false) => {
-    if (!activeVariant || availableStock < 1) {
-      toast.error('Selected variant is out of stock');
-      return;
-    }
-    if (!isAuthenticated) {
-      dispatch(
-        addGuestItem({
-          productId: product._id,
-          variantSku: activeVariant.sku,
-          quantity,
-          productName: product.name,
-          productSlug: product.slug,
-          unitPricePaise: activeVariant.sellingPricePaise,
-        })
-      );
-      toast.success(`Added ${product.name} to your bag`);
-      trackAddToCart(product, activeVariant, quantity);
-      if (redirectToCart) navigate('/cart');
-      return;
-    }
-    try {
-      await addToCart({
-        productId: product._id,
-        variantSku: activeVariant.sku,
-        quantity,
-      }).unwrap();
-      toast.success(`Added ${product.name} to your bag`);
-      trackAddToCart(product, activeVariant, quantity);
-      if (redirectToCart) {
-        navigate('/cart');
-      }
-    } catch (err) {
-      toast.error(err?.data?.message || 'Unable to add item to bag');
-    }
+    const added = await addProduct(product, activeVariant, quantity);
+    if (added && redirectToCart) navigate('/cart');
   };
 
   const handleWishlist = async () => {
