@@ -1,12 +1,21 @@
 import { z } from 'zod';
 
+const bannerImageUrl = z
+  .string()
+  .trim()
+  .refine((value) => {
+    if (/[\s\\"'<>]/.test(value)) return false;
+    if (/^\/(?!\/).+/.test(value)) return true;
+    return /^https:\/\/[^/]+/i.test(value) && z.string().url().safeParse(value).success;
+  }, 'Use a valid HTTPS image URL or a local image path');
+
 export const bannerCreateSchema = z.object({
   title: z.string().trim().min(2, 'Title is required').max(140),
   subtitle: z.string().trim().max(300).optional(),
   image: z.object({
-    url: z.string().trim().url('Valid image URL is required'),
+    url: bannerImageUrl,
     publicId: z.string().trim().optional(),
-    mobileUrl: z.string().trim().url().optional().or(z.literal('')),
+    mobileUrl: bannerImageUrl.optional().or(z.literal('')),
   }),
   ctaLabel: z.string().trim().max(50).optional(),
   ctaLink: z

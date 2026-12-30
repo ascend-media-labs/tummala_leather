@@ -151,6 +151,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
 
   const handleSaveBanner = async (e) => {
     e.preventDefault();
+    if (uploadingImage || creatingBanner || updatingBanner) return;
     try {
       const payload = {
         title: bannerForm.title,
@@ -161,7 +162,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         ctaLink: bannerForm.ctaLink,
         placement: bannerForm.placement,
       };
-      if (bannerForm.id) await updateBanner({id: bannerForm.id, ...payload}).unwrap();
+      if (bannerForm.id) await updateBanner({ id: bannerForm.id, ...payload }).unwrap();
       else await createBanner(payload).unwrap();
       toast.success('Banner saved');
       setModalOpen(false);
@@ -703,28 +704,94 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         </div>
       )}
 
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title={bannerForm.id ? "Edit Storefront Banner" : "Create Storefront Banner"}>
-        <form onSubmit={handleSaveBanner} className="max-h-[65svh] space-y-4 overflow-y-auto px-1">
-          <p className="text-xs">Enable hero banners and promo strips under Storefront Editor ? Homepage.</p>
-          <Input label="Title" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} required />
-          <Input label="Button label" value={bannerForm.ctaLabel} onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })} />
-          <Input label="Button link" value={bannerForm.ctaLink} onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })} />
-          <Input label="Display order" type="number" value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })} />
-          <Input label="Subtitle" value={bannerForm.subtitle} onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })} />
-          <Input label="Image URL" value={bannerForm.imageUrl} onChange={(e) => setBannerForm({ ...bannerForm, imageUrl: e.target.value })} required />
-          <SelectDropdown
-            label="Placement"
-            value={bannerForm.placement}
-            onChange={(e) => setBannerForm({ ...bannerForm, placement: e.target.value })}
-            options={[
-              { value: 'hero', label: 'Hero' },
-              { value: 'collection', label: 'Collection' },
-              { value: 'promo_strip', label: 'Promo Strip' },
-            ]}
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={creatingBanner || updatingBanner}>Save Banner</Button>
+      <Dialog
+        maxWidth="max-w-4xl"
+        open={modalOpen}
+        onClose={() => {
+          if (!uploadingImage && !creatingBanner && !updatingBanner) setModalOpen(false);
+        }}
+        title={bannerForm.id ? 'Edit Storefront Banner' : 'Create Storefront Banner'}
+      >
+        <form onSubmit={handleSaveBanner}>
+          <fieldset
+            disabled={uploadingImage || creatingBanner || updatingBanner}
+            className="grid max-h-[calc(100svh-13rem)] min-w-0 items-start gap-5 overflow-y-auto p-1 md:grid-cols-2"
+          >
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Input
+                  label="Title"
+                  value={bannerForm.title}
+                  onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
+                  required
+                />
+              </div>
+              <Input
+                label="Button label"
+                value={bannerForm.ctaLabel}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })}
+              />
+              <Input
+                label="Button link"
+                value={bannerForm.ctaLink}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Subtitle"
+                  value={bannerForm.subtitle}
+                  onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
+                />
+              </div>
+              <Input
+                label="Display order"
+                type="number"
+                value={bannerForm.sortOrder}
+                onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })}
+              />
+
+              <SelectDropdown
+                label="Placement"
+                value={bannerForm.placement}
+                onChange={(e) => setBannerForm({ ...bannerForm, placement: e.target.value })}
+                options={[
+                  { value: 'hero', label: 'Hero' },
+                  { value: 'collection', label: 'Collection' },
+                  { value: 'promo_strip', label: 'Promo Strip' },
+                ]}
+              />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <ShowroomImageField
+                label="Banner image URL"
+                required
+                value={bannerForm.imageUrl}
+                onBusy={setUploadingImage}
+                onChange={(url) => setBannerForm((prev) => ({ ...prev, imageUrl: url }))}
+              />
+              {bannerForm.placement !== 'collection' && (
+                <p className="text-xs text-stone-600">
+                  Enable hero banners and promo strips in Storefront Editor under Homepage.
+                </p>
+              )}
+            </div>
+          </fieldset>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              disabled={uploadingImage || creatingBanner || updatingBanner}
+              onClick={() => setModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={uploadingImage}
+              isLoading={creatingBanner || updatingBanner}
+            >
+              Save Banner
+            </Button>
           </div>
         </form>
       </Dialog>

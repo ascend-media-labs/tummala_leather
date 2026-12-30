@@ -1,4 +1,4 @@
-﻿import { useId, useRef, useState } from 'react';
+﻿import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Upload, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useUploadShowroomImageMutation } from '../../features/admin/adminApi.js';
@@ -6,14 +6,35 @@ import { fieldError } from '../../features/customer/useStoreCopy.js';
 
 const formats = ['image/jpeg', 'image/png', 'image/webp'];
 
-export default function ShowroomImageField({ label, value = '', onChange, onBusy }) {
+export default function ShowroomImageField({
+  label,
+  value = '',
+  onChange,
+  onBusy,
+  required = false,
+}) {
   const id = useId();
+  const urlInput = useRef(null);
   const fileInput = useRef(null);
   const [upload] = useUploadShowroomImageMutation();
   const [busy, setBusy] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState('');
   const [failedUrl, setFailedUrl] = useState('');
   const [error, setError] = useState('');
   const invalid = value && fieldError('imageUrl', value, '');
+
+  useEffect(() => {
+    const failed = required && value && failedUrl === value;
+    const waiting = required && value && value !== loadedUrl;
+    urlInput.current.setCustomValidity(
+      invalid ||
+        (failed
+          ? 'Choose an image that loads successfully.'
+          : waiting
+            ? 'Wait for the preview to load.'
+            : '')
+    );
+  }, [invalid, failedUrl, loadedUrl, value, required]);
 
   function change(url) {
     setFailedUrl('');
@@ -39,7 +60,7 @@ export default function ShowroomImageField({ label, value = '', onChange, onBusy
       await preview.decode();
       const url = await upload(file).unwrap();
       change(url);
-      toast.success('Image uploaded. Save CMS changes to publish.');
+      toast.success('Image uploaded. Save to publish.');
     } catch (err) {
       setError(err?.data?.message || 'Could not upload the image. Check the file and try again.');
     } finally {
@@ -65,10 +86,12 @@ export default function ShowroomImageField({ label, value = '', onChange, onBusy
         {value && !invalid && failedUrl !== value ? (
           <>
             <img
+              key={value}
               src={value}
               alt={label + ' preview'}
               referrerPolicy="no-referrer"
               className="h-full w-full object-contain"
+              onLoad={() => setLoadedUrl(value)}
               onError={() => setFailedUrl(value)}
             />
             <a
@@ -89,6 +112,8 @@ export default function ShowroomImageField({ label, value = '', onChange, onBusy
         )}
       </div>
       <input
+        ref={urlInput}
+        required={required}
         id={id}
         type="text"
         value={value}

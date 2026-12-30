@@ -31,6 +31,15 @@ describe('Storefront editing', () => {
     expect(bannerUpdateSchema.safeParse({ ctaLink: '/shop?featured=true' }).success).toBe(true);
     expect(bannerUpdateSchema.safeParse({ ctaLink: '//invalid.example' }).success).toBe(false);
   });
+  it('accepts uploaded banner paths and HTTPS images and rejects unsafe sources', () => {
+    const accepts = (url) => bannerUpdateSchema.safeParse({ image: { url } }).success;
+    expect(accepts('/api/v1/storefront/showroom-images/' + 'a'.repeat(64))).toBe(true);
+    expect(accepts('/images/hero/handbag.jpg')).toBe(true);
+    expect(accepts('https://example.org/banner.png')).toBe(true);
+    for (const url of ['', '//example.org/a', 'javascript:alert(1)', 'not a url']) {
+      expect(accepts(url)).toBe(false);
+    }
+  });
   it('validates FAQs and posts', () => {
     expect(() => prepareStorefrontUpdate({ faqs: [{ question: 'Test' }] })).toThrow();
     expect(() =>
