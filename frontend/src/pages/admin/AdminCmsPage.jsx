@@ -1,8 +1,8 @@
-import { storyFor, policyFor, policies } from '../../features/customer/atelierContent.js';
+import { storyFor } from '../../features/customer/atelierContent.js';
 import ShowroomImageField from '../../components/admin/ShowroomImageField.jsx';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Download, Plus, Power, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -22,25 +22,17 @@ import {
   useToggleBannerStatusMutation,
 } from '../../features/customer/storefrontApi.js';
 import {
-  useGetAdminNewsletterQuery,
-  useGetAdminPrivacyRequestsQuery,
   useGetAdminSettingsQuery,
-  useUpdateAdminPrivacyRequestMutation,
   useUpdateAdminSettingsMutation,
 } from '../../features/admin/adminApi.js';
-import { exportToCsv } from '../../utils/exportCsv.js';
 
 const TABS = [
   { id: 'banners', label: 'Banners' },
   { id: 'hero3d', label: '3D Hero Showroom' },
   { id: 'site', label: 'Announcement, About & Contact' },
-  { id: 'social', label: 'Social & Instagram' },
-  { id: 'legal', label: 'Footer & Legal' },
-  { id: 'privacy', label: 'Privacy Requests' },
-  { id: 'newsletter', label: 'Newsletter Subscribers' },
 ];
 
-export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
+export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [activeTab, setActiveTab] = useState('banners');
   const [modalOpen, setModalOpen] = useState(false);
@@ -68,14 +60,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
 
   const { data: settingsData, refetch: refetchSettings } = useGetAdminSettingsQuery();
   const [updateSettings, { isLoading: savingSettings }] = useUpdateAdminSettingsMutation();
-  const { data: newsletterData, isLoading: loadingNewsletter } = useGetAdminNewsletterQuery();
-  const {
-    data: privacyReqData,
-    isLoading: loadingPrivacy,
-    refetch: refetchPrivacy,
-  } = useGetAdminPrivacyRequestsQuery();
-  const [updatePrivacyRequest] = useUpdateAdminPrivacyRequestMutation();
-
   const [cms, setCms] = useState({
     announcementText: '',
     announcementLink: '/shop',
@@ -88,19 +72,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
     contactEmail: '',
     contactPhone: '',
     contactAddress: '',
-    facebookUrl: '',
-    youtubeUrl: '',
-    instagramUrl: '',
-    whatsappNumber: '',
-    footerDescription: '',
-    copyrightText: '',
-    privacyPolicy: '',
-    termsOfService: '',
-    shippingPolicy: '',
-    returnPolicy: '',
-    cancellationPolicy: '',
-    cookiePolicy: '',
-    policyVersionNote: '',
   });
 
   const [hero3dConfig, setHero3dConfig] = useState({
@@ -125,19 +96,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       contactEmail: s.contactInfo?.email || '',
       contactPhone: s.contactInfo?.phone || '',
       contactAddress: s.contactInfo?.address || '',
-      facebookUrl: s.socialLinks?.facebookUrl || '',
-      youtubeUrl: s.socialLinks?.youtubeUrl || '',
-      instagramUrl: s.socialLinks?.instagramUrl || '',
-      whatsappNumber: s.socialLinks?.whatsappNumber || '',
-      footerDescription: s.footerContent?.description || '',
-      copyrightText: s.footerContent?.copyrightText || '',
-      privacyPolicy: policyFor('privacyPolicy', s.legalPolicies?.privacyPolicy),
-      termsOfService: policyFor('termsOfService', s.legalPolicies?.termsOfService),
-      shippingPolicy: policyFor('shippingPolicy', s.legalPolicies?.shippingPolicy),
-      returnPolicy: policyFor('returnPolicy', s.legalPolicies?.returnPolicy),
-      cancellationPolicy: policyFor('cancellationPolicy', s.legalPolicies?.cancellationPolicy),
-      cookiePolicy: policyFor('cookiePolicy', s.legalPolicies?.cookiePolicy),
-      policyVersionNote: '',
     });
     if (s.hero3d) {
       setHero3dConfig({
@@ -150,9 +108,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
   }, [settingsData]);
 
   const banners = bannerData?.data?.banners || [];
-  const subscribers = newsletterData?.data?.subscribers || [];
-  const privacyRequests = privacyReqData?.data?.requests || [];
-  const policyVersions = [...(settingsData?.data?.settings?.legalPolicyVersions || [])].reverse();
 
   const handleSaveBanner = async (e) => {
     e.preventDefault();
@@ -194,20 +149,6 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           address: cms.contactAddress,
           hours: cms.hours,
         },
-        socialLinks: {
-          facebookUrl: cms.facebookUrl,
-          youtubeUrl: cms.youtubeUrl,
-          instagramUrl: cms.instagramUrl,
-          whatsappNumber: cms.whatsappNumber,
-        },
-        footerContent: {
-          description: cms.footerDescription,
-          copyrightText: cms.copyrightText,
-        },
-        ...(activeTab === 'legal' && {
-          legalPolicies: Object.fromEntries(Object.keys(policies).map(key => [key, cms[key]])),
-          policyVersionNote: cms.policyVersionNote || 'Updated via Admin CMS',
-        }),
         hero3d: hero3dConfig,
       }).unwrap();
       refetchSettings();
@@ -274,7 +215,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         <DataTable columns={bannerColumns} data={banners} isLoading={loadingBanners} emptyTitle="No banners configured" />
       )}
 
-      {(activeTab === 'site' || activeTab === 'social' || activeTab === 'legal' || activeTab === 'hero3d') && (
+      {(activeTab === 'site' || activeTab === 'hero3d') && (
         <Card className="max-w-4xl p-6">
           <form onSubmit={handleSaveCms} className="space-y-4">
             {activeTab === 'hero3d' && (
@@ -591,124 +532,12 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
               </>
             )}
 
-            {activeTab === 'social' && (
-              <>
-                <p className="text-sm">Paste full profile URLs including https://. Leave a field blank to hide its footer icon.</p>
-                <Input label="Facebook URL" type="url" value={cms.facebookUrl} onChange={(e) => setCms({ ...cms, facebookUrl: e.target.value })} />
-                <Input label="YouTube URL" type="url" value={cms.youtubeUrl} onChange={(e) => setCms({ ...cms, youtubeUrl: e.target.value })} />
-                <Input label="Official Instagram URL" type="url" value={cms.instagramUrl} onChange={(e) => setCms({ ...cms, instagramUrl: e.target.value })} />
-                <Input label="WhatsApp Business Number (with country code)" value={cms.whatsappNumber} onChange={(e) => setCms({ ...cms, whatsappNumber: e.target.value })} placeholder="919876543210" />
-              </>
-            )}
-
-            {activeTab === 'legal' && (
-              <>
-                <Input label="Footer Description" value={cms.footerDescription} onChange={(e) => setCms({ ...cms, footerDescription: e.target.value })} />
-                <Input label="Copyright Text" value={cms.copyrightText} onChange={(e) => setCms({ ...cms, copyrightText: e.target.value })} />
-                {Object.keys(policies).map(key => (
-                  <label key={key} className="block text-sm font-medium">
-                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, c=>c.toUpperCase())}
-                    <textarea rows={8} className="mt-1 w-full rounded-lg border p-3 font-normal" value={cms[key]} onChange={e=>setCms({...cms,[key]:e.target.value})} />
-                  </label>
-                ))}
-                <Input
-                  label="Version Change Note"
-                  value={cms.policyVersionNote}
-                  onChange={(e) => setCms({ ...cms, policyVersionNote: e.target.value })}
-                  placeholder="e.g. Updated return window & DPDP contact placeholder"
-                />
-              </>
-            )}
 
             <Button type="submit" variant="primary" disabled={uploadingImage} isLoading={savingSettings}>
               Save CMS Changes
             </Button>
           </form>
-
-          {activeTab === 'legal' && policyVersions.length > 0 && (
-            <div className="mt-6 border-t border-beige-200 pt-5">
-              <h3 className="text-sm font-semibold text-espresso-900">Policy Version History</h3>
-              <div className="mt-3 max-h-60 space-y-2 overflow-y-auto text-xs">
-                {policyVersions.slice(0, 20).map((v, idx) => (
-                  <div key={`${v.policyKey}-${v.version}-${idx}`} className="flex items-center justify-between rounded-lg border border-beige-200 bg-ivory-100 px-3 py-2">
-                    <div>
-                      <span className="font-semibold text-espresso-900">{v.policyKey}</span>{' '}
-                      <Badge variant="tan">v{v.version}</Badge>
-                      {v.note && <span className="ml-2 text-espresso-700">{v.note}</span>}
-                    </div>
-                    <span className="text-espresso-600">
-                      {new Date(v.updatedAt).toLocaleDateString('en-IN')}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </Card>
-      )}
-
-      {activeTab === 'privacy' && (
-        <DataTable
-          columns={[
-            { key: 'name', header: 'Customer', render: (r) => <div><p className="font-semibold">{r.name}</p><p className="text-xs text-espresso-700">{r.email}</p></div> },
-            { key: 'requestType', header: 'Type', render: (r) => <Badge variant="tan">{r.requestType}</Badge> },
-            { key: 'details', header: 'Details' },
-            { key: 'status', header: 'Status', render: (r) => <Badge variant={r.status === 'completed' ? 'sage' : 'espresso'}>{r.status}</Badge> },
-            {
-              key: 'actions',
-              header: 'Actions',
-              render: (r) => (
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={async () => {
-                      await updatePrivacyRequest({ id: r._id, status: 'in_review' }).unwrap();
-                      toast.success('Marked In Review');
-                      refetchPrivacy();
-                    }}
-                  >
-                    In Review
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={async () => {
-                      await updatePrivacyRequest({ id: r._id, status: 'completed' }).unwrap();
-                      toast.success('Marked Completed');
-                      refetchPrivacy();
-                    }}
-                  >
-                    Complete
-                  </Button>
-                </div>
-              ),
-            },
-          ]}
-          data={privacyRequests}
-          isLoading={loadingPrivacy}
-          emptyTitle="No privacy requests submitted"
-        />
-      )}
-
-      {activeTab === 'newsletter' && (
-        <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button variant="secondary" size="sm" onClick={() => exportToCsv('tummala-newsletter.csv', subscribers)}>
-              <Download className="h-4 w-4" />
-              Export Subscribers
-            </Button>
-          </div>
-          <DataTable
-            columns={[
-              { key: 'email', header: 'Email' },
-              { key: 'source', header: 'Source' },
-              { key: 'createdAt', header: 'Subscribed On', render: (r) => new Date(r.createdAt).toLocaleDateString('en-IN') },
-            ]}
-            data={subscribers}
-            isLoading={loadingNewsletter}
-            emptyTitle="No subscribers yet"
-          />
-        </div>
       )}
 
       <Dialog
