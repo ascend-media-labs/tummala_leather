@@ -1,3 +1,4 @@
+import ShowroomImageField from '../../components/admin/ShowroomImageField.jsx';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Power, Trash2 } from 'lucide-react';
@@ -39,6 +40,7 @@ const TABS = [
 ];
 
 export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [activeTab, setActiveTab] = useState('banners');
   const [modalOpen, setModalOpen] = useState(false);
   const [bannerForm, setBannerForm] = useState({});
@@ -170,6 +172,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
 
   const handleSaveCms = async (e) => {
     e.preventDefault();
+    if (uploadingImage) return;
     try {
       await updateSettings({
         logo: { url: cms.logoUrl, alt: 'Tummala Group' },
@@ -251,6 +254,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           <button
             key={t.id}
             type="button"
+            disabled={uploadingImage}
             onClick={() => setActiveTab(t.id)}
             className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
               activeTab === t.id
@@ -271,14 +275,14 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         <Card className="max-w-4xl p-6">
           <form onSubmit={handleSaveCms} className="space-y-4">
             {activeTab === 'hero3d' && (
-              <div className="space-y-4">
+              <fieldset disabled={uploadingImage || savingSettings} className="min-w-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-beige-200 bg-ivory-100 p-3.5">
                   <div>
                     <p className="text-sm font-semibold text-espresso-900">
                       3D Antigravity Hero Showroom
                     </p>
                     <p className="text-xs text-espresso-700">
-                      Provide a .glb/.gltf URL for true 360° 3D models, or a transparent PNG URL for an honest floating studio showcase.
+                      Provide a .glb/.gltf URL for true 360° 3D models, or paste an image URL or upload a photo below. Save CMS changes to publish.
                     </p>
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
@@ -543,32 +547,26 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             }}
                             placeholder="Optional GLB URL"
                           />
-                          <Input
-                            label="Fallback PNG URL"
-                            value={item.imageUrl || ''}
-                            onChange={(e) => {
-                              const next = [...hero3dConfig.items];
-                              next[idx] = { ...next[idx], imageUrl: e.target.value };
-                              setHero3dConfig({ ...hero3dConfig, items: next });
-                            }}
-                            placeholder="Optional PNG URL"
-                          />
-                          <Input
-                            label="Open-State Image URL"
-                            value={item.openImageUrl || ''}
-                            onChange={(e) => {
-                              const next = [...hero3dConfig.items];
-                              next[idx] = { ...next[idx], openImageUrl: e.target.value };
-                              setHero3dConfig({ ...hero3dConfig, items: next });
-                            }}
-                            placeholder="Optional open-view URL"
-                          />
+                          <div className="grid min-w-0 gap-3 sm:col-span-4 sm:grid-cols-2">
+                            {['imageUrl', 'openImageUrl'].map((key) => (
+                              <ShowroomImageField
+                                key={key}
+                                label={key === 'imageUrl' ? 'Fallback image' : 'Open-state image'}
+                                value={item[key] || ''}
+                                onBusy={setUploadingImage}
+                                onChange={(url) => setHero3dConfig(prev => ({
+                                  ...prev,
+                                  items: prev.items.map((entry, i) => i === idx ? { ...entry, [key]: url } : entry),
+                                }))}
+                              />
+                            ))}
+                          </div>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
             )}
             {activeTab === 'site' && (
               <>
@@ -614,7 +612,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
               </>
             )}
 
-            <Button type="submit" variant="primary" isLoading={savingSettings}>
+            <Button type="submit" variant="primary" disabled={uploadingImage} isLoading={savingSettings}>
               Save CMS Changes
             </Button>
           </form>

@@ -2,6 +2,18 @@ import { baseApi } from '../../app/baseApi.js';
 
 export const adminApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    uploadShowroomImage: builder.mutation({
+      query: (file) => ({
+        url: '/admin/showroom-images',
+        method: 'POST',
+        headers: { 'Content-Type': file.type },
+        body: file,
+      }),
+      transformResponse: ({ data }) => {
+        const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+        return base + '/storefront/showroom-images/' + data.id;
+      },
+    }),
     getAdminOverview: builder.query({
       query: ({ from = '', to = '' } = {}) => {
         const params = new URLSearchParams();
@@ -149,6 +161,7 @@ export const adminApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useUploadShowroomImageMutation,
   useGetAdminOverviewQuery,
   useGetAdminProductsQuery,
   useCreateAdminProductMutation,

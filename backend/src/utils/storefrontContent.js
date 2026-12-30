@@ -50,6 +50,12 @@ export function prepareStorefrontUpdate(update, existing) {
   }
   if (update.announcementBar?.link) checkUrl(update.announcementBar.link);
   if (update.socialLinks?.instagramUrl) checkUrl(update.socialLinks.instagramUrl);
+  if (Array.isArray(update.hero3d?.items)) {
+    for (const item of update.hero3d.items) {
+      if (item?.imageUrl) checkUrl(item.imageUrl);
+      if (item?.openImageUrl) checkUrl(item.openImageUrl);
+    }
+  }
   if (update.logo?.url) checkUrl(update.logo.url);
   if (update.aboutUs?.imageUrl) checkUrl(update.aboutUs.imageUrl);
   if (Object.hasOwn(update, 'instagramShowcase')) {

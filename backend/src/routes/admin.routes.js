@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import { Router, raw } from 'express';
+import { uploadShowroomImage } from '../controllers/showroomImage.controller.js';
 import { authenticate, authorizeRoles } from '../middleware/auth.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import bannerRoutes from './banner.routes.js';
@@ -11,6 +12,11 @@ import adminConsoleRoutes from './adminConsole.routes.js';
 const router = Router();
 
 router.use(authenticate, authorizeRoles('admin', 'superadmin'));
+
+router.post('/showroom-images',
+  raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }),
+  uploadShowroomImage
+);
 
 router.get('/ping', (req, res) => {
   res.status(200).json(
