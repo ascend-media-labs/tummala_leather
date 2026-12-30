@@ -143,14 +143,34 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Product', 'Analytics'],
     }),
     getAdminCustomers: builder.query({
-      query: ({ q = '', page = 1 } = {}) => {
-        const params = new URLSearchParams({ page: String(page) });
+      query: ({ q = '', status = '', segment = '', page = 1, limit = 20 } = {}) => {
+        const params = new URLSearchParams({ page: String(page), limit: String(limit) });
         if (q) params.set('q', q);
+        if (status) params.set('status', status);
+        if (segment) params.set('segment', segment);
         return `/admin/customers?${params.toString()}`;
       },
+      providesTags: ['Customer'],
     }),
     getAdminCustomerDetail: builder.query({
       query: (id) => `/admin/customers/${id}`,
+      providesTags: (_r, _e, id) => [{ type: 'Customer', id }],
+    }),
+    updateAdminCustomerStatus: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/admin/customers/${id}/status`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_r, _e, { id }) => ['Customer', { type: 'Customer', id }],
+    }),
+    addAdminCustomerNote: builder.mutation({
+      query: ({ id, note }) => ({
+        url: `/admin/customers/${id}/notes`,
+        method: 'POST',
+        body: { note },
+      }),
+      invalidatesTags: (_r, _e, { id }) => ['Customer', { type: 'Customer', id }],
     }),
     getAdminReturns: builder.query({
       query: () => '/admin/returns',
@@ -242,6 +262,8 @@ export const {
   useBulkAdjustInventoryMutation,
   useGetAdminCustomersQuery,
   useGetAdminCustomerDetailQuery,
+  useUpdateAdminCustomerStatusMutation,
+  useAddAdminCustomerNoteMutation,
   useGetAdminReturnsQuery,
   useUpdateAdminReturnStatusMutation,
   useGetAdminRefundsQuery,

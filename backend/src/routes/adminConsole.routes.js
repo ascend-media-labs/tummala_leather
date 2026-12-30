@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  addAdminCustomerNote,
   adjustInventoryStock,
   bulkAdjustInventoryStock,
   bulkImportAdminProducts,
@@ -33,6 +34,7 @@ import {
   reconcileAdminRefunds,
   reorderAdminCategories,
   updateAdminCategory,
+  updateAdminCustomerStatus,
   updateAdminProduct,
   updateAdminPrivacyRequest,
   updateAdminReturnStatus,
@@ -70,6 +72,8 @@ router.post('/inventory/bulk-adjust', bulkAdjustInventoryStock);
 
 router.get('/customers', listAdminCustomers);
 router.get('/customers/:id', getAdminCustomerDetails);
+router.patch('/customers/:id/status', updateAdminCustomerStatus);
+router.post('/customers/:id/notes', addAdminCustomerNote);
 
 router.get('/returns', listAdminReturns);
 router.patch('/returns/:id/status', updateAdminReturnStatus);

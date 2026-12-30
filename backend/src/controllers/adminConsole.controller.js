@@ -9,6 +9,7 @@ import { createRazorpayTestRefund } from '../services/razorpay.service.js';
 import { createShiprocketReversePickup } from '../services/shiprocket.service.js';
 import PrivacyRequest from '../models/PrivacyRequest.js';
 import {
+  Address,
   AuditLog,
   Category,
   InventoryMovement,
@@ -23,6 +24,7 @@ import {
   SiteSettings,
   SizeChart,
   User,
+  Wishlist,
 } from '../models/index.js';
 
 function getIsoWeekKey(dateInput) {
@@ -1124,21 +1126,87 @@ export const bulkAdjustInventoryStock = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { updatedCount }, `Updated ${updatedCount} SKU(s)`));
 });
 
+function deriveCustomerSegment(customer, totalOrders, totalSpentPaise) {
+  if (customer.segment) return customer.segment;
+  if (totalSpentPaise >= 2500000 || totalOrders >= 5) return 'vip';
+  if (totalOrders >= 2) return 'repeat';
+  return 'new';
+}
+
 export const listAdminCustomers = asyncHandler(async (req, res) => {
-  const { q = '', page = 1, limit = 20 } = req.query;
+  const { q = '', status = '', segment = '', page = 1, limit = 20 } = req.query;
   const pageNum = Math.max(1, Number(page) || 1);
-  const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
+  const limitNum = Math.min(500, Math.max(1, Number(limit) || 20));
 
   const filter = { role: 'customer' };
+  if (status === 'active') {
+    filter.isActive = true;
+    filter.isBlocked = { $ne: true };
+  } else if (status === 'inactive') {
+    filter.isActive = false;
+    filter.isBlocked = { $ne: true };
+  } else if (status === 'blocked') {
+    filter.isBlocked = true;
+  }
+
   if (q.trim()) {
     const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
   }
 
-  const [customers, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip((pageNum - 1) * limitNum).limit(limitNum).lean(),
-    User.countDocuments(filter),
-  ]);
+  const allCustomers = await User.find(filter).sort({ createdAt: -1 }).lean();
+  const customerIds = allCustomers.map((c) => c._id);
+
+  let allOrders = [];
+  if (customerIds.length > 0) {
+    try {
+      allOrders = await Order.find({ user: { $in: customerIds } })
+        .select('user pricing status createdAt')
+        .sort({ createdAt: -1 })
+        .lean();
+    } catch {
+      allOrders = [];
+    }
+  }
+
+  const ordersByUser = new Map();
+  for (const o of allOrders || []) {
+    const uid = String(o.user?._id || o.user);
+    if (!ordersByUser.has(uid)) ordersByUser.set(uid, []);
+    ordersByUser.get(uid).push(o);
+  }
+
+  const enriched = allCustomers
+    .map((c) => {
+      const userOrders = (ordersByUser.get(String(c._id)) || []).filter(
+        (o) => o.status !== 'cancelled'
+      );
+      const totalOrders = userOrders.length;
+      const totalSpentPaise = userOrders.reduce(
+        (sum, o) => sum + Number(o.pricing?.grandTotalPaise || 0),
+        0
+      );
+      const averageOrderValuePaise =
+        totalOrders > 0 ? Math.round(totalSpentPaise / totalOrders) : 0;
+      const lastOrderDate = userOrders[0]?.createdAt || null;
+      const computedSegment = deriveCustomerSegment(c, totalOrders, totalSpentPaise);
+
+      return {
+        ...c,
+        totalOrders,
+        totalSpentPaise,
+        averageOrderValuePaise,
+        lastOrderDate,
+        segment: computedSegment,
+      };
+    })
+    .filter((c) => {
+      if (segment && c.segment !== segment) return false;
+      return true;
+    });
+
+  const total = enriched.length;
+  const customers = enriched.slice((pageNum - 1) * limitNum, pageNum * limitNum);
 
   return res.status(200).json(
     new ApiResponse(
@@ -1156,8 +1224,120 @@ export const getAdminCustomerDetails = asyncHandler(async (req, res) => {
   const customer = await User.findOne({ _id: req.params.id, role: 'customer' }).lean();
   if (!customer) throw new ApiError(404, 'Customer not found');
 
-  const orders = await Order.find({ user: customer._id }).sort({ createdAt: -1 }).lean();
-  return res.status(200).json(new ApiResponse(200, { customer, orders }, 'Customer details fetched'));
+  const [orders, addresses, payments, returns, refunds, wishlist, reviews] = await Promise.all([
+    Order.find({ user: customer._id }).sort({ createdAt: -1 }).lean(),
+    Address.find({ user: customer._id }).sort({ isDefault: -1, createdAt: -1 }).lean().catch(() => []),
+    Payment.find({ user: customer._id }).populate('order', 'orderNumber').sort({ createdAt: -1 }).lean().catch(() => []),
+    ReturnRequest.find({ user: customer._id }).populate('order', 'orderNumber').sort({ createdAt: -1 }).lean().catch(() => []),
+    Refund.find({ user: customer._id }).populate('order', 'orderNumber').sort({ createdAt: -1 }).lean().catch(() => []),
+    Wishlist.findOne({ user: customer._id }).populate('items.product', 'name slug images variants').lean().catch(() => null),
+    Review.find({ user: customer._id }).populate('product', 'name slug').sort({ createdAt: -1 }).lean().catch(() => []),
+  ]);
+
+  const validOrders = orders.filter((o) => o.status !== 'cancelled');
+  const totalOrders = validOrders.length;
+  const totalSpentPaise = validOrders.reduce(
+    (sum, o) => sum + Number(o.pricing?.grandTotalPaise || 0),
+    0
+  );
+  const averageOrderValuePaise = totalOrders > 0 ? Math.round(totalSpentPaise / totalOrders) : 0;
+  const lastOrderDate = validOrders[0]?.createdAt || null;
+
+  const couponHistory = orders
+    .filter((o) => o.couponCode)
+    .map((o) => ({
+      orderId: o._id,
+      orderNumber: o.orderNumber,
+      couponCode: o.couponCode,
+      discountPaise: o.pricing?.discountPaise || 0,
+      grandTotalPaise: o.pricing?.grandTotalPaise || 0,
+      status: o.status,
+      createdAt: o.createdAt,
+    }));
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        customer: {
+          ...customer,
+          segment: deriveCustomerSegment(customer, totalOrders, totalSpentPaise),
+        },
+        metrics: {
+          totalOrders,
+          totalSpentPaise,
+          averageOrderValuePaise,
+          lastOrderDate,
+        },
+        addresses,
+        orders,
+        payments,
+        returns,
+        refunds,
+        couponHistory,
+        wishlist: wishlist?.items || [],
+        reviews,
+      },
+      'Customer details fetched'
+    )
+  );
+});
+
+export const updateAdminCustomerStatus = asyncHandler(async (req, res) => {
+  const { isActive, isBlocked, blockReason, segment } = req.body;
+  const customer = await User.findOne({ _id: req.params.id, role: 'customer' });
+  if (!customer) throw new ApiError(404, 'Customer not found');
+
+  if (typeof isBlocked === 'boolean') {
+    customer.isBlocked = isBlocked;
+    if (isBlocked) {
+      customer.isActive = false;
+    } else if (typeof isActive !== 'boolean') {
+      customer.isActive = true;
+    }
+  }
+  if (typeof isActive === 'boolean' && !customer.isBlocked) {
+    customer.isActive = isActive;
+  }
+  if (blockReason !== undefined) customer.blockReason = String(blockReason).trim();
+  if (segment !== undefined) customer.segment = segment;
+
+  await customer.save();
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'CUSTOMER_STATUS_UPDATED',
+    entityType: 'User',
+    entityId: customer._id.toString(),
+    after: {
+      isActive: customer.isActive,
+      isBlocked: customer.isBlocked,
+      segment: customer.segment,
+    },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { customer }, 'Customer updated'));
+});
+
+export const addAdminCustomerNote = asyncHandler(async (req, res) => {
+  const { note = '' } = req.body;
+  if (!note.trim()) throw new ApiError(400, 'Note text is required');
+  const customer = await User.findOne({ _id: req.params.id, role: 'customer' });
+  if (!customer) throw new ApiError(404, 'Customer not found');
+
+  customer.adminNotes = customer.adminNotes || [];
+  customer.adminNotes.push({
+    note: note.trim(),
+    addedBy: req.user._id,
+    addedByName: req.user.name || 'Admin',
+    createdAt: new Date(),
+  });
+  await customer.save();
+
+  return res.status(201).json(new ApiResponse(201, { customer }, 'Customer note added'));
 });
 
 export const listAdminReturns = asyncHandler(async (_req, res) => {
