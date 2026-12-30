@@ -5,7 +5,9 @@ import {
   AreaChart,
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
+  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -17,26 +19,34 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Banknote,
+  CheckCircle2,
+  CreditCard,
   Download,
   IndianRupee,
   Package,
+  Percent,
   RotateCcw,
   ShoppingBag,
+  Tag,
+  TrendingUp,
+  Truck,
+  UserCheck,
   Users,
+  XCircle,
 } from 'lucide-react';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card, DataTable } from '../../components/common/index.js';
 import { useGetAdminOverviewQuery } from '../../features/admin/adminApi.js';
 import { exportToCsv } from '../../utils/exportCsv.js';
 
-const PIE_COLORS = ['#010101', '#ffffff'];
+const PIE_COLORS = ['#1E140F', '#8C5F44', '#C59B82', '#D6B5A5', '#654536', '#A8795C'];
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
-  }).format(paise / 100);
+  }).format((paise || 0) / 100);
 }
 
 export default function AdminDashboardPage() {
@@ -47,62 +57,89 @@ export default function AdminDashboardPage() {
   const overview = data?.data || {};
   const kpis = overview.kpis || {};
 
-  const kpiCards = [
+  const primaryCards = [
     {
       to: '/admin/payments?status=captured',
-      label: 'Total Captured Revenue',
+      label: 'Total Revenue',
       value: formatInr(kpis.totalCapturedRevenuePaise),
+      sub: `Net: ${formatInr(kpis.netRevenuePaise)}`,
       icon: IndianRupee,
       highlight: true,
     },
     {
-      to: '/admin/payments',
-      label: 'Net Revenue (After Refunds)',
-      value: formatInr(kpis.netRevenuePaise),
-      icon: Banknote,
+      to: '/admin/orders',
+      label: 'Total Sales (Units)',
+      value: `${kpis.totalSalesUnits ?? 0}`,
+      sub: `Growth: ${kpis.salesGrowthPct >= 0 ? '+' : ''}${kpis.salesGrowthPct ?? 0}%`,
+      icon: TrendingUp,
     },
-    { to: '/admin/orders', label: 'Total Orders', value: kpis.totalOrders ?? 0, icon: Package },
+    {
+      to: '/admin/orders',
+      label: 'Total Orders',
+      value: kpis.totalOrders ?? 0,
+      sub: `AOV: ${formatInr(kpis.averageOrderValuePaise)}`,
+      icon: ShoppingBag,
+    },
     {
       to: '/admin/customers',
       label: 'Total Customers',
       value: kpis.totalCustomers ?? 0,
+      sub: `${kpis.newCustomersCount ?? 0} New • ${kpis.returningCustomersCount ?? 0} Returning`,
       icon: Users,
+    },
+    {
+      to: '/admin/products',
+      label: 'Total Products',
+      value: kpis.totalProducts ?? 0,
+      sub: `${kpis.lowStockCount ?? 0} Low • ${kpis.outOfStockCount ?? 0} Out of Stock`,
+      icon: Package,
+    },
+    {
+      to: '/admin/payments',
+      label: 'Estimated Profit',
+      value: formatInr(kpis.estimatedProfitPaise),
+      sub: `Discounts: ${formatInr(kpis.totalDiscountsPaise)}`,
+      icon: Banknote,
+    },
+    {
+      to: '/admin/coupons',
+      label: 'Total Discounts',
+      value: formatInr(kpis.totalDiscountsPaise),
+      sub: 'Across non-cancelled orders',
+      icon: Tag,
     },
     {
       to: '/admin/orders',
       label: 'Average Order Value',
       value: formatInr(kpis.averageOrderValuePaise),
-      icon: ShoppingBag,
+      sub: `Sales Growth: ${kpis.salesGrowthPct >= 0 ? '+' : ''}${kpis.salesGrowthPct ?? 0}%`,
+      icon: Percent,
     },
-    {
-      to: '/admin/orders?status=pending',
-      label: 'Pending Orders',
-      value: kpis.pendingOrders ?? 0,
-      icon: Package,
-    },
-    {
-      to: '/admin/orders?status=delivered',
-      label: 'Delivered Orders',
-      value: kpis.deliveredOrders ?? 0,
-      icon: Package,
-    },
-    {
-      to: '/admin/inventory?stock=low',
-      label: 'Low-Stock SKUs',
-      value: kpis.lowStockCount ?? 0,
-      icon: AlertTriangle,
-    },
+  ];
+
+  const statusPipeline = [
+    { to: '/admin/orders?status=pending', label: 'Pending Orders', value: kpis.pendingOrders ?? 0, icon: Package },
+    { to: '/admin/orders?status=confirmed', label: 'Confirmed Orders', value: kpis.confirmedOrders ?? 0, icon: CheckCircle2 },
+    { to: '/admin/orders?status=shipped', label: 'Shipped Orders', value: kpis.shippedOrders ?? 0, icon: Truck },
+    { to: '/admin/orders?status=delivered', label: 'Delivered Orders', value: kpis.deliveredOrders ?? 0, icon: CheckCircle2 },
+    { to: '/admin/orders?status=cancelled', label: 'Cancelled Orders', value: kpis.cancelledOrders ?? 0, icon: XCircle },
     {
       to: '/admin/returns',
-      label: 'Return Requests',
-      value: kpis.returnRequestsCount ?? 0,
+      label: 'Returned & Refunded',
+      value: `${kpis.returnRequestsCount ?? 0} / ${kpis.refundsCount ?? 0}`,
       icon: RotateCcw,
     },
     {
-      to: '/admin/refunds?status=processed',
-      label: 'Refunds Processed',
-      value: kpis.refundsCount ?? 0,
-      icon: Banknote,
+      to: '/admin/payments',
+      label: 'Payments (OK / Failed)',
+      value: `${kpis.successfulPaymentsCount ?? 0} / ${kpis.failedPaymentsCount ?? 0}`,
+      icon: CreditCard,
+    },
+    {
+      to: '/admin/customers',
+      label: 'New / Returning Users',
+      value: `${kpis.newCustomersCount ?? 0} / ${kpis.returningCustomersCount ?? 0}`,
+      icon: UserCheck,
     },
   ];
 
@@ -142,6 +179,14 @@ export default function AdminDashboardPage() {
     ]);
   };
 
+  const categoryChartData =
+    (overview.topSellingCategories || []).length > 0
+      ? overview.topSellingCategories
+      : (overview.categoryPerformance || []).map((c) => ({
+          category: c.category,
+          revenueInr: c.products,
+        }));
+
   return (
     <div className="space-y-6">
       <SeoHead title="Admin Dashboard — Tummala Group" />
@@ -150,7 +195,7 @@ export default function AdminDashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-espresso-900">Dashboard Overview</h1>
           <p className="mt-1 text-sm text-espresso-700">
-            Live database-driven store metrics, revenue trends, and inventory alerts.
+            Real-time store statistics, revenue &amp; profit analysis, and inventory alerts.
           </p>
         </div>
 
@@ -176,9 +221,9 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* 10 Real DB-Driven KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {kpiCards.map((card) => {
+      {/* Primary Revenue, Sales, Orders, Customers, Products, Profit & Discount Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {primaryCards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
@@ -214,32 +259,84 @@ export default function AdminDashboardPage() {
                 {isLoading ? '…' : card.value}
               </p>
               <p
-                className={`mt-1 text-[11px] font-medium ${
-                  card.highlight ? 'text-ivory-200' : 'text-espresso-700'
+                className={`mt-1 text-xs font-medium ${
+                  card.highlight ? 'text-ivory-100' : 'text-espresso-800'
                 }`}
               >
                 {card.label}
               </p>
+              {card.sub && (
+                <p
+                  className={`mt-0.5 text-[11px] ${
+                    card.highlight ? 'text-ivory-200/80' : 'text-espresso-600'
+                  }`}
+                >
+                  {card.sub}
+                </p>
+              )}
             </Link>
           );
         })}
       </div>
 
-      {/* Charts Grid */}
+      {/* Order Pipeline, Returns/Refunds, Payments & Customer Breakdown */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {statusPipeline.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="flex items-center justify-between rounded-2xl border border-beige-200 bg-ivory-50 px-4 py-3 text-espresso-900 transition-colors hover:border-leather-400 hover:no-underline"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-beige-100 text-leather-600">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-medium text-espresso-700">{item.label}</span>
+              </div>
+              <span className="font-serif text-lg font-semibold text-espresso-900">
+                {isLoading ? '…' : item.value}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Interactive Charts Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="p-6 lg:col-span-7">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Sales Trend (INR)</h2>
-          <div className="h-60 w-full">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-espresso-900">
+              Revenue &amp; Profit Analysis (INR)
+            </h2>
+            <Badge variant={kpis.salesGrowthPct >= 0 ? 'sage' : 'danger'}>
+              {kpis.salesGrowthPct >= 0 ? '+' : ''}
+              {kpis.salesGrowthPct ?? 0}% Growth
+            </Badge>
+          </div>
+          <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={overview.salesTrend || []}>
-                <XAxis dataKey="month" stroke="#010101" fontSize={11} />
-                <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
+                <XAxis dataKey="month" stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} />
+                <Tooltip />
+                <Legend />
                 <Area
                   type="monotone"
                   dataKey="revenueInr"
-                  stroke="#010101"
-                  fill="#ffffff"
+                  name="Revenue (₹)"
+                  stroke="#3D281F"
+                  fill="#E8D5C4"
+                  strokeWidth={2}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="profitInr"
+                  name="Est. Profit (₹)"
+                  stroke="#8C5F44"
+                  fill="#C59B82"
                   strokeWidth={2}
                 />
               </AreaChart>
@@ -249,77 +346,97 @@ export default function AdminDashboardPage() {
 
         <Card className="p-6 lg:col-span-5">
           <h2 className="mb-4 text-lg font-semibold text-espresso-900">Order Distribution</h2>
-          <div className="h-60 w-full">
+          <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={overview.orderDistribution || []}
                   dataKey="count"
                   nameKey="status"
-                  outerRadius={80}
-                  stroke="#010101"
-                  label={{ fill: '#010101' }}
-                  labelLine={{ stroke: '#010101' }}
+                  outerRadius={82}
+                  stroke="#FAF7F2"
+                  label={({ name, value }) => `${String(name).replace(/_/g, ' ')}: ${value}`}
                 >
                   {(overview.orderDistribution || []).map((_, idx) => (
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
+                <Tooltip />
               </PieChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
         <Card className="p-6 lg:col-span-6">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Category Performance</h2>
+          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
+            {(overview.topSellingCategories || []).length > 0
+              ? 'Top-Selling Categories (₹)'
+              : 'Category Catalog Breakdown'}
+          </h2>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={overview.categoryPerformance || []}>
-                <XAxis dataKey="category" stroke="#010101" fontSize={11} />
-                <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
-                <Bar dataKey="products" fill="#010101" radius={[6, 6, 0, 0]} />
+              <BarChart data={categoryChartData}>
+                <XAxis dataKey="category" stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} />
+                <Tooltip />
+                <Bar
+                  dataKey="revenueInr"
+                  name={(overview.topSellingCategories || []).length > 0 ? 'Revenue (₹)' : 'Products'}
+                  fill="#654536"
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
         <Card className="p-6 lg:col-span-6">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Top-Selling Products</h2>
+          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
+            Best-Selling Products (₹)
+          </h2>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={overview.topSellingProducts || []}>
-                <XAxis dataKey="name" stroke="#010101" fontSize={11} />
-                <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
-                <Bar dataKey="revenueInr" fill="#010101" radius={[6, 6, 0, 0]} />
+                <XAxis dataKey="name" stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} />
+                <Tooltip />
+                <Bar dataKey="revenueInr" name="Revenue (₹)" fill="#1E140F" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
       </div>
 
-      {/* Low Stock Alerts & Recent Orders */}
+      {/* Low Stock & Out-of-Stock Alerts + Recent Orders */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="p-6 lg:col-span-5">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-espresso-900">
-            <AlertTriangle className="h-4 w-4 text-pastel-terracotta" />
-            Low-Stock Alerts
+          <h2 className="mb-3 flex items-center justify-between text-lg font-semibold text-espresso-900">
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-pastel-terracotta" />
+              Low-Stock &amp; Out-of-Stock
+            </span>
+            <Badge variant="danger">
+              {kpis.lowStockCount ?? 0} Low • {kpis.outOfStockCount ?? 0} Out
+            </Badge>
           </h2>
-          {(overview.lowStockProducts || []).length === 0 ? (
-            <p className="text-xs text-espresso-700">No low-stock variants right now.</p>
+          {(overview.outOfStockProducts || []).length === 0 &&
+          (overview.lowStockProducts || []).length === 0 ? (
+            <p className="text-xs text-espresso-700">All variants are well stocked.</p>
           ) : (
             <ul className="divide-y divide-beige-200 text-xs">
-              {overview.lowStockProducts.map((item) => (
-                <li key={item.sku} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-semibold text-espresso-900">{item.name}</p>
-                    <p className="text-espresso-700">SKU: {item.sku}</p>
-                  </div>
-                  <Badge variant="danger">{item.available} left</Badge>
-                </li>
-              ))}
+              {[...(overview.outOfStockProducts || []), ...(overview.lowStockProducts || [])]
+                .slice(0, 8)
+                .map((item) => (
+                  <li key={`${item.sku}-${item.available}`} className="flex items-center justify-between py-2.5">
+                    <div>
+                      <p className="font-semibold text-espresso-900">{item.name}</p>
+                      <p className="text-espresso-700">SKU: {item.sku}</p>
+                    </div>
+                    <Badge variant="danger">
+                      {item.available === 0 ? 'Out of Stock' : `${item.available} left`}
+                    </Badge>
+                  </li>
+                ))}
             </ul>
           )}
         </Card>

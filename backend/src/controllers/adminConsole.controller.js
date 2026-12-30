@@ -36,20 +36,36 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
             totalCapturedRevenuePaise: 0,
             totalRefundedPaise: 0,
             netRevenuePaise: 0,
+            grossRevenuePaise: 0,
+            estimatedProfitPaise: 0,
+            totalDiscountsPaise: 0,
+            totalSalesUnits: 0,
             totalOrders: 0,
             totalCustomers: 0,
+            totalProducts: 0,
+            newCustomersCount: 0,
+            returningCustomersCount: 0,
             averageOrderValuePaise: 0,
+            salesGrowthPct: 0,
             pendingOrders: 0,
+            confirmedOrders: 0,
+            shippedOrders: 0,
             deliveredOrders: 0,
+            cancelledOrders: 0,
+            successfulPaymentsCount: 0,
+            failedPaymentsCount: 0,
             lowStockCount: 0,
+            outOfStockCount: 0,
             returnRequestsCount: 0,
             refundsCount: 0,
           },
           salesTrend: [],
           categoryPerformance: [],
+          topSellingCategories: [],
           orderDistribution: [],
           topSellingProducts: [],
           lowStockProducts: [],
+          outOfStockProducts: [],
           recentOrders: [],
         },
         'Analytics overview (database not connected)'
@@ -67,16 +83,22 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
 
   const [
     capturedPaymentsAgg,
+    successfulPaymentsCount,
+    failedPaymentsCount,
     refundsAgg,
     totalOrders,
     pendingOrders,
+    confirmedOrders,
+    shippedOrders,
     deliveredOrders,
-    totalCustomers,
+    cancelledOrders,
+    allCustomers,
     returnRequestsCount,
     refundsCount,
     salesTrendAgg,
     orderDistAgg,
     topProductsAgg,
+    allOrdersForStats,
     allProducts,
     recentOrders,
   ] = await Promise.all([
@@ -84,14 +106,19 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
       { $match: { status: 'captured', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$amountPaise' } } },
     ]),
+    Payment.countDocuments({ status: 'captured', ...dateFilter }),
+    Payment.countDocuments({ status: 'failed', ...dateFilter }),
     Refund.aggregate([
       { $match: { status: 'processed', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$amountPaise' } } },
     ]),
     Order.countDocuments(dateFilter),
     Order.countDocuments({ status: { $in: PENDING_ORDER_STATUSES }, ...dateFilter }),
+    Order.countDocuments({ status: 'confirmed', ...dateFilter }),
+    Order.countDocuments({ status: 'shipped', ...dateFilter }),
     Order.countDocuments({ status: 'delivered', ...dateFilter }),
-    User.countDocuments({ role: 'customer' }),
+    Order.countDocuments({ status: 'cancelled', ...dateFilter }),
+    User.find({ role: 'customer' }).select('_id createdAt').lean(),
     ReturnRequest.countDocuments(dateFilter),
     Refund.countDocuments({ ...dateFilter, status: 'processed' }),
     Order.aggregate([
@@ -100,6 +127,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
         $group: {
           _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
           revenuePaise: { $sum: '$pricing.grandTotalPaise' },
+          discountsPaise: { $sum: '$pricing.discountPaise' },
           orders: { $sum: 1 },
         },
       },
@@ -124,6 +152,9 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
       { $sort: { revenuePaise: -1 } },
       { $limit: 5 },
     ]),
+    Order.find({ status: { $ne: 'cancelled' }, ...dateFilter })
+      .select('user items pricing createdAt')
+      .lean(),
     Product.find({ status: { $ne: 'archived' } })
       .populate('category', 'name')
       .select('name slug category variants')
@@ -135,21 +166,37 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
       .lean(),
   ]);
 
+  const totalCustomers = allCustomers.length;
+  const totalProducts = allProducts.length;
   const totalCapturedRevenuePaise = capturedPaymentsAgg[0]?.total || 0;
   const totalRefundedPaise = refundsAgg[0]?.total || 0;
   const netRevenuePaise = Math.max(0, totalCapturedRevenuePaise - totalRefundedPaise);
-  const averageOrderValuePaise =
-    totalOrders > 0 ? Math.round(totalCapturedRevenuePaise / totalOrders) : 0;
+
+  let totalSalesUnits = 0;
+  let totalDiscountsPaise = 0;
+  let grossOrderRevenuePaise = 0;
+  const customerOrderCounts = new Map();
+  const productCategoryMap = new Map();
+  const categorySalesMap = new Map();
 
   const lowStockProducts = [];
+  const outOfStockProducts = [];
   const categoryCounts = new Map();
   for (const prod of allProducts) {
     const catName = prod.category?.name || 'Uncategorized';
+    productCategoryMap.set(String(prod._id), catName);
     categoryCounts.set(catName, (categoryCounts.get(catName) || 0) + 1);
 
     for (const v of prod.variants || []) {
       const available = Math.max(0, v.stock - v.reservedStock);
-      if (available <= (v.lowStockThreshold ?? 5)) {
+      if (available === 0) {
+        outOfStockProducts.push({
+          productId: prod._id,
+          name: prod.name,
+          sku: v.sku,
+          available: 0,
+        });
+      } else if (available <= (v.lowStockThreshold ?? 5)) {
         lowStockProducts.push({
           productId: prod._id,
           name: prod.name,
@@ -161,6 +208,67 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     }
   }
 
+  for (const ord of allOrdersForStats) {
+    grossOrderRevenuePaise += Number(ord.pricing?.grandTotalPaise || 0);
+    totalDiscountsPaise += Number(ord.pricing?.discountPaise || 0);
+    if (ord.user) {
+      const uid = String(ord.user?._id || ord.user);
+      customerOrderCounts.set(uid, (customerOrderCounts.get(uid) || 0) + 1);
+    }
+    for (const item of ord.items || []) {
+      const qty = Number(item.quantity || 0);
+      const rev = Number(item.lineTotalPaise || 0);
+      totalSalesUnits += qty;
+      const catName = productCategoryMap.get(String(item.product)) || 'Other';
+      const cur = categorySalesMap.get(catName) || { category: catName, unitsSold: 0, revenuePaise: 0 };
+      cur.unitsSold += qty;
+      cur.revenuePaise += rev;
+      categorySalesMap.set(catName, cur);
+    }
+  }
+
+  let returningCustomersCount = 0;
+  let newCustomersCount = 0;
+  for (const c of allCustomers) {
+    const cnt = customerOrderCounts.get(String(c._id)) || 0;
+    if (cnt >= 2) returningCustomersCount += 1;
+    else newCustomersCount += 1;
+  }
+
+  const grossRevenuePaise = Math.max(totalCapturedRevenuePaise, grossOrderRevenuePaise);
+  const estimatedProfitPaise = Math.max(0, Math.round(netRevenuePaise * 0.35));
+  const averageOrderValuePaise =
+    totalOrders > 0 ? Math.round(grossRevenuePaise / totalOrders) : 0;
+
+  const trendMapped = salesTrendAgg.map((s) => {
+    const revInr = Math.round((s.revenuePaise || 0) / 100);
+    const discInr = Math.round((s.discountsPaise || 0) / 100);
+    const profitInr = Math.max(0, Math.round((revInr - discInr) * 0.35));
+    return {
+      month: s._id,
+      revenueInr: revInr,
+      discountsInr: discInr,
+      profitInr,
+      orders: s.orders,
+    };
+  });
+
+  let salesGrowthPct = 0;
+  if (trendMapped.length >= 2) {
+    const prev = trendMapped[trendMapped.length - 2].revenueInr;
+    const curr = trendMapped[trendMapped.length - 1].revenueInr;
+    salesGrowthPct = prev > 0 ? Math.round(((curr - prev) / prev) * 100) : curr > 0 ? 100 : 0;
+  }
+
+  const topSellingCategories = Array.from(categorySalesMap.values())
+    .sort((a, b) => b.revenuePaise - a.revenuePaise)
+    .slice(0, 6)
+    .map((c) => ({
+      category: c.category,
+      unitsSold: c.unitsSold,
+      revenueInr: Math.round(c.revenuePaise / 100),
+    }));
+
   return res.status(200).json(
     new ApiResponse(
       200,
@@ -170,24 +278,35 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
           totalCapturedRevenuePaise,
           totalRefundedPaise,
           netRevenuePaise,
+          grossRevenuePaise,
+          estimatedProfitPaise,
+          totalDiscountsPaise,
+          totalSalesUnits,
           totalOrders,
           totalCustomers,
+          totalProducts,
+          newCustomersCount,
+          returningCustomersCount,
           averageOrderValuePaise,
+          salesGrowthPct,
           pendingOrders,
+          confirmedOrders,
+          shippedOrders,
           deliveredOrders,
+          cancelledOrders,
+          successfulPaymentsCount,
+          failedPaymentsCount,
           lowStockCount: lowStockProducts.length,
+          outOfStockCount: outOfStockProducts.length,
           returnRequestsCount,
           refundsCount,
         },
-        salesTrend: salesTrendAgg.map((s) => ({
-          month: s._id,
-          revenueInr: Math.round(s.revenuePaise / 100),
-          orders: s.orders,
-        })),
+        salesTrend: trendMapped,
         categoryPerformance: Array.from(categoryCounts.entries()).map(([category, count]) => ({
           category,
           products: count,
         })),
+        topSellingCategories,
         orderDistribution: orderDistAgg.map((d) => ({
           status: d._id,
           count: d.count,
@@ -198,6 +317,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
           revenueInr: Math.round(p.revenuePaise / 100),
         })),
         lowStockProducts: lowStockProducts.slice(0, 10),
+        outOfStockProducts: outOfStockProducts.slice(0, 10),
         recentOrders,
       },
       'Analytics overview fetched'
