@@ -1,4 +1,5 @@
-import { ImageSizeGuide, ImagePreview } from '../../components/admin/ImageSizeGuide.jsx';
+import ProductImages from '../../components/admin/ProductImages.jsx';
+import { ImageSizeGuide } from '../../components/admin/ImageSizeGuide.jsx';
 import ActionPage, {
   useActionPage,
   usePageDraft,
@@ -77,6 +78,7 @@ export default function AdminProductsPage() {
     setFilters(next, { replace: true });
   }
   const { action, id, openPage, back } = useActionPage();
+  const [uploading, setUploading] = useState(false);
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -119,6 +121,7 @@ export default function AdminProductsPage() {
     const nextSku = generateNextSku(allProductsForSku, categories, '');
 
     setSkuTouched(false);
+    setUploading(false);
     setForm({
       name: '',
       slug: '',
@@ -139,7 +142,9 @@ export default function AdminProductsPage() {
     const v = product?.variants?.[0] || {};
 
     setSkuTouched(true);
+    setUploading(false);
     setForm({
+      images: product.images || [],
       name: product?.name || '',
       slug: product?.slug || '',
       category: product?.category?._id || product?.category || '',
@@ -157,11 +162,13 @@ export default function AdminProductsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (uploading || creating || updating) return;
     const finalSku = (
       form.sku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
     ).toUpperCase();
     const firstVariant = editingProduct?.variants?.[0] || {};
     const payload = {
+      images: form.images || [],
       name: form.name,
       slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       category: form.category,
@@ -293,18 +300,21 @@ export default function AdminProductsPage() {
     return (
       <ActionPage
         onBack={back}
+        disabled={uploading || creating || updating}
         title={editingProduct ? 'Edit Leather Product' : 'Add Leather Product'}
       >
         <form onSubmit={handleSave} className="space-y-3">
-          {editingProduct ? (
-            <ImagePreview
-              kind="product"
-              src={
-                editingProduct.images?.[0]?.url || editingProduct.variants?.[0]?.images?.[0]?.url
-              }
-            />
-          ) : (
-            <ImageSizeGuide kind="product" />
+          <ProductImages
+            key={editingProduct?._id || 'new'}
+            images={form.images || []}
+            busy={uploading || creating || updating}
+            onBusy={setUploading}
+            onChange={(images) => setForm((prev) => ({ ...prev, images }))}
+          />
+          {editingProduct?.variants?.some((v) => v.images?.length) && (
+            <p className="text-xs text-stone-600">
+              Existing variant photos take priority on the product page and in the bag.
+            </p>
           )}
           <Input
             label="Product Name"
@@ -380,13 +390,19 @@ export default function AdminProductsPage() {
           <div className="flex justify-end gap-2 pt-2">
             <Button
               variant="secondary"
+              disabled={uploading || creating || updating}
               onClick={() => {
                 back();
               }}
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={creating || updating}>
+            <Button
+              type="submit"
+              disabled={uploading}
+              variant="primary"
+              isLoading={creating || updating}
+            >
               {editingProduct ? 'Save Changes' : 'Create Product'}
             </Button>
           </div>

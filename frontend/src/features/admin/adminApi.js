@@ -35,11 +35,11 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     createAdminProduct: builder.mutation({
       query: (body) => ({ url: '/admin/products', method: 'POST', body }),
-      invalidatesTags: ['Product', 'Analytics'],
+      invalidatesTags: ['Product', 'Analytics', 'Storefront', 'Cart'],
     }),
     updateAdminProduct: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/products/${id}`, method: 'PATCH', body }),
-      invalidatesTags: ['Product', 'Analytics'],
+      invalidatesTags: ['Product', 'Analytics', 'Storefront', 'Cart'],
     }),
     deleteAdminProduct: builder.mutation({
       query: (id) => ({ url: `/admin/products/${id}`, method: 'DELETE' }),
