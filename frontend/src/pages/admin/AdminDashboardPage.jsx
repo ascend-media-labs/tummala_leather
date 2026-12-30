@@ -149,7 +149,7 @@ export default function AdminDashboardPage() {
             <Card
               key={card.label}
               className={`p-4 ${
-                card.highlight ? 'border-espresso-900 bg-espresso-900 text-ivory-50' : ''
+                card.highlight ? 'border-espresso-900! bg-espresso-900! text-ivory-50' : ''
               }`}
             >
               <div className="flex items-center justify-between">
