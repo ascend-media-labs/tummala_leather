@@ -1,27 +1,15 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { ArrowUp, Facebook, Instagram, Mail, Youtube } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import emblem from '../../assets/tummala-logo.svg';
 
-function WhatsAppIcon(props) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    >
-      <path d="M3 21l1.35-4.6A9 9 0 1 1 7.6 19.65Z" />
-      <path
-        fill="currentColor"
-        stroke="none"
-        d="M8.5 7.2c.4-.3 1-.2 1.2.3l1.1 2.3c.2.4-.1.8-.9 1.6.7 1.4 1.6 2.2 3.1 2.9l1-1.2c.2-.2.5-.3.8-.1l2.1 1c.6.3.3 1.4-.2 2-1 1.2-2.5 1.1-4.5.1-2.2-1.1-4-3.2-4.8-5.2-.6-1.6 0-3 1.1-3.7Z"
-      />
-    </svg>
-  );
-}
+// https://commons.wikimedia.org/wiki/File:Instagram_logo_2022.svg
+import instagram from '../../assets/instagram-icon.svg';
+// Other brand artwork from https://github.com/gilbarbara/logos
+import facebook from '../../assets/facebook.svg';
+import youtube from '../../assets/youtube-icon.svg';
+import whatsapp from '../../assets/whatsapp-icon.svg';
+import gmail from '../../assets/google-gmail.svg';
 
 export default function StorefrontFooter({ settings }) {
   const copy = useStoreCopy('StorefrontFooter');
@@ -60,15 +48,15 @@ export default function StorefrontFooter({ settings }) {
   const social = settings?.socialLinks || {};
   const number = social.whatsappNumber?.replace(/\D/g, '');
   const links = [
-    [copy.instagram, social.instagramUrl ?? 'https://instagram.com/tummalagroup', Instagram],
-    ['Facebook', social.facebookUrl, Facebook],
-    ['YouTube', social.youtubeUrl, Youtube],
-    ['WhatsApp', number && 'https://wa.me/' + number, WhatsAppIcon],
+    [copy.instagram, social.instagramUrl ?? 'https://instagram.com/tummalagroup', instagram],
+    ['Facebook', social.facebookUrl, facebook],
+    ['YouTube', social.youtubeUrl, youtube],
+    ['WhatsApp', number && 'https://wa.me/' + number, whatsapp],
   ].filter(([, url]) => /^https?:\/\//i.test(url));
   links.push([
     'Email',
     'mailto:' + (settings?.contactInfo?.email || 'support@tummalagroup.com'),
-    Mail,
+    gmail,
   ]);
   return (
     <footer className="bg-[var(--store-footer)] text-[#f7f1e7]">
@@ -90,7 +78,7 @@ export default function StorefrontFooter({ settings }) {
                 'Handcrafted leather goods for everyday life, from work bags to weekend companions.'}
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
-              {links.map(([label, href, Icon]) => (
+              {links.map(([label, href, icon]) => (
                 <a
                   key={label}
                   href={href}
@@ -98,9 +86,9 @@ export default function StorefrontFooter({ settings }) {
                   title={label}
                   target={href.startsWith('mailto:') ? undefined : '_blank'}
                   rel="noopener noreferrer"
-                  className="grid size-11 place-items-center rounded-full border border-[#d2b694]/45 text-[#f1dbbd] transition-colors hover:border-[#d2b694] hover:bg-[#d2b694] hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2b694]"
+                  className="grid size-11 place-items-center rounded-full motion-safe:transition-transform motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2b694]"
                 >
-                  <Icon className="size-5" aria-hidden="true" />
+                  <img src={icon} alt="" className="size-8 object-contain" />
                 </a>
               ))}
             </div>
