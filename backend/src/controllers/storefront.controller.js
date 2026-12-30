@@ -23,6 +23,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
           dbConnected: false,
           categories: [],
           featuredProducts: [],
+          trendingProducts: [],
           newArrivals: [],
           bestsellers: [],
           banners: { hero: [], collection: [], promo_strip: [] },
@@ -46,6 +47,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
   const [
     categories,
     featuredProducts,
+    trendingProducts,
     newArrivals,
     bestsellers,
     activeBanners,
@@ -57,6 +59,11 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
       .limit(12)
       .lean(),
     Product.find({ status: 'published', isFeatured: true })
+      .populate('category', 'name slug')
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean(),
+    Product.find({ status: 'published', isTrending: true })
       .populate('category', 'name slug')
       .sort({ createdAt: -1 })
       .limit(6)
@@ -94,6 +101,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
         dbConnected: true,
         categories,
         featuredProducts,
+        trendingProducts,
         newArrivals,
         bestsellers,
         banners,

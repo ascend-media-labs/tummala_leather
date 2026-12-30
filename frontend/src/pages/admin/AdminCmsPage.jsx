@@ -27,14 +27,23 @@ import {
   useToggleBannerStatusMutation,
 } from '../../features/customer/storefrontApi.js';
 import {
+  useGetAdminCategoriesQuery,
+  useGetAdminProductsQuery,
   useGetAdminSettingsQuery,
+  useUpdateAdminCategoryMutation,
+  useUpdateAdminProductMutation,
   useUpdateAdminSettingsMutation,
 } from '../../features/admin/adminApi.js';
+import { DEFAULT_FAQS } from '../../features/customer/defaultFaqs.js';
 
 const TABS = [
   { id: 'banners', label: 'Banners' },
   { id: 'hero3d', label: '3D Hero Showroom' },
   { id: 'site', label: 'Announcement, About & Contact' },
+  { id: 'social_seo', label: 'Social & SEO' },
+  { id: 'policies', label: 'Legal Policies' },
+  { id: 'faqs', label: 'FAQs' },
+  { id: 'merchandising', label: 'Featured & Sections' },
 ];
 
 export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
@@ -63,7 +72,11 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
   const [deleteBanner] = useDeleteBannerMutation();
 
   const { data: settingsData, refetch: refetchSettings } = useGetAdminSettingsQuery();
+  const { data: catData } = useGetAdminCategoriesQuery();
+  const { data: prodData } = useGetAdminProductsQuery({ page: 1, limit: 100 });
   const [updateSettings, { isLoading: savingSettings }] = useUpdateAdminSettingsMutation();
+  const [updateCategory] = useUpdateAdminCategoryMutation();
+  const [updateProduct] = useUpdateAdminProductMutation();
   const [cms, setCms] = useState({
     announcementText: '',
     announcementLink: '/shop',
@@ -76,7 +89,22 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
     contactEmail: '',
     contactPhone: '',
     contactAddress: '',
+    instagramUrl: '',
+    whatsappNumber: '',
+    facebookUrl: '',
+    youtubeUrl: '',
+    seoTitle: '',
+    seoDescription: '',
+    seoKeywords: '',
+    seoOgImageUrl: '',
+    privacyPolicy: '',
+    termsOfService: '',
+    shippingPolicy: '',
+    returnPolicy: '',
+    cancellationPolicy: '',
+    cookiePolicy: '',
   });
+  const [faqs, setFaqs] = useState([]);
 
   const [hero3dConfig, setHero3dConfig] = useState({
     enabled: true,
@@ -100,7 +128,22 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
       contactEmail: s.contactInfo?.email || '',
       contactPhone: s.contactInfo?.phone || '',
       contactAddress: s.contactInfo?.address || '',
+      instagramUrl: s.socialLinks?.instagramUrl || '',
+      whatsappNumber: s.socialLinks?.whatsappNumber || '',
+      facebookUrl: s.socialLinks?.facebookUrl || '',
+      youtubeUrl: s.socialLinks?.youtubeUrl || '',
+      seoTitle: s.seoDefaults?.siteTitle || '',
+      seoDescription: s.seoDefaults?.metaDescription || '',
+      seoKeywords: s.seoDefaults?.keywords || '',
+      seoOgImageUrl: s.seoDefaults?.ogImageUrl || '',
+      privacyPolicy: s.legalPolicies?.privacyPolicy || '',
+      termsOfService: s.legalPolicies?.termsOfService || '',
+      shippingPolicy: s.legalPolicies?.shippingPolicy || '',
+      returnPolicy: s.legalPolicies?.returnPolicy || '',
+      cancellationPolicy: s.legalPolicies?.cancellationPolicy || '',
+      cookiePolicy: s.legalPolicies?.cookiePolicy || '',
     });
+    setFaqs(s.faqs?.length ? s.faqs : DEFAULT_FAQS);
     if (s.hero3d) {
       setHero3dConfig({
         enabled: s.hero3d.enabled !== false,
@@ -153,6 +196,27 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
           address: cms.contactAddress,
           hours: cms.hours,
         },
+        socialLinks: {
+          instagramUrl: cms.instagramUrl,
+          whatsappNumber: cms.whatsappNumber,
+          facebookUrl: cms.facebookUrl,
+          youtubeUrl: cms.youtubeUrl,
+        },
+        seoDefaults: {
+          siteTitle: cms.seoTitle,
+          metaDescription: cms.seoDescription,
+          keywords: cms.seoKeywords,
+          ogImageUrl: cms.seoOgImageUrl,
+        },
+        legalPolicies: {
+          privacyPolicy: cms.privacyPolicy,
+          termsOfService: cms.termsOfService,
+          shippingPolicy: cms.shippingPolicy,
+          returnPolicy: cms.returnPolicy,
+          cancellationPolicy: cms.cancellationPolicy,
+          cookiePolicy: cms.cookiePolicy,
+        },
+        faqs: faqs.filter((f) => f.question?.trim() && f.answer?.trim()),
         hero3d: hero3dConfig,
       }).unwrap();
       refetchSettings();
@@ -754,6 +818,236 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
                   onChange={(e) => setCms({ ...cms, contactAddress: e.target.value })}
                 />
               </>
+            )}
+
+            {activeTab === 'social_seo' && (
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold text-espresso-900">Social Media Links</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Instagram URL"
+                    value={cms.instagramUrl}
+                    onChange={(e) => setCms({ ...cms, instagramUrl: e.target.value })}
+                    placeholder="https://instagram.com/tummalagroup"
+                  />
+                  <Input
+                    label="WhatsApp Number"
+                    value={cms.whatsappNumber}
+                    onChange={(e) => setCms({ ...cms, whatsappNumber: e.target.value })}
+                    placeholder="919876543210"
+                  />
+                  <Input
+                    label="Facebook URL"
+                    value={cms.facebookUrl}
+                    onChange={(e) => setCms({ ...cms, facebookUrl: e.target.value })}
+                  />
+                  <Input
+                    label="YouTube URL"
+                    value={cms.youtubeUrl}
+                    onChange={(e) => setCms({ ...cms, youtubeUrl: e.target.value })}
+                  />
+                </div>
+                <h3 className="pt-2 text-sm font-semibold text-espresso-900">
+                  Global SEO Settings
+                </h3>
+                <Input
+                  label="Default Site SEO Title"
+                  value={cms.seoTitle}
+                  onChange={(e) => setCms({ ...cms, seoTitle: e.target.value })}
+                  placeholder="Tummala Group — Handcrafted Full-Grain Leather Goods"
+                />
+                <Input
+                  label="Default Meta Description"
+                  value={cms.seoDescription}
+                  onChange={(e) => setCms({ ...cms, seoDescription: e.target.value })}
+                />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    label="SEO Keywords (Comma-separated)"
+                    value={cms.seoKeywords}
+                    onChange={(e) => setCms({ ...cms, seoKeywords: e.target.value })}
+                  />
+                  <Input
+                    label="Default OG Share Image URL"
+                    value={cms.seoOgImageUrl}
+                    onChange={(e) => setCms({ ...cms, seoOgImageUrl: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'policies' && (
+              <div className="space-y-4">
+                {[
+                  { key: 'privacyPolicy', label: 'Privacy Policy' },
+                  { key: 'termsOfService', label: 'Terms & Conditions' },
+                  { key: 'shippingPolicy', label: 'Shipping Policy' },
+                  { key: 'returnPolicy', label: 'Return & Refund Policy' },
+                  { key: 'cancellationPolicy', label: 'Cancellation Policy' },
+                  { key: 'cookiePolicy', label: 'Cookie Policy' },
+                ].map((pol) => (
+                  <label key={pol.key} className="block text-xs font-medium text-espresso-800">
+                    {pol.label}
+                    <textarea
+                      rows={4}
+                      className="mt-1.5 w-full rounded-xl border border-beige-300 bg-white p-3 text-sm font-normal text-espresso-900"
+                      value={cms[pol.key]}
+                      onChange={(e) => setCms({ ...cms, [pol.key]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {activeTab === 'faqs' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-espresso-900">
+                    Storefront FAQs ({faqs.length})
+                  </h3>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setFaqs((prev) => [...prev, { category: 'General', question: '', answer: '' }])
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add FAQ
+                  </Button>
+                </div>
+                {faqs.map((faq, idx) => (
+                  <div key={idx} className="space-y-2 rounded-xl border border-beige-200 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-espresso-800">FAQ #{idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => setFaqs((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-xs text-red-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Input
+                        label="Category"
+                        value={faq.category || ''}
+                        onChange={(e) =>
+                          setFaqs((prev) =>
+                            prev.map((f, i) => (i === idx ? { ...f, category: e.target.value } : f))
+                          )
+                        }
+                      />
+                      <Input
+                        label="Question"
+                        value={faq.question || ''}
+                        onChange={(e) =>
+                          setFaqs((prev) =>
+                            prev.map((f, i) => (i === idx ? { ...f, question: e.target.value } : f))
+                          )
+                        }
+                      />
+                    </div>
+                    <Input
+                      label="Answer"
+                      value={faq.answer || ''}
+                      onChange={(e) =>
+                        setFaqs((prev) =>
+                          prev.map((f, i) => (i === idx ? { ...f, answer: e.target.value } : f))
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeTab === 'merchandising' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-beige-200 bg-beige-50/50 p-3">
+                  <div>
+                    <p className="text-sm font-semibold text-espresso-900">
+                      Homepage Sections &amp; Copy Editor
+                    </p>
+                    <p className="text-xs text-espresso-700">
+                      Customize every homepage section headline, navigation label, and footer block.
+                    </p>
+                  </div>
+                  <Link to="/admin/storefront">
+                    <Button type="button" variant="secondary" size="sm">
+                      Open Storefront Text Editor
+                    </Button>
+                  </Link>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold text-espresso-900">
+                    Featured Categories
+                  </h3>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {(catData?.data?.categories || []).map((c) => (
+                      <label
+                        key={c._id}
+                        className="flex items-center justify-between rounded-xl border border-beige-200 p-2.5 text-xs"
+                      >
+                        <span className="font-medium text-espresso-900">{c.name}</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(c.isFeatured)}
+                          onChange={async (e) => {
+                            await updateCategory({
+                              id: c._id,
+                              isFeatured: e.target.checked,
+                            }).unwrap();
+                            toast.success(`Updated ${c.name}`);
+                          }}
+                          className="h-4 w-4 rounded border-beige-300"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold text-espresso-900">
+                    Featured, Trending &amp; New Arrival Products
+                  </h3>
+                  <div className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-beige-200 p-3 text-xs">
+                    {(prodData?.data?.products || []).map((p) => (
+                      <div
+                        key={p._id}
+                        className="flex flex-wrap items-center justify-between gap-2 border-b border-beige-100 py-1.5"
+                      >
+                        <span className="font-medium text-espresso-900">{p.name}</span>
+                        <div className="flex items-center gap-4">
+                          {[
+                            { key: 'isFeatured', label: 'Featured' },
+                            { key: 'isTrending', label: 'Trending' },
+                            { key: 'isNewArrival', label: 'New Arrival' },
+                          ].map((flag) => (
+                            <label key={flag.key} className="flex items-center gap-1">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(p[flag.key])}
+                                onChange={async (e) => {
+                                  await updateProduct({
+                                    id: p._id,
+                                    [flag.key]: e.target.checked,
+                                  }).unwrap();
+                                  toast.success(`Updated ${p.name}`);
+                                }}
+                                className="h-3.5 w-3.5 rounded border-beige-300"
+                              />
+                              {flag.label}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             )}
 
             <Button
