@@ -9,27 +9,51 @@ export default function BannerCarousel({ banners, eyebrow, fallbackLabel }) {
   const index = slide % count;
   const banner = banners[index];
   const portrait = banners.some((item) => item.image?.mobileUrl);
+  const frame = portrait ? 'aspect-[4/5] sm:aspect-[1920/700]' : 'aspect-[1920/700]';
+  const responsiveImage = banner.image?.mobileUrl && (
+    <source media="(max-width: 639px)" srcSet={banner.image.mobileUrl} />
+  );
+
   return (
     <section
       aria-label={eyebrow || 'Featured promotions'}
       aria-roledescription="carousel"
       className={
         'relative mx-[calc(50%-50cqw)] mt-6 overflow-hidden bg-stone-900 text-white ' +
-        (portrait ? 'aspect-[4/5] sm:aspect-[1920/700]' : 'aspect-[1920/700]')
+        (count > 1 ? frame : '')
       }
     >
       <Link
         to={banner.ctaLink || '/shop'}
-        className="group absolute inset-0 block focus-visible:outline-offset-[-4px]"
+        className={
+          'group block focus-visible:outline-offset-[-4px] ' +
+          (count > 1 ? 'absolute inset-0' : 'relative')
+        }
       >
+        {/* A single slide follows its artwork. Multiple slides share one stable frame. */}
+        {count > 1 && (
+          <picture aria-hidden="true">
+            {responsiveImage}
+            <img
+              src={banner.image?.url}
+              alt=""
+              className="absolute inset-0 size-full scale-110 object-cover blur-xl"
+            />
+          </picture>
+        )}
         <picture key={banner._id || index}>
-          {banner.image?.mobileUrl && (
-            <source media="(max-width: 639px)" srcSet={banner.image.mobileUrl} />
-          )}
+          {responsiveImage}
           <img
             src={banner.image?.url}
             alt={banner.image?.alt || ''}
-            className="absolute inset-0 size-full object-contain"
+            className={
+              count > 1
+                ? 'absolute inset-0 size-full object-contain'
+                : 'block h-auto w-full object-contain ' +
+                  (portrait
+                    ? 'aspect-[auto_4/5] sm:aspect-[auto_1920/700]'
+                    : 'aspect-[auto_1920/700]')
+            }
           />
         </picture>
         <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/45 to-transparent" />

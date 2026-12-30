@@ -1,5 +1,6 @@
+import { ImageSizeGuide } from './ImageSizeGuide.jsx';
 import { prepareBannerImage } from './prepareBannerImage.js';
-﻿import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Upload, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useUploadShowroomImageMutation } from '../../features/admin/adminApi.js';
@@ -14,13 +15,16 @@ export default function ShowroomImageField({
   onBusy,
   required = false,
   maxWidth,
+  kind = 'showroom',
 }) {
   const id = useId();
   const urlInput = useRef(null);
   const fileInput = useRef(null);
   const [upload] = useUploadShowroomImageMutation();
   const [busy, setBusy] = useState(false);
-  const [loadedUrl, setLoadedUrl] = useState('');
+  const [image, setImage] = useState(null);
+  const [original, setOriginal] = useState(null);
+  const loadedUrl = image?.url;
   const [failedUrl, setFailedUrl] = useState('');
   const [error, setError] = useState('');
   const invalid = value && fieldError('imageUrl', value, '');
@@ -60,7 +64,10 @@ export default function ShowroomImageField({
       const preview = new Image();
       preview.src = local;
       await preview.decode();
-      const url = await upload(maxWidth ? await prepareBannerImage(preview, maxWidth) : file).unwrap();
+      const url = await upload(
+        maxWidth ? await prepareBannerImage(preview, maxWidth) : file
+      ).unwrap();
+      setOriginal({ url, width: preview.naturalWidth, height: preview.naturalHeight });
       change(url);
       toast.success('Image uploaded. Save to publish.');
     } catch (err) {
@@ -84,6 +91,11 @@ export default function ShowroomImageField({
           </button>
         )}
       </div>
+      <ImageSizeGuide
+        kind={kind}
+        dimensions={loadedUrl === value ? image : null}
+        original={original?.url === value ? original : null}
+      />
       <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-lg bg-stone-100">
         {value && !invalid && failedUrl !== value ? (
           <>
@@ -93,7 +105,9 @@ export default function ShowroomImageField({
               alt={label + ' preview'}
               referrerPolicy="no-referrer"
               className="h-full w-full object-contain"
-              onLoad={() => setLoadedUrl(value)}
+              onLoad={({ currentTarget: img }) =>
+                setImage({ url: value, width: img.naturalWidth, height: img.naturalHeight })
+              }
               onError={() => setFailedUrl(value)}
             />
             <a

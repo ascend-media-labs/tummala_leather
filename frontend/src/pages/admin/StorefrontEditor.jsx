@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+import { ImagePreview } from '../../components/admin/ImageSizeGuide.jsx';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -50,7 +51,7 @@ function labelFor(key, value) {
   return value.length > 62 ? value.slice(0, 60) + '…' : value || words(key);
 }
 
-function Field({ name, original, value, onChange, reset }) {
+function Field({ group, name, original, value, onChange, reset }) {
   const label = labelFor(name, original);
   if (typeof original === 'boolean') {
     return (
@@ -97,12 +98,10 @@ function Field({ name, original, value, onChange, reset }) {
           <RotateCcw size={12} /> Restore default
         </button>
       )}
-      {image && !error && (
-        <img
-          src={value}
-          referrerPolicy="no-referrer"
-          className="mt-2 h-28 w-full rounded-md bg-stone-100 object-contain"
-          alt="Image preview"
+      {image && (
+        <ImagePreview
+          kind={group === 'EditorialBagsBelts' ? name : group}
+          src={error ? '' : value}
         />
       )}
     </div>
@@ -126,6 +125,7 @@ function ListEditor({ group, rows, onChange }) {
           </div>
           {Object.keys(lists[group]).map((key) => (
             <Field
+              group={group}
               key={key}
               name={key}
               original=""
@@ -336,6 +336,7 @@ export default function StorefrontEditor() {
                   )
                   .map(([key, original]) => (
                     <Field
+                      group={group}
                       key={key}
                       name={key}
                       original={original}

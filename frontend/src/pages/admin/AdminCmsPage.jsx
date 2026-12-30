@@ -1,3 +1,4 @@
+import { ImagePreview } from '../../components/admin/ImageSizeGuide.jsx';
 import ActionPage, {
   useActionPage,
   usePageDraft,
@@ -275,6 +276,7 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
             <div className="min-w-0 space-y-2">
               <ShowroomImageField
                 label="Banner image URL"
+                kind={bannerForm.placement === 'promo_strip' ? 'promo' : 'desktop'}
                 maxWidth={bannerForm.placement === 'promo_strip' ? undefined : 1920}
                 required
                 value={bannerForm.imageUrl}
@@ -284,11 +286,12 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
               {bannerForm.placement !== 'promo_strip' && (
                 <>
                   <p className="text-xs leading-5 text-stone-600">
-                    Use 1920 x 700 px for every desktop slide (JPG, sRGB, 72 dpi, under 500 KB).
-                    Keep key details in the centre 1600 x 600 px, clear of the arrows and dots.
+                    Use a JPG in sRGB under 500 KB. Desktop uploads are resized to a maximum width
+                    of 1920 px.
                   </p>
                   <ShowroomImageField
-                    label="Mobile image URL (optional, 1080 x 1350 px)"
+                    label="Mobile image URL (optional)"
+                    kind="mobile"
                     maxWidth={1080}
                     value={bannerForm.image?.mobileUrl}
                     onBusy={setUploadingImage}
@@ -701,10 +704,18 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
                   value={cms.logoUrl}
                   onChange={(e) => setCms({ ...cms, logoUrl: e.target.value })}
                 />
+                <ImagePreview
+                  kind="logo"
+                  src={/^\/(?!\/)|^https:\/\//i.test(cms.logoUrl) ? cms.logoUrl : ''}
+                />
                 <Input
                   label="About Us Image URL"
                   value={cms.aboutImage}
                   onChange={(e) => setCms({ ...cms, aboutImage: e.target.value })}
+                />
+                <ImagePreview
+                  kind="about"
+                  src={/^\/(?!\/)|^https:\/\//i.test(cms.aboutImage) ? cms.aboutImage : ''}
                 />
                 <Input
                   label="About Us Heading"

@@ -1,3 +1,4 @@
+import { ImageSizeGuide, ImagePreview } from '../../components/admin/ImageSizeGuide.jsx';
 import ActionPage, {
   useActionPage,
   usePageDraft,
@@ -295,6 +296,16 @@ export default function AdminProductsPage() {
         title={editingProduct ? 'Edit Leather Product' : 'Add Leather Product'}
       >
         <form onSubmit={handleSave} className="space-y-3">
+          {editingProduct ? (
+            <ImagePreview
+              kind="product"
+              src={
+                editingProduct.images?.[0]?.url || editingProduct.variants?.[0]?.images?.[0]?.url
+              }
+            />
+          ) : (
+            <ImageSizeGuide kind="product" />
+          )}
           <Input
             label="Product Name"
             value={form.name}
@@ -388,6 +399,7 @@ export default function AdminProductsPage() {
       <ActionPage onBack={back} title={viewTarget?.name || 'Product Details'}>
         {viewTarget && (
           <div className="space-y-4 text-sm text-espresso-800">
+            <ImageSizeGuide kind="product" />
             <div className="flex gap-4">
               <img
                 src={resolveLeatherImage(viewTarget)}
