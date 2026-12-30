@@ -1,15 +1,18 @@
 import { useStoreCopy } from '../features/customer/useStoreCopy.js';
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet, Link, useMatch } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import SeoHead from '../components/common/SeoHead.jsx';
 import './AuthLayout.css';
 
 export default function AuthLayout() {
+  const registering = useMatch('/register');
   const copy = useStoreCopy('AuthLayout');
 
   return (
-    <div className="flex min-h-svh flex-col bg-[var(--auth-background)] text-[#302018]">
+    <div
+      className={`flex min-h-svh flex-col bg-[var(--auth-background)] text-[#302018] ${registering ? 'registration' : ''}`}
+    >
       <SeoHead title="Account Access | Tummala Group" noindex />
       <header className="border-b border-[#e5dbce]">
         <div className="storefront-width flex items-center justify-between py-4 sm:py-5">
@@ -21,8 +24,8 @@ export default function AuthLayout() {
       </header>
 
       <main className="storefront-width my-auto py-4 sm:py-7">
-        <div className="grid overflow-hidden rounded-xl bg-[#fffdf9] shadow-[0_10px_40px_#4426150d] ring-1 ring-[#e9dfd3] md:grid-cols-2">
-          <div className="relative min-h-32 sm:min-h-44 md:min-h-[clamp(510px,65svh,680px)]">
+        <div className="auth-panel grid overflow-hidden rounded-xl bg-[#fffdf9] shadow-[0_10px_40px_#4426150d] ring-1 ring-[#e9dfd3] md:grid-cols-2">
+          <div className="auth-photo relative min-h-32 sm:min-h-44 md:min-h-[clamp(510px,65svh,680px)]">
             <img
               src={copy.imageImagesHeroAtelierCraftJpg}
               alt={copy.altLeatherTravelBagAndToolsOn}
@@ -35,7 +38,7 @@ export default function AuthLayout() {
               <p className="mt-3 font-serif text-4xl lg:text-5xl">{copy.craftedByHand}</p>
             </div>
           </div>
-          <div className="flex items-center px-5 py-7 sm:px-9 sm:py-10 lg:px-14">
+          <div className="auth-fields flex items-center px-5 py-7 sm:px-9 sm:py-10 lg:px-14">
             <div className="auth-form mx-auto w-full max-w-[400px]">
               <Outlet />
             </div>

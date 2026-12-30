@@ -52,3 +52,85 @@
 .auth-form button[type='submit']:hover {
   background: #61391f;
 }
+
+.registration .auth-form {
+  max-width: 33rem;
+}
+
+.registration-grid {
+  display: grid;
+  gap: 0.875rem 1rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 36rem) {
+  .registration-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .registration .auth-panel {
+    grid-template-columns: 1fr;
+  }
+  .registration .auth-photo {
+    min-height: clamp(5rem, 14svh, 10rem);
+  }
+  .registration .auth-photo > div {
+    display: none;
+  }
+}
+
+@media (max-height: 46rem), (max-width: 36rem) {
+  .registration header > div,
+  .registration main {
+    padding-block: 0.625rem;
+  }
+  .registration footer {
+    padding-bottom: 0.625rem;
+  }
+  .registration .auth-fields {
+    padding-block: 1rem;
+  }
+  .registration .auth-form h1 {
+    font-size: 2rem;
+  }
+  .registration-grid {
+    margin-top: 0.875rem;
+    row-gap: 0.625rem;
+  }
+  .registration-grid input:not([type='checkbox']) {
+    height: 2.625rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 46rem) {
+  .registration .auth-photo {
+    min-height: min(30rem, 75svh);
+  }
+}
+
+@media (max-width: 63.99rem) and (max-height: 48rem) {
+  .registration .auth-photo {
+    display: none;
+  }
+}
+
+@media (max-width: 36rem) and (max-height: 43rem) {
+  .registration .auth-fields {
+    padding-block: 0.75rem;
+  }
+
+  .registration-grid {
+    row-gap: 0.5rem;
+  }
+
+  .registration-grid input,
+  .registration-grid .relative {
+    margin-top: 0.125rem;
+  }
+
+  .registration-grid .relative input {
+    margin-top: 0;
+  }
+}

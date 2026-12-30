@@ -49,13 +49,18 @@ export default function RegisterPage() {
         {copy.joinTummalaGroupForEffortlessPan}
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
-        <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+      <form onSubmit={handleSubmit(onSubmit)} className="registration-grid" noValidate>
+        <div className="col-span-full">
+          <label
+            htmlFor="register-name"
+            className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
+          >
             {copy.fullName}
           </label>
           <input
             type="text"
+            id="register-name"
+            autoComplete="name"
             {...register('name')}
             placeholder={copy.ananyaReddy}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
@@ -66,11 +71,16 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+          <label
+            htmlFor="register-email"
+            className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
+          >
             {copy.emailAddress}
           </label>
           <input
             type="email"
+            id="register-email"
+            autoComplete="email"
             {...register('email')}
             placeholder={copy.youExampleCom}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
@@ -81,11 +91,16 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+          <label
+            htmlFor="register-phone"
+            className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
+          >
             {copy.mobileNumberOptional}
           </label>
           <input
             type="tel"
+            id="register-phone"
+            autoComplete="tel"
             {...register('phone')}
             placeholder={copy.text9876543210}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
@@ -96,12 +111,17 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+          <label
+            htmlFor="register-password"
+            className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
+          >
             {copy.password}
           </label>
           <div className="relative mt-1.5">
             <input
               type={showPassword ? 'text' : 'password'}
+              id="register-password"
+              autoComplete="new-password"
               {...register('password')}
               placeholder={copy.minimum8Characters}
               className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
@@ -121,12 +141,17 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+          <label
+            htmlFor="register-confirmPassword"
+            className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
+          >
             {copy.confirmPassword}
           </label>
           <div className="relative mt-1.5">
             <input
               type={showConfirmPassword ? 'text' : 'password'}
+              id="register-confirmPassword"
+              autoComplete="new-password"
               {...register('confirmPassword')}
               placeholder={copy.reEnterPassword}
               className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
@@ -145,12 +170,12 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <button type="submit" disabled={isLoading} className="btn-primary w-full">
+        <button type="submit" disabled={isLoading} className="btn-primary col-span-full w-full">
           {isLoading ? copy.creatingAccount : copy.createAccount}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-espresso-700">
+      <p className="mt-4 text-center text-sm text-espresso-700">
         {copy.alreadyHaveAnAccount}{' '}
         <Link to="/login" className="font-medium text-leather-600 hover:underline">
           {copy.signIn}
