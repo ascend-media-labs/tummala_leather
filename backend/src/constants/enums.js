@@ -1,6 +1,6 @@
 export const USER_ROLES = ['customer', 'admin', 'superadmin'];
 
-export const PRODUCT_STATUSES = ['published', 'draft', 'archived'];
+export const PRODUCT_STATUSES = ['published', 'inactive', 'draft', 'archived'];
 
 export const SALES_CHANNELS = ['website', 'instagram', 'whatsapp'];
 

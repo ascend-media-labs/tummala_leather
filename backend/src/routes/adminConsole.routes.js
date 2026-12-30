@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import {
   adjustInventoryStock,
+  bulkImportAdminProducts,
+  bulkUpdateAdminProducts,
   createAdminCategory,
   createAdminProduct,
   createAdminRefund,
@@ -8,6 +10,7 @@ import {
   deleteAdminCategory,
   deleteAdminProduct,
   deleteAdminSizeChart,
+  duplicateAdminProduct,
   getAdminAnalyticsOverview,
   getAdminCustomerDetails,
   getAdminSettings,
@@ -40,6 +43,9 @@ router.get('/analytics/overview', getAdminAnalyticsOverview);
 
 router.get('/products', listAdminProducts);
 router.post('/products', createAdminProduct);
+router.post('/products/bulk-update', bulkUpdateAdminProducts);
+router.post('/products/bulk-import', bulkImportAdminProducts);
+router.post('/products/:id/duplicate', duplicateAdminProduct);
 router.patch('/products/:id', updateAdminProduct);
 router.delete('/products/:id', deleteAdminProduct);
 

@@ -1,4 +1,5 @@
 import ProductImages from '../../components/admin/ProductImages.jsx';
+import RichTextEditor from '../../components/admin/RichTextEditor.jsx';
 import { ImageSizeGuide } from '../../components/admin/ImageSizeGuide.jsx';
 import ActionPage, {
   useActionPage,
@@ -6,8 +7,21 @@ import ActionPage, {
   RecordUnavailable,
 } from '../../components/common/ActionPage.jsx';
 import { useSearchParams } from 'react-router-dom';
-import { useMemo, useState } from 'react';
-import { Download, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import {
+  Archive,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  FileSpreadsheet,
+  Filter,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
@@ -21,20 +35,24 @@ import {
   SelectDropdown,
 } from '../../components/common/index.js';
 import {
+  useBulkImportAdminProductsMutation,
+  useBulkUpdateAdminProductsMutation,
   useCreateAdminProductMutation,
   useDeleteAdminProductMutation,
+  useDuplicateAdminProductMutation,
   useGetAdminCategoriesQuery,
   useGetAdminProductsQuery,
+  useGetAdminSizeChartsQuery,
   useUpdateAdminProductMutation,
 } from '../../features/admin/adminApi.js';
-import { exportToCsv } from '../../utils/exportCsv.js';
+import { exportToCsv, exportToExcel } from '../../utils/exportCsv.js';
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
-  }).format(paise / 100);
+  }).format((paise || 0) / 100);
 }
 
 function deriveCategoryCode(category) {
@@ -65,11 +83,139 @@ function generateNextSku(allProducts, categories, categoryId) {
   return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
 }
 
+function parseCsvText(text) {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+
+  const splitLine = (line) => {
+    const out = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if ((ch === ',' || ch === '\t') && !inQuotes) {
+        out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  };
+
+  const headers = splitLine(lines[0]);
+  return lines.slice(1).map((line) => {
+    const vals = splitLine(line);
+    const row = {};
+    headers.forEach((h, idx) => {
+      row[h] = vals[idx] ?? '';
+    });
+    return row;
+  });
+}
+
+const STATUS_OPTIONS = [
+  { value: 'published', label: 'Active (Published)' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'archived', label: 'Archived' },
+];
+
+const VISIBILITY_OPTIONS = [
+  { value: 'public', label: 'Public (Catalog & Search)' },
+  { value: 'catalog_only', label: 'Catalog Only' },
+  { value: 'search_only', label: 'Search Only' },
+  { value: 'hidden', label: 'Hidden (Direct Link Only)' },
+];
+
+const TAX_OPTIONS = [
+  { value: '0', label: '0% (Tax Exempt)' },
+  { value: '500', label: '5% GST' },
+  { value: '1200', label: '12% GST' },
+  { value: '1800', label: '18% GST (Leather Standard)' },
+  { value: '2800', label: '28% GST' },
+];
+
+const EXPORT_COLUMNS = [
+  { key: 'name', label: 'Name' },
+  { key: 'productSku', label: 'Product SKU', getValue: (r) => r.productSku || r.variants?.[0]?.sku || '' },
+  { key: 'slug', label: 'Slug' },
+  { key: 'category', label: 'Category', getValue: (r) => r.category?.name || '' },
+  { key: 'subcategory', label: 'Subcategory' },
+  { key: 'brand', label: 'Brand' },
+  {
+    key: 'regularPriceInr',
+    label: 'Regular Price (INR)',
+    getValue: (r) => Math.round((r.variants?.[0]?.regularPricePaise || 0) / 100),
+  },
+  {
+    key: 'sellingPriceInr',
+    label: 'Selling Price (INR)',
+    getValue: (r) => Math.round((r.variants?.[0]?.sellingPricePaise || 0) / 100),
+  },
+  {
+    key: 'purchaseCostInr',
+    label: 'Purchase Cost (INR)',
+    getValue: (r) => Math.round((r.variants?.[0]?.purchaseCostPaise || 0) / 100),
+  },
+  {
+    key: 'stock',
+    label: 'Total Stock',
+    getValue: (r) => (r.variants || []).reduce((sum, v) => sum + Number(v.stock || 0), 0),
+  },
+  { key: 'status', label: 'Status' },
+  { key: 'visibility', label: 'Visibility' },
+  { key: 'isFeatured', label: 'Featured', getValue: (r) => (r.isFeatured ? 'true' : 'false') },
+  { key: 'isTrending', label: 'Trending', getValue: (r) => (r.isTrending ? 'true' : 'false') },
+  { key: 'isNewArrival', label: 'New Arrival', getValue: (r) => (r.isNewArrival ? 'true' : 'false') },
+  { key: 'isBestseller', label: 'Best Seller', getValue: (r) => (r.isBestseller ? 'true' : 'false') },
+  {
+    key: 'createdAt',
+    label: 'Date Added',
+    getValue: (r) => (r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''),
+  },
+];
+
+const emptyVariant = (sku = '') => ({
+  sku,
+  color: 'Espresso',
+  size: 'One Size',
+  regularPriceInr: 4999,
+  sellingPriceInr: 3999,
+  purchaseCostInr: 2000,
+  stock: 10,
+  lowStockThreshold: 5,
+  isActive: true,
+});
+
 export default function AdminProductsPage() {
   const [filters, setFilters] = useSearchParams();
   const q = filters.get('q') || '';
   const status = filters.get('status') || '';
+  const categoryFilter = filters.get('category') || '';
+  const subcategoryFilter = filters.get('subcategory') || '';
+  const brandFilter = filters.get('brand') || '';
+  const stockStatusFilter = filters.get('stockStatus') || '';
+  const isFeaturedFilter = filters.get('isFeatured') || '';
+  const minPriceFilter = filters.get('minPrice') || '';
+  const maxPriceFilter = filters.get('maxPrice') || '';
+  const minDiscountFilter = filters.get('minDiscount') || '';
+  const maxDiscountFilter = filters.get('maxDiscount') || '';
+  const fromFilter = filters.get('from') || '';
+  const toFilter = filters.get('to') || '';
   const page = Number(filters.get('page')) || 1;
+
   function filter(key, value) {
     const next = new URLSearchParams(filters);
     if (key !== 'page') next.delete('page');
@@ -77,36 +223,90 @@ export default function AdminProductsPage() {
     else next.delete(key);
     setFilters(next, { replace: true });
   }
+
   const { action, id, openPage, back } = useActionPage();
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [previewProduct, setPreviewProduct] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importRows, setImportRows] = useState([]);
+  const fileInputRef = useRef(null);
 
-  const [form, setForm] = useState({
-    name: '',
-    slug: '',
-    category: '',
-    leatherMaterial: 'Full-Grain Leather',
-    description: '',
-    sku: '',
-    color: 'Ivory',
-    size: 'One Size',
-    regularPriceInr: 4999,
-    sellingPriceInr: 3999,
-    stock: 10,
-    status: 'published',
+  const [bulkForm, setBulkForm] = useState({
+    status: '',
+    visibility: '',
+    priceAction: '',
+    priceValue: '',
+    stockAction: '',
+    stockValue: '',
   });
 
-  const { data, isLoading } = useGetAdminProductsQuery({ q, status, page });
+  const [form, setForm] = useState({
+    images: [],
+    name: '',
+    productSku: '',
+    slug: '',
+    category: '',
+    subcategory: '',
+    brand: 'Tummala Atelier',
+    leatherMaterial: 'Full-Grain Leather',
+    shortDescription: '',
+    description: '',
+    videoUrl: '',
+    taxRateBps: '1800',
+    taxInclusive: true,
+    sizeChart: '',
+    weightGrams: 0,
+    lengthCm: 0,
+    widthCm: 0,
+    heightCm: 0,
+    tagsText: '',
+    specifications: [{ key: 'Lining', value: 'Cotton Twill' }],
+    isFeatured: false,
+    isTrending: false,
+    isNewArrival: false,
+    isBestseller: false,
+    visibility: 'public',
+    status: 'published',
+    seoTitle: '',
+    seoDescription: '',
+    seoCanonicalUrl: '',
+    variants: [emptyVariant()],
+  });
+
+  const { data, isLoading } = useGetAdminProductsQuery({
+    q,
+    status,
+    category: categoryFilter,
+    subcategory: subcategoryFilter,
+    brand: brandFilter,
+    stockStatus: stockStatusFilter,
+    isFeatured: isFeaturedFilter,
+    minPrice: minPriceFilter,
+    maxPrice: maxPriceFilter,
+    minDiscount: minDiscountFilter,
+    maxDiscount: maxDiscountFilter,
+    from: fromFilter,
+    to: toFilter,
+    page,
+  });
   const { data: allSkuData, isLoading: loadingSkus } = useGetAdminProductsQuery({
     page: 1,
     limit: 200,
   });
   const { data: catData } = useGetAdminCategoriesQuery();
+  const { data: sizeChartData } = useGetAdminSizeChartsQuery();
+
   const [createProduct, { isLoading: creating }] = useCreateAdminProductMutation();
   const [updateProduct, { isLoading: updating }] = useUpdateAdminProductMutation();
   const [deleteProduct, { isLoading: deleting }] = useDeleteAdminProductMutation();
+  const [duplicateProduct] = useDuplicateAdminProductMutation();
+  const [bulkUpdateProducts, { isLoading: bulkUpdating }] = useBulkUpdateAdminProductsMutation();
+  const [bulkImportProducts, { isLoading: bulkImporting }] = useBulkImportAdminProductsMutation();
 
   const products = data?.data?.products || [];
   const allProductsForSku = useMemo(
@@ -115,92 +315,206 @@ export default function AdminProductsPage() {
   );
   const pagination = data?.data?.pagination || { page: 1, totalPages: 1 };
   const categories = catData?.data?.categories || [];
+  const sizeCharts = sizeChartData?.data?.sizeCharts || [];
 
   const editingProduct =
     action === 'edit' ? products.find((item) => String(item._id) === id) : null;
+
   const initializeCreate = () => {
     const nextSku = generateNextSku(allProductsForSku, categories, '');
-
     setSkuTouched(false);
     setUploading(false);
     setForm({
+      images: [],
       name: '',
+      productSku: nextSku,
       slug: '',
       category: '',
+      subcategory: '',
+      brand: 'Tummala Atelier',
       leatherMaterial: 'Full-Grain Leather',
+      shortDescription: '',
       description: '',
-      sku: nextSku,
-      color: 'Ivory',
-      size: 'One Size',
-      regularPriceInr: 4999,
-      sellingPriceInr: 3999,
-      stock: 10,
+      videoUrl: '',
+      taxRateBps: '1800',
+      taxInclusive: true,
+      sizeChart: '',
+      weightGrams: 0,
+      lengthCm: 0,
+      widthCm: 0,
+      heightCm: 0,
+      tagsText: '',
+      specifications: [{ key: 'Lining', value: 'Cotton Twill' }],
+      isFeatured: false,
+      isTrending: false,
+      isNewArrival: false,
+      isBestseller: false,
+      visibility: 'public',
       status: 'published',
+      seoTitle: '',
+      seoDescription: '',
+      seoCanonicalUrl: '',
+      variants: [emptyVariant(nextSku)],
     });
   };
 
   const initializeEdit = (product) => {
-    const v = product?.variants?.[0] || {};
-
     setSkuTouched(true);
     setUploading(false);
-    setForm({
-      images: product.images || [],
-      name: product?.name || '',
-      slug: product?.slug || '',
-      category: product?.category?._id || product?.category || '',
-      leatherMaterial: product?.leatherMaterial || 'Full-Grain Leather',
-      description: product?.description || '',
+    const mappedVariants = (product?.variants || []).map((v) => ({
       sku: v.sku || '',
-      color: v.color || 'Ivory',
+      color: v.color || 'Espresso',
       size: v.size || 'One Size',
       regularPriceInr: Math.round((v.regularPricePaise || 0) / 100),
       sellingPriceInr: Math.round((v.sellingPricePaise || 0) / 100),
+      purchaseCostInr: Math.round((v.purchaseCostPaise || 0) / 100),
       stock: v.stock ?? 0,
+      lowStockThreshold: v.lowStockThreshold ?? 5,
+      isActive: v.isActive !== false,
+      reservedStock: v.reservedStock || 0,
+      images: v.images || [],
+    }));
+    setForm({
+      images: product.images || [],
+      name: product?.name || '',
+      productSku: product?.productSku || product?.variants?.[0]?.sku || '',
+      slug: product?.slug || '',
+      category: product?.category?._id || product?.category || '',
+      subcategory: product?.subcategory || '',
+      brand: product?.brand || 'Tummala Atelier',
+      leatherMaterial: product?.leatherMaterial || 'Full-Grain Leather',
+      shortDescription: product?.shortDescription || '',
+      description: product?.description || '',
+      videoUrl: product?.videoUrl || '',
+      taxRateBps: String(product?.taxRateBps ?? 1800),
+      taxInclusive: product?.taxInclusive !== false,
+      sizeChart: product?.sizeChart?._id || product?.sizeChart || '',
+      weightGrams: product?.weightGrams || 0,
+      lengthCm: product?.dimensions?.lengthCm || 0,
+      widthCm: product?.dimensions?.widthCm || 0,
+      heightCm: product?.dimensions?.heightCm || 0,
+      tagsText: (product?.tags || []).join(', '),
+      specifications: product?.specifications?.length
+        ? product.specifications
+        : [{ key: 'Lining', value: 'Cotton Twill' }],
+      isFeatured: Boolean(product?.isFeatured),
+      isTrending: Boolean(product?.isTrending),
+      isNewArrival: Boolean(product?.isNewArrival),
+      isBestseller: Boolean(product?.isBestseller),
+      visibility: product?.visibility || 'public',
       status: product?.status || 'published',
+      seoTitle: product?.seo?.title || '',
+      seoDescription: product?.seo?.description || '',
+      seoCanonicalUrl: product?.seo?.canonicalUrl || '',
+      variants: mappedVariants.length ? mappedVariants : [emptyVariant()],
     });
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     if (uploading || creating || updating) return;
-    const finalSku = (
-      form.sku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
+    const baseSku = (
+      form.productSku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
     ).toUpperCase();
-    const firstVariant = editingProduct?.variants?.[0] || {};
+
+    const cleanVariants = form.variants.map((v, idx) => {
+      const reg = Math.round(Number(v.regularPriceInr || 0) * 100);
+      const sell = Math.round(Number(v.sellingPriceInr || 0) * 100);
+      return {
+        sku: (v.sku?.trim() || `${baseSku}-${idx + 1}`).toUpperCase(),
+        color: v.color || 'Espresso',
+        size: v.size || 'One Size',
+        regularPricePaise: Math.max(reg, sell),
+        sellingPricePaise: sell,
+        purchaseCostPaise: Math.round(Number(v.purchaseCostInr || 0) * 100),
+        stock: Math.max(0, Math.round(Number(v.stock || 0))),
+        lowStockThreshold: Math.max(0, Math.round(Number(v.lowStockThreshold ?? 5))),
+        isActive: v.isActive !== false,
+        reservedStock: v.reservedStock || 0,
+        images: v.images || [],
+      };
+    });
+
+    const v0 = cleanVariants[0] || {};
+    const discountPercent =
+      v0.regularPricePaise > 0
+        ? Math.max(
+            0,
+            Math.round(((v0.regularPricePaise - v0.sellingPricePaise) / v0.regularPricePaise) * 100)
+          )
+        : 0;
+
     const payload = {
       images: form.images || [],
       name: form.name,
-      slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      productSku: baseSku,
+      slug: (form.slug || form.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       category: form.category,
+      subcategory: form.subcategory.trim(),
+      brand: form.brand.trim() || 'Tummala Atelier',
       leatherMaterial: form.leatherMaterial,
+      shortDescription: form.shortDescription.trim(),
       description: form.description || form.name,
+      videoUrl: form.videoUrl.trim(),
+      taxRateBps: Number(form.taxRateBps) || 1800,
+      taxInclusive: Boolean(form.taxInclusive),
+      sizeChart: form.sizeChart || undefined,
+      weightGrams: Number(form.weightGrams) || 0,
+      dimensions: {
+        lengthCm: Number(form.lengthCm) || 0,
+        widthCm: Number(form.widthCm) || 0,
+        heightCm: Number(form.heightCm) || 0,
+      },
+      tags: form.tagsText
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      specifications: form.specifications.filter((s) => s.key?.trim() && s.value?.trim()),
+      discountPercent,
+      isFeatured: Boolean(form.isFeatured),
+      isTrending: Boolean(form.isTrending),
+      isNewArrival: Boolean(form.isNewArrival),
+      isBestseller: Boolean(form.isBestseller),
+      visibility: form.visibility,
       status: form.status,
-      variants: [
-        {
-          ...firstVariant,
-          sku: finalSku,
-          color: form.color,
-          size: form.size,
-          regularPricePaise: Math.round(Number(form.regularPriceInr) * 100),
-          sellingPricePaise: Math.round(Number(form.sellingPriceInr) * 100),
-          stock: Number(form.stock),
-        },
-        ...(editingProduct?.variants?.slice(1) || []),
-      ],
+      seo: {
+        title: form.seoTitle.trim(),
+        description: form.seoDescription.trim(),
+        canonicalUrl: form.seoCanonicalUrl.trim(),
+      },
+      variants: cleanVariants,
     };
 
     try {
       if (editingProduct) {
         await updateProduct({ id: editingProduct._id, ...payload }).unwrap();
-        toast.success(`Product updated (${finalSku})`);
+        toast.success(`Product updated (${baseSku})`);
       } else {
         await createProduct(payload).unwrap();
-        toast.success(`Product created (${finalSku})`);
+        toast.success(`Product created (${baseSku})`);
       }
       back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save product');
+    }
+  };
+
+  const handleDuplicate = async (product) => {
+    try {
+      await duplicateProduct(product._id).unwrap();
+      toast.success(`Duplicated "${product.name}"`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to duplicate product');
+    }
+  };
+
+  const handleArchiveToggle = async (product) => {
+    const nextStatus = product.status === 'archived' ? 'published' : 'archived';
+    try {
+      await updateProduct({ id: product._id, status: nextStatus }).unwrap();
+      toast.success(nextStatus === 'archived' ? 'Product archived' : 'Product restored to active');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update status');
     }
   };
 
@@ -215,7 +529,107 @@ export default function AdminProductsPage() {
     }
   };
 
+  const handleBulkSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await bulkUpdateProducts({
+        productIds: selectedIds,
+        ...bulkForm,
+      }).unwrap();
+      toast.success(`Bulk updated ${selectedIds.length} product(s)`);
+      setSelectedIds([]);
+      setBulkModalOpen(false);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Bulk update failed');
+    }
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseCsvText(text);
+    if (!parsed.length) {
+      toast.error('No valid rows found in CSV');
+      return;
+    }
+    setImportRows(parsed);
+    setImportModalOpen(true);
+    e.target.value = '';
+  };
+
+  const handleConfirmImport = async () => {
+    try {
+      const res = await bulkImportProducts({ rows: importRows }).unwrap();
+      const info = res?.data;
+      toast.success(`Imported ${info?.importedCount || 0} product(s)`);
+      if (info?.errorCount) {
+        toast.error(`${info.errorCount} row(s) had errors`);
+      }
+      setImportModalOpen(false);
+      setImportRows([]);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Import failed');
+    }
+  };
+
+  const downloadSampleCsv = () => {
+    exportToCsv('tummala-product-import-template.csv', [
+      {
+        name: 'Heritage Leather Messenger',
+        sku: 'TG-BAG-901',
+        category: categories[0]?.name || 'Laptop Bags',
+        subcategory: 'Messenger',
+        brand: 'Tummala Atelier',
+        regularPriceInr: 7999,
+        sellingPriceInr: 6499,
+        purchaseCostInr: 3200,
+        stock: 15,
+        lowStockThreshold: 5,
+        color: 'Cognac',
+        size: '15 Inch',
+        leatherMaterial: 'Full-Grain Buffalo Leather',
+        shortDescription: 'Handcrafted messenger bag for daily work.',
+        status: 'draft',
+        isFeatured: 'true',
+      },
+    ]);
+  };
+
+  const toggleSelectAll = (checked) => {
+    if (checked) setSelectedIds(products.map((p) => String(p._id)));
+    else setSelectedIds([]);
+  };
+
+  const toggleSelectOne = (prodId) => {
+    const strId = String(prodId);
+    setSelectedIds((prev) =>
+      prev.includes(strId) ? prev.filter((x) => x !== strId) : [...prev, strId]
+    );
+  };
+
   const columns = [
+    {
+      key: 'select',
+      header: (
+        <input
+          type="checkbox"
+          aria-label="Select all products"
+          checked={products.length > 0 && selectedIds.length === products.length}
+          onChange={(e) => toggleSelectAll(e.target.checked)}
+          className="h-4 w-4 rounded border-beige-300"
+        />
+      ),
+      render: (row) => (
+        <input
+          type="checkbox"
+          aria-label={`Select ${row.name}`}
+          checked={selectedIds.includes(String(row._id))}
+          onChange={() => toggleSelectOne(row._id)}
+          className="h-4 w-4 rounded border-beige-300"
+        />
+      ),
+    },
     {
       key: 'name',
       header: 'Product',
@@ -236,40 +650,77 @@ export default function AdminProductsPage() {
           </button>
           <div className="min-w-0">
             <p className="truncate font-semibold text-espresso-900">{row.name}</p>
-            <p className="text-xs text-espresso-700">{row.category?.name || 'Uncategorized'}</p>
+            <p className="text-xs text-espresso-700">
+              {row.category?.name || 'Uncategorized'}
+              {row.subcategory ? ` / ${row.subcategory}` : ''} • {row.variants?.[0]?.sku || '—'}
+            </p>
           </div>
         </div>
       ),
     },
     {
       key: 'price',
-      header: 'Selling Price',
-      render: (row) => formatInr(row.variants?.[0]?.sellingPricePaise),
+      header: 'Price',
+      render: (row) => {
+        const v0 = row.variants?.[0] || {};
+        const disc =
+          v0.regularPricePaise > v0.sellingPricePaise
+            ? Math.round(((v0.regularPricePaise - v0.sellingPricePaise) / v0.regularPricePaise) * 100)
+            : 0;
+        return (
+          <div>
+            <p className="font-semibold text-espresso-900">{formatInr(v0.sellingPricePaise)}</p>
+            {disc > 0 && (
+              <p className="text-xs text-emerald-700">
+                <span className="line-through text-espresso-500">{formatInr(v0.regularPricePaise)}</span>{' '}
+                ({disc}% off)
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'stock',
-      header: 'Total Stock',
-      render: (row) =>
-        (row.variants || []).reduce((sum, v) => sum + Math.max(0, v.stock - v.reservedStock), 0),
+      header: 'Stock',
+      render: (row) => {
+        const avail = (row.variants || []).reduce(
+          (sum, v) => sum + Math.max(0, (v.stock || 0) - (v.reservedStock || 0)),
+          0
+        );
+        const low = (row.variants || []).some((v) => v.stock <= (v.lowStockThreshold ?? 5));
+        return (
+          <span className={avail === 0 ? 'font-semibold text-red-700' : low ? 'font-semibold text-amber-700' : ''}>
+            {avail} ({(row.variants || []).length} var)
+          </span>
+        );
+      },
     },
     {
       key: 'status',
       header: 'Status',
       render: (row) => (
-        <Badge
-          variant={
-            row.status === 'published' ? 'sage' : row.status === 'archived' ? 'danger' : 'tan'
-          }
-        >
-          {row.status}
-        </Badge>
+        <div className="space-y-1">
+          <Badge
+            variant={
+              row.status === 'published' ? 'sage' : row.status === 'archived' ? 'danger' : 'tan'
+            }
+          >
+            {row.status === 'published' ? 'Active' : row.status}
+          </Badge>
+          {row.isFeatured && (
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-leather-600">
+              Featured
+            </span>
+          )}
+        </div>
       ),
     },
     {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => openPage('view', row._id)}
@@ -290,6 +741,24 @@ export default function AdminProductsPage() {
           </button>
           <button
             type="button"
+            onClick={() => handleDuplicate(row)}
+            title="Duplicate product"
+            aria-label={`Duplicate ${row.name}`}
+            className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
+          >
+            <Copy className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleArchiveToggle(row)}
+            title={row.status === 'archived' ? 'Restore product' : 'Archive product'}
+            aria-label={`Archive ${row.name}`}
+            className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
+          >
+            <Archive className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
             onClick={() => setDeleteTarget(row)}
             title="Delete product"
             aria-label={`Delete ${row.name}`}
@@ -306,111 +775,503 @@ export default function AdminProductsPage() {
   usePageDraft(preparingSku ? null : action, id, editingProduct, (record) =>
     record ? initializeEdit(record) : initializeCreate()
   );
+
   if (preparingSku) return <RecordUnavailable loading back={back} />;
   if (action === 'edit' && !editingProduct)
     return <RecordUnavailable loading={isLoading} back={back} />;
   const viewTarget = products.find((item) => String(item._id) === id);
   if (action === 'view' && !viewTarget)
     return <RecordUnavailable loading={isLoading} back={back} />;
-  if (action === 'add' || action === 'edit')
+
+  if (action === 'add' || action === 'edit') {
+    const v0 = form.variants[0] || {};
+    const computedDiscount =
+      Number(v0.regularPriceInr) > 0
+        ? Math.max(
+            0,
+            Math.round(
+              ((Number(v0.regularPriceInr) - Number(v0.sellingPriceInr)) /
+                Number(v0.regularPriceInr)) *
+                100
+            )
+          )
+        : 0;
+
     return (
       <ActionPage
         onBack={back}
         disabled={uploading || creating || updating}
-        title={editingProduct ? 'Edit Leather Product' : 'Add Leather Product'}
+        title={editingProduct ? `Edit: ${editingProduct.name}` : 'Add Leather Product'}
+        description="Configure catalog details, rich description, variants, pricing, tax, shipping dimensions, and SEO."
       >
-        <form onSubmit={handleSave} className="space-y-3">
-          <ProductImages
-            key={editingProduct?._id || 'new'}
-            images={form.images || []}
-            fallbackImage={editingProduct ? resolveLeatherImage(editingProduct) : ''}
-            busy={uploading || creating || updating}
-            onBusy={setUploading}
-            onChange={(images) => setForm((prev) => ({ ...prev, images }))}
-          />
-          {editingProduct?.variants?.some((v) => v.images?.length) && (
-            <p className="text-xs text-stone-600">
-              Existing variant photos take priority on the product page and in the bag.
-            </p>
-          )}
-          <Input
-            label="Product Name"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
-          <SelectDropdown
-            label="Category"
-            value={form.category}
-            onChange={(e) => {
-              const nextCatId = e.target.value;
-              setForm((prev) => ({
-                ...prev,
-                category: nextCatId,
-                sku: skuTouched
-                  ? prev.sku
-                  : generateNextSku(allProductsForSku, categories, nextCatId),
-              }));
-            }}
-            placeholder="Select category"
-            options={categories.map((c) => ({ value: c._id, label: c.name }))}
-            required
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Variant SKU (Auto-Generated)"
-              value={form.sku}
-              onChange={(e) => {
-                setSkuTouched(true);
-                setForm({ ...form, sku: e.target.value });
-              }}
-              placeholder="TG-BAG-001"
-              required
+        <form onSubmit={handleSave} className="space-y-6">
+          {/* Media */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+              Product Images & Video
+            </h3>
+            <ProductImages
+              key={editingProduct?._id || 'new'}
+              images={form.images || []}
+              fallbackImage={editingProduct ? resolveLeatherImage(editingProduct) : ''}
+              busy={uploading || creating || updating}
+              onBusy={setUploading}
+              onChange={(images) => setForm((prev) => ({ ...prev, images }))}
             />
             <Input
-              label="Leather Material"
-              value={form.leatherMaterial}
-              onChange={(e) => setForm({ ...form, leatherMaterial: e.target.value })}
-              required
+              label="Product Video URL (MP4 / WebM / Embed)"
+              value={form.videoUrl}
+              onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+              placeholder="https://..."
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+
+          {/* Core Identity & Descriptions */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+              Basic Details & Descriptions
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Product Name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+              <Input
+                label="Product Slug (URL)"
+                value={form.slug}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                placeholder="auto-generated-from-name"
+              />
+              <Input
+                label="Product SKU (Auto-Generated)"
+                value={form.productSku}
+                onChange={(e) => {
+                  setSkuTouched(true);
+                  setForm({ ...form, productSku: e.target.value });
+                }}
+                required
+              />
+              <Input
+                label="Brand"
+                value={form.brand}
+                onChange={(e) => setForm({ ...form, brand: e.target.value })}
+              />
+              <SelectDropdown
+                label="Category"
+                value={form.category}
+                onChange={(e) => {
+                  const nextCatId = e.target.value;
+                  const nextSku = skuTouched
+                    ? form.productSku
+                    : generateNextSku(allProductsForSku, categories, nextCatId);
+                  setForm((prev) => ({
+                    ...prev,
+                    category: nextCatId,
+                    productSku: nextSku,
+                    variants: prev.variants.map((v, i) =>
+                      i === 0 && !skuTouched ? { ...v, sku: nextSku } : v
+                    ),
+                  }));
+                }}
+                placeholder="Select category"
+                options={categories.map((c) => ({ value: c._id, label: c.name }))}
+                required
+              />
+              <Input
+                label="Subcategory"
+                value={form.subcategory}
+                onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+                placeholder="e.g. Weekenders, Bi-Fold, Messenger"
+              />
+            </div>
+
             <Input
-              label="Regular (₹)"
-              type="number"
-              value={form.regularPriceInr}
-              onChange={(e) => setForm({ ...form, regularPriceInr: e.target.value })}
+              label="Short Description"
+              value={form.shortDescription}
+              onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
+              placeholder="Concise 1-2 line summary shown near product title"
             />
-            <Input
-              label="Selling (₹)"
-              type="number"
-              value={form.sellingPriceInr}
-              onChange={(e) => setForm({ ...form, sellingPriceInr: e.target.value })}
-            />
-            <Input
-              label="Stock"
-              type="number"
-              value={form.stock}
-              onChange={(e) => setForm({ ...form, stock: e.target.value })}
+
+            <RichTextEditor
+              label="Detailed Description"
+              value={form.description}
+              onChange={(html) => setForm((prev) => ({ ...prev, description: html }))}
             />
           </div>
-          <SelectDropdown
-            label="Publication Status"
-            value={form.status}
-            onChange={(e) => setForm({ ...form, status: e.target.value })}
-            options={[
-              { value: 'published', label: 'Published' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'archived', label: 'Archived' },
-            ]}
-          />
+
+          {/* Variants, Pricing & Inventory */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+                  Variants, Pricing & Inventory ({form.variants.length})
+                </h3>
+                <p className="text-xs text-espresso-600">
+                  Primary variant discount: {computedDiscount}% off
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    variants: [
+                      ...prev.variants,
+                      emptyVariant(`${prev.productSku || 'TG-VAR'}-${prev.variants.length + 1}`),
+                    ],
+                  }))
+                }
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Variant
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              {form.variants.map((v, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-lg border border-beige-200 bg-beige-50/40 p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-espresso-900">
+                      Variant #{idx + 1}
+                    </span>
+                    {form.variants.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            variants: prev.variants.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="text-xs text-red-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-4">
+                    <Input
+                      label="Variant SKU"
+                      value={v.sku}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, sku: e.target.value } : item
+                          ),
+                        }))
+                      }
+                      required
+                    />
+                    <Input
+                      label="Color"
+                      value={v.color}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, color: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Size"
+                      value={v.size}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, size: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Stock Qty"
+                      type="number"
+                      min={0}
+                      value={v.stock}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, stock: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Regular Price (₹)"
+                      type="number"
+                      min={0}
+                      value={v.regularPriceInr}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, regularPriceInr: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Selling Price (₹)"
+                      type="number"
+                      min={0}
+                      value={v.sellingPriceInr}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, sellingPriceInr: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Purchase Cost (₹)"
+                      type="number"
+                      min={0}
+                      value={v.purchaseCostInr}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, purchaseCostInr: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                    <Input
+                      label="Min Stock Alert"
+                      type="number"
+                      min={0}
+                      value={v.lowStockThreshold}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((item, i) =>
+                            i === idx ? { ...item, lowStockThreshold: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Material, Specifications, Dimensions & Tax */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+              Material, Specifications, Dimensions & Tax
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Input
+                label="Leather Material"
+                value={form.leatherMaterial}
+                onChange={(e) => setForm({ ...form, leatherMaterial: e.target.value })}
+                required
+              />
+              <SelectDropdown
+                label="Tax Configuration"
+                value={form.taxRateBps}
+                onChange={(e) => setForm({ ...form, taxRateBps: e.target.value })}
+                options={TAX_OPTIONS}
+              />
+              <SelectDropdown
+                label="Size Chart"
+                value={form.sizeChart}
+                onChange={(e) => setForm({ ...form, sizeChart: e.target.value })}
+                placeholder="None"
+                options={[
+                  { value: '', label: 'None' },
+                  ...sizeCharts.map((sc) => ({ value: sc._id, label: sc.name })),
+                ]}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Input
+                label="Weight (grams)"
+                type="number"
+                min={0}
+                value={form.weightGrams}
+                onChange={(e) => setForm({ ...form, weightGrams: e.target.value })}
+              />
+              <Input
+                label="Length (cm)"
+                type="number"
+                min={0}
+                value={form.lengthCm}
+                onChange={(e) => setForm({ ...form, lengthCm: e.target.value })}
+              />
+              <Input
+                label="Width (cm)"
+                type="number"
+                min={0}
+                value={form.widthCm}
+                onChange={(e) => setForm({ ...form, widthCm: e.target.value })}
+              />
+              <Input
+                label="Height (cm)"
+                type="number"
+                min={0}
+                value={form.heightCm}
+                onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
+              />
+            </div>
+
+            <Input
+              label="Product Tags (Comma-separated)"
+              value={form.tagsText}
+              onChange={(e) => setForm({ ...form, tagsText: e.target.value })}
+              placeholder="handmade, full-grain, travel, gift"
+            />
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wider text-espresso-700">
+                  Specifications
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      specifications: [...prev.specifications, { key: '', value: '' }],
+                    }))
+                  }
+                >
+                  + Spec
+                </Button>
+              </div>
+              {form.specifications.map((spec, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                  <Input
+                    placeholder="Key (e.g. Hardware)"
+                    value={spec.key}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        specifications: prev.specifications.map((s, i) =>
+                          i === idx ? { ...s, key: e.target.value } : s
+                        ),
+                      }))
+                    }
+                  />
+                  <Input
+                    placeholder="Value (e.g. Solid Brass)"
+                    value={spec.value}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        specifications: prev.specifications.map((s, i) =>
+                          i === idx ? { ...s, value: e.target.value } : s
+                        ),
+                      }))
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        specifications: prev.specifications.filter((_, i) => i !== idx),
+                      }))
+                    }
+                  >
+                    ×
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Merchandising Flags, Status & Visibility */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+              Status, Visibility & Merchandising
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectDropdown
+                label="Product Status"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                options={STATUS_OPTIONS}
+              />
+              <SelectDropdown
+                label="Product Visibility"
+                value={form.visibility}
+                onChange={(e) => setForm({ ...form, visibility: e.target.value })}
+                options={VISIBILITY_OPTIONS}
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1 text-xs text-espresso-900">
+              {[
+                { key: 'isFeatured', label: 'Featured Product' },
+                { key: 'isTrending', label: 'Trending Product' },
+                { key: 'isNewArrival', label: 'New Arrival' },
+                { key: 'isBestseller', label: 'Best Seller' },
+                { key: 'taxInclusive', label: 'Tax Inclusive Pricing' },
+              ].map((flag) => (
+                <label key={flag.key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form[flag.key])}
+                    onChange={(e) => setForm({ ...form, [flag.key]: e.target.checked })}
+                    className="h-4 w-4 rounded border-beige-300"
+                  />
+                  {flag.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* SEO */}
+          <div className="space-y-3 rounded-xl border border-beige-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+              Search Engine Optimization (SEO)
+            </h3>
+            <Input
+              label="SEO Title"
+              value={form.seoTitle}
+              onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+              placeholder="e.g. Handcrafted Full-Grain Leather Tote | Tummala Atelier"
+            />
+            <Input
+              label="SEO Meta Description"
+              value={form.seoDescription}
+              onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
+              placeholder="150-160 character summary for search engines"
+            />
+            <Input
+              label="Canonical SEO URL"
+              value={form.seoCanonicalUrl}
+              onChange={(e) => setForm({ ...form, seoCanonicalUrl: e.target.value })}
+              placeholder="https://tummalagroup.com/product/..."
+            />
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <Button
               variant="secondary"
               disabled={uploading || creating || updating}
-              onClick={() => {
-                back();
-              }}
+              onClick={() => back()}
             >
               Cancel
             </Button>
@@ -426,6 +1287,7 @@ export default function AdminProductsPage() {
         </form>
       </ActionPage>
     );
+  }
 
   if (action === 'view')
     return (
@@ -442,29 +1304,33 @@ export default function AdminProductsPage() {
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-medium uppercase tracking-wider text-leather-600">
                   {viewTarget.category?.name || 'Uncategorized'}
+                  {viewTarget.subcategory ? ` / ${viewTarget.subcategory}` : ''} •{' '}
+                  {viewTarget.brand || 'Tummala Atelier'}
                 </p>
                 <p className="font-semibold text-espresso-900">{viewTarget.name}</p>
                 <p className="text-xs text-espresso-700">
-                  Material: {viewTarget.leatherMaterial || 'Full-Grain Leather'}
+                  Material: {viewTarget.leatherMaterial || 'Full-Grain Leather'} • Visibility:{' '}
+                  {viewTarget.visibility || 'public'}
                 </p>
                 <p className="text-xs text-espresso-700">
-                  SKU: {viewTarget.variants?.[0]?.sku || '—'} • Stock:{' '}
-                  {(viewTarget.variants || []).reduce(
-                    (sum, v) => sum + Math.max(0, v.stock - v.reservedStock),
-                    0
-                  )}
+                  SKU: {viewTarget.productSku || viewTarget.variants?.[0]?.sku || '—'} • Variants:{' '}
+                  {(viewTarget.variants || []).length}
                 </p>
                 <p className="font-semibold text-espresso-900">
                   {formatInr(viewTarget.variants?.[0]?.sellingPricePaise)}
                 </p>
               </div>
             </div>
-            {viewTarget.description && (
-              <p className="rounded-xl bg-beige-100/60 p-3 text-xs leading-relaxed text-espresso-700">
-                {viewTarget.description}
-              </p>
+            {viewTarget.shortDescription && (
+              <p className="text-xs font-medium text-espresso-800">{viewTarget.shortDescription}</p>
             )}
-            <div className="flex items-center justify-between pt-2">
+            {viewTarget.description && (
+              <div
+                className="rounded-xl bg-beige-100/60 p-3 text-xs leading-relaxed text-espresso-700"
+                dangerouslySetInnerHTML={{ __html: viewTarget.description }}
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <a
                 href={`/product/${viewTarget.slug}`}
                 target="_blank"
@@ -475,13 +1341,11 @@ export default function AdminProductsPage() {
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    openPage('edit', viewTarget._id);
-                  }}
-                >
+                <Button variant="secondary" size="sm" onClick={() => handleDuplicate(viewTarget)}>
+                  <Copy className="h-3.5 w-3.5" />
+                  Duplicate
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => openPage('edit', viewTarget._id)}>
                   Edit
                 </Button>
                 <Button variant="primary" size="sm" onClick={() => back()}>
@@ -495,31 +1359,49 @@ export default function AdminProductsPage() {
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SeoHead title="Products — Tummala Admin" />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-espresso-900">Products</h1>
           <p className="mt-1 text-sm text-espresso-700">
-            Manage leather products, variant SKUs, pricing, and publication status.
+            Manage leather products, variants, pricing, bulk imports, and SEO.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.txt"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <Button variant="secondary" size="sm" onClick={downloadSampleCsv}>
+            Sample CSV
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="h-4 w-4" />
+            Bulk Import
+          </Button>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() =>
-              exportToCsv('tummala-products.csv', products, [
-                { key: 'name', label: 'Name' },
-                { key: 'slug', label: 'Slug' },
-                { key: 'status', label: 'Status' },
-              ])
-            }
+            onClick={() => exportToCsv('tummala-products.csv', products, EXPORT_COLUMNS)}
+            disabled={!products.length}
           >
             <Download className="h-4 w-4" />
-            Export
+            CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => exportToExcel('tummala-products.xls', products, EXPORT_COLUMNS)}
+            disabled={!products.length}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Excel
           </Button>
           <Button variant="primary" size="sm" onClick={() => openPage('add')}>
             <Plus className="h-4 w-4" />
@@ -528,32 +1410,147 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <div className="w-64">
+      {/* Primary Search & Filter Bar */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-beige-200 bg-white p-3">
+        <div className="min-w-[220px] flex-1">
           <Input
             value={q}
-            onChange={(e) => {
-              filter('q', e.target.value);
-            }}
-            placeholder="Search name or SKU..."
+            onChange={(e) => filter('q', e.target.value)}
+            placeholder="Search name, SKU, brand, or slug..."
             leftIcon={<Search className="h-4 w-4" />}
           />
         </div>
         <div className="w-44">
           <SelectDropdown
             value={status}
-            onChange={(e) => {
-              filter('status', e.target.value);
-            }}
+            onChange={(e) => filter('status', e.target.value)}
+            options={[{ value: '', label: 'All Statuses' }, ...STATUS_OPTIONS]}
+          />
+        </div>
+        <div className="w-44">
+          <SelectDropdown
+            value={categoryFilter}
+            onChange={(e) => filter('category', e.target.value)}
             options={[
-              { value: '', label: 'All Statuses' },
-              { value: 'published', label: 'Published' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'archived', label: 'Archived' },
+              { value: '', label: 'All Categories' },
+              ...categories.map((c) => ({ value: c._id, label: c.name })),
             ]}
           />
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setShowMoreFilters((prev) => !prev)}
+        >
+          <Filter className="h-4 w-4" />
+          {showMoreFilters ? 'Hide Filters' : 'More Filters'}
+        </Button>
       </div>
+
+      {/* All 8 Product Filters Panel */}
+      {showMoreFilters && (
+        <div className="grid gap-3 rounded-xl border border-beige-200 bg-beige-50/50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label="Subcategory"
+            value={subcategoryFilter}
+            onChange={(e) => filter('subcategory', e.target.value)}
+            placeholder="e.g. Weekenders"
+          />
+          <Input
+            label="Brand"
+            value={brandFilter}
+            onChange={(e) => filter('brand', e.target.value)}
+            placeholder="e.g. Tummala Atelier"
+          />
+          <SelectDropdown
+            label="Stock Availability"
+            value={stockStatusFilter}
+            onChange={(e) => filter('stockStatus', e.target.value)}
+            options={[
+              { value: '', label: 'All Stock Levels' },
+              { value: 'in_stock', label: 'In Stock' },
+              { value: 'low_stock', label: 'Low Stock' },
+              { value: 'out_of_stock', label: 'Out of Stock' },
+            ]}
+          />
+          <SelectDropdown
+            label="Featured"
+            value={isFeaturedFilter}
+            onChange={(e) => filter('isFeatured', e.target.value)}
+            options={[
+              { value: '', label: 'All Products' },
+              { value: 'true', label: 'Featured Only' },
+              { value: 'false', label: 'Non-Featured' },
+            ]}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="Min Price ₹"
+              type="number"
+              value={minPriceFilter}
+              onChange={(e) => filter('minPrice', e.target.value)}
+              placeholder="0"
+            />
+            <Input
+              label="Max Price ₹"
+              type="number"
+              value={maxPriceFilter}
+              onChange={(e) => filter('maxPrice', e.target.value)}
+              placeholder="50000"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              label="Min Disc %"
+              type="number"
+              value={minDiscountFilter}
+              onChange={(e) => filter('minDiscount', e.target.value)}
+              placeholder="0"
+            />
+            <Input
+              label="Max Disc %"
+              type="number"
+              value={maxDiscountFilter}
+              onChange={(e) => filter('maxDiscount', e.target.value)}
+              placeholder="90"
+            />
+          </div>
+          <Input
+            label="Added From"
+            type="date"
+            value={fromFilter}
+            onChange={(e) => filter('from', e.target.value)}
+          />
+          <Input
+            label="Added To"
+            type="date"
+            value={toFilter}
+            onChange={(e) => filter('to', e.target.value)}
+          />
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Button variant="secondary" size="sm" onClick={() => setFilters({}, { replace: true })}>
+              Reset All Filters
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Update Bar */}
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-espresso-300 bg-beige-100 p-3 text-sm">
+          <span className="font-semibold text-espresso-900">
+            {selectedIds.length} product(s) selected
+          </span>
+          <div className="flex gap-2">
+            <Button variant="primary" size="sm" onClick={() => setBulkModalOpen(true)}>
+              Bulk Update Price / Stock / Status
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setSelectedIds([])}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      )}
 
       <DataTable
         columns={columns}
@@ -569,6 +1566,113 @@ export default function AdminProductsPage() {
         onPageChange={(n) => filter('page', n)}
       />
 
+      {/* Bulk Price, Inventory & Status Modal */}
+      <Dialog
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        title={`Bulk Update (${selectedIds.length} Products)`}
+      >
+        <form onSubmit={handleBulkSubmit} className="space-y-3">
+          <SelectDropdown
+            label="Set Status (Optional)"
+            value={bulkForm.status}
+            onChange={(e) => setBulkForm({ ...bulkForm, status: e.target.value })}
+            options={[{ value: '', label: 'Keep Existing' }, ...STATUS_OPTIONS]}
+          />
+          <SelectDropdown
+            label="Set Visibility (Optional)"
+            value={bulkForm.visibility}
+            onChange={(e) => setBulkForm({ ...bulkForm, visibility: e.target.value })}
+            options={[{ value: '', label: 'Keep Existing' }, ...VISIBILITY_OPTIONS]}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <SelectDropdown
+              label="Price Adjustment"
+              value={bulkForm.priceAction}
+              onChange={(e) => setBulkForm({ ...bulkForm, priceAction: e.target.value })}
+              options={[
+                { value: '', label: 'No Price Change' },
+                { value: 'percent_increase', label: 'Increase by %' },
+                { value: 'percent_decrease', label: 'Decrease by %' },
+                { value: 'set_selling_inr', label: 'Set Selling Price (₹)' },
+              ]}
+            />
+            <Input
+              label="Price Value"
+              type="number"
+              value={bulkForm.priceValue}
+              onChange={(e) => setBulkForm({ ...bulkForm, priceValue: e.target.value })}
+              placeholder="e.g. 10"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <SelectDropdown
+              label="Stock Adjustment"
+              value={bulkForm.stockAction}
+              onChange={(e) => setBulkForm({ ...bulkForm, stockAction: e.target.value })}
+              options={[
+                { value: '', label: 'No Stock Change' },
+                { value: 'add', label: 'Add Stock (+)' },
+                { value: 'subtract', label: 'Subtract Stock (-)' },
+                { value: 'set', label: 'Set Exact Stock' },
+              ]}
+            />
+            <Input
+              label="Stock Quantity"
+              type="number"
+              value={bulkForm.stockValue}
+              onChange={(e) => setBulkForm({ ...bulkForm, stockValue: e.target.value })}
+              placeholder="e.g. 5"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setBulkModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={bulkUpdating}>
+              Apply Bulk Update
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Bulk CSV Import Preview Modal */}
+      <Dialog
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        title={`Bulk Import Preview (${importRows.length} rows)`}
+      >
+        <div className="space-y-3 text-xs">
+          <p className="text-espresso-700">
+            Ready to import {importRows.length} product(s) into the catalog.
+          </p>
+          <div className="max-h-56 overflow-y-auto rounded-lg border border-beige-200 p-2">
+            {importRows.slice(0, 10).map((r, i) => (
+              <div key={i} className="flex justify-between border-b border-beige-100 py-1.5">
+                <span className="font-medium text-espresso-900">{r.name || r.Name || '—'}</span>
+                <span className="text-espresso-600">
+                  {r.sku || r.SKU || 'Auto SKU'} • ₹{r.sellingPriceInr || r.sellingPrice || '—'}
+                </span>
+              </div>
+            ))}
+            {importRows.length > 10 && (
+              <p className="pt-1 text-center text-espresso-600">
+                ...and {importRows.length - 10} more row(s)
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setImportModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" isLoading={bulkImporting} onClick={handleConfirmImport}>
+              Import Products
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Image Preview Modal */}
       <Dialog
         open={Boolean(previewProduct)}
         onClose={() => setPreviewProduct(null)}
@@ -612,6 +1716,7 @@ export default function AdminProductsPage() {
         )}
       </Dialog>
 
+      {/* Delete Confirmation Modal */}
       <Dialog
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

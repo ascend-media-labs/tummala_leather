@@ -25,10 +25,14 @@ export const adminApi = baseApi.injectEndpoints({
       providesTags: ['Analytics', 'Order', 'Product'],
     }),
     getAdminProducts: builder.query({
-      query: ({ q = '', status = '', page = 1 } = {}) => {
-        const params = new URLSearchParams({ page: String(page) });
-        if (q) params.set('q', q);
-        if (status) params.set('status', status);
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
+        if (!params.has('page')) params.set('page', '1');
         return `/admin/products?${params.toString()}`;
       },
       providesTags: ['Product'],
@@ -44,6 +48,18 @@ export const adminApi = baseApi.injectEndpoints({
     deleteAdminProduct: builder.mutation({
       query: (id) => ({ url: `/admin/products/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Product', 'Analytics'],
+    }),
+    duplicateAdminProduct: builder.mutation({
+      query: (id) => ({ url: `/admin/products/${id}/duplicate`, method: 'POST' }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    bulkUpdateAdminProducts: builder.mutation({
+      query: (body) => ({ url: '/admin/products/bulk-update', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Analytics', 'Storefront', 'Cart'],
+    }),
+    bulkImportAdminProducts: builder.mutation({
+      query: (body) => ({ url: '/admin/products/bulk-import', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Analytics', 'Storefront'],
     }),
     getAdminCategories: builder.query({
       query: () => '/admin/categories',
@@ -167,6 +183,9 @@ export const {
   useCreateAdminProductMutation,
   useUpdateAdminProductMutation,
   useDeleteAdminProductMutation,
+  useDuplicateAdminProductMutation,
+  useBulkUpdateAdminProductsMutation,
+  useBulkImportAdminProductsMutation,
   useGetAdminCategoriesQuery,
   useCreateAdminCategoryMutation,
   useUpdateAdminCategoryMutation,

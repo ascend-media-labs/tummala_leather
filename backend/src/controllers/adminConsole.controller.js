@@ -410,27 +410,141 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
 });
 
 export const listAdminProducts = asyncHandler(async (req, res) => {
-  const { q = '', status = '', page = 1, limit = 20 } = req.query;
+  const {
+    q = '',
+    status = '',
+    category = '',
+    subcategory = '',
+    brand = '',
+    minPrice = '',
+    maxPrice = '',
+    stockStatus = '',
+    isFeatured = '',
+    minDiscount = '',
+    maxDiscount = '',
+    from = '',
+    to = '',
+    page = 1,
+    limit = 20,
+  } = req.query;
   const pageNum = Math.max(1, Number(page) || 1);
-  const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
+  const limitNum = Math.min(500, Math.max(1, Number(limit) || 20));
 
   const filter = {};
   if (status) filter.status = status;
+  if (category) filter.category = category;
+  if (isFeatured === 'true') filter.isFeatured = true;
+  if (isFeatured === 'false') filter.isFeatured = false;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      const fDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fDt.setUTCHours(0, 0, 0, 0);
+      filter.createdAt.$gte = fDt;
+    }
+    if (to) {
+      const tDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) tDt.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = tDt;
+    }
+  }
   if (q.trim()) {
     const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ name: regex }, { 'variants.sku': regex }];
+    filter.$or = [
+      { name: regex },
+      { productSku: regex },
+      { slug: regex },
+      { brand: regex },
+      { 'variants.sku': regex },
+    ];
   }
 
-  const [products, total] = await Promise.all([
-    Product.find(filter)
-      .populate('category', 'name slug')
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum)
-      .lean(),
-    Product.countDocuments(filter),
-  ]);
+  const hasDerivedFilters =
+    subcategory.trim() ||
+    brand.trim() ||
+    minPrice !== '' ||
+    maxPrice !== '' ||
+    stockStatus ||
+    minDiscount !== '' ||
+    maxDiscount !== '';
 
+  if (!hasDerivedFilters) {
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate('category', 'name slug')
+        .populate('sizeChart', 'name')
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean(),
+      Product.countDocuments(filter),
+    ]);
+
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          products,
+          pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
+        },
+        'Admin products fetched'
+      )
+    );
+  }
+
+  const allMatching = await Product.find(filter)
+    .populate('category', 'name slug')
+    .populate('sizeChart', 'name')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const subLower = subcategory.trim().toLowerCase();
+  const brandLower = brand.trim().toLowerCase();
+  const minPaise = minPrice !== '' ? Number(minPrice) * 100 : null;
+  const maxPaise = maxPrice !== '' ? Number(maxPrice) * 100 : null;
+  const minDisc = minDiscount !== '' ? Number(minDiscount) : null;
+  const maxDisc = maxDiscount !== '' ? Number(maxDiscount) : null;
+
+  const filtered = allMatching.filter((p) => {
+    if (subLower && !String(p.subcategory || '').toLowerCase().includes(subLower)) {
+      return false;
+    }
+    if (brandLower && !String(p.brand || '').toLowerCase().includes(brandLower)) {
+      return false;
+    }
+    const v0 = p.variants?.[0] || {};
+    const selling = Number(v0.sellingPricePaise || 0);
+    const regular = Number(v0.regularPricePaise || selling || 0);
+    if (minPaise !== null && !Number.isNaN(minPaise) && selling < minPaise) return false;
+    if (maxPaise !== null && !Number.isNaN(maxPaise) && selling > maxPaise) return false;
+
+    const disc =
+      typeof p.discountPercent === 'number'
+        ? p.discountPercent
+        : regular > 0
+        ? Math.round(((regular - selling) / regular) * 100)
+        : 0;
+    if (minDisc !== null && !Number.isNaN(minDisc) && disc < minDisc) return false;
+    if (maxDisc !== null && !Number.isNaN(maxDisc) && disc > maxDisc) return false;
+
+    if (stockStatus) {
+      const totalAvail = (p.variants || []).reduce(
+        (sum, v) => sum + Math.max(0, Number(v.stock || 0) - Number(v.reservedStock || 0)),
+        0
+      );
+      const minThreshold = (p.variants || []).reduce(
+        (min, v) => Math.min(min, Number(v.lowStockThreshold ?? 5)),
+        Infinity
+      );
+      if (stockStatus === 'out_of_stock' && totalAvail > 0) return false;
+      if (stockStatus === 'low_stock' && (totalAvail <= 0 || totalAvail > minThreshold)) return false;
+      if (stockStatus === 'in_stock' && totalAvail <= 0) return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  const products = filtered.slice((pageNum - 1) * limitNum, pageNum * limitNum);
   return res.status(200).json(
     new ApiResponse(
       200,
@@ -472,6 +586,184 @@ export const deleteAdminProduct = asyncHandler(async (req, res) => {
   const product = await Product.findByIdAndDelete(req.params.id);
   if (!product) throw new ApiError(404, 'Product not found');
   return res.status(200).json(new ApiResponse(200, null, 'Product deleted'));
+});
+
+export const duplicateAdminProduct = asyncHandler(async (req, res) => {
+  const source = await Product.findById(req.params.id).lean();
+  if (!source) throw new ApiError(404, 'Product not found');
+
+  const suffix = Date.now().toString(36).toUpperCase().slice(-4);
+  const { _id, id, createdAt, updatedAt, ...rest } = source;
+  const clonedVariants = (source.variants || []).map((v, idx) => ({
+    ...v,
+    sku: ((v.sku || 'SKU') + '-COPY-' + suffix + (idx ? idx : '')),
+    reservedStock: 0,
+  }));
+
+  const duplicated = await Product.create({
+    ...rest,
+    category: source.category?._id || source.category,
+    sizeChart: source.sizeChart?._id || source.sizeChart || undefined,
+    name: source.name + ' (Copy)',
+    slug: source.slug + '-copy-' + suffix.toLowerCase(),
+    productSku: source.productSku ? (source.productSku + '-COPY-' + suffix) : undefined,
+    status: 'draft',
+    variants: clonedVariants,
+  });
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'PRODUCT_DUPLICATED',
+    entityType: 'Product',
+    entityId: duplicated._id.toString(),
+    after: { sourceId: String(source._id), name: duplicated.name },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(201).json(new ApiResponse(201, { product: duplicated }, 'Product duplicated'));
+});
+
+export const bulkUpdateAdminProducts = asyncHandler(async (req, res) => {
+  const {
+    productIds = [],
+    status = '',
+    visibility = '',
+    priceAction = '',
+    priceValue = 0,
+    stockAction = '',
+    stockValue = 0,
+  } = req.body;
+
+  if (!Array.isArray(productIds) || productIds.length === 0) {
+    throw new ApiError(400, 'Select at least one product');
+  }
+
+  const products = await Product.find({ _id: { $in: productIds } });
+  let updatedCount = 0;
+
+  for (const prod of products) {
+    if (status) prod.status = status;
+    if (visibility) prod.visibility = visibility;
+
+    if (priceAction || stockAction) {
+      const pVal = Number(priceValue) || 0;
+      const sVal = Math.round(Number(stockValue) || 0);
+      prod.variants = (prod.variants || []).map((v) => {
+        let selling = Number(v.sellingPricePaise || 0);
+        let regular = Number(v.regularPricePaise || selling);
+        if (priceAction === 'percent_increase') {
+          selling = Math.round(selling * (1 + pVal / 100));
+          regular = Math.max(regular, selling);
+        } else if (priceAction === 'percent_decrease') {
+          selling = Math.max(100, Math.round(selling * (1 - pVal / 100)));
+        } else if (priceAction === 'set_selling_inr') {
+          selling = Math.max(100, Math.round(pVal * 100));
+          regular = Math.max(regular, selling);
+        }
+
+        let stock = Number(v.stock || 0);
+        if (stockAction === 'add') stock = Math.max(0, stock + sVal);
+        else if (stockAction === 'subtract') stock = Math.max(0, stock - sVal);
+        else if (stockAction === 'set') stock = Math.max(0, sVal);
+
+        return { ...v, sellingPricePaise: selling, regularPricePaise: regular, stock };
+      });
+    }
+
+    await prod.save();
+    updatedCount += 1;
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { updatedCount }, 'Updated ' + updatedCount + ' product(s)'));
+});
+
+export const bulkImportAdminProducts = asyncHandler(async (req, res) => {
+  const { rows = [] } = req.body;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new ApiError(400, 'No product rows provided for import');
+  }
+
+  const categories = await Category.find().lean();
+  const catByNameOrSlug = new Map();
+  for (const c of categories) {
+    catByNameOrSlug.set(String(c._id), String(c._id));
+    if (c.name) catByNameOrSlug.set(c.name.toLowerCase().trim(), String(c._id));
+    if (c.slug) catByNameOrSlug.set(c.slug.toLowerCase().trim(), String(c._id));
+  }
+  const fallbackCatId = categories[0]?._id ? String(categories[0]._id) : undefined;
+
+  const created = [];
+  const errors = [];
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i] || {};
+    try {
+      const name = String(r.name || r.Name || '').trim();
+      if (!name) throw new Error('Missing product name');
+
+      const catKey = String(r.category || r.Category || '').toLowerCase().trim();
+      const categoryId = catByNameOrSlug.get(catKey) || catByNameOrSlug.get(String(r.category || '')) || fallbackCatId;
+
+      const regularInr = Number(r.regularPriceInr ?? r.regularPrice ?? r['Regular Price'] ?? 4999) || 4999;
+      const sellingInr = Number(r.sellingPriceInr ?? r.sellingPrice ?? r['Selling Price'] ?? regularInr) || regularInr;
+      const costInr = Number(r.purchaseCostInr ?? r.purchaseCost ?? r['Purchase Cost'] ?? 0) || 0;
+      const stock = Math.max(0, Math.round(Number(r.stock ?? r.Stock ?? 10) || 0));
+      const lowStockThreshold = Math.max(0, Math.round(Number(r.lowStockThreshold ?? 5) || 5));
+      const suffix = (Date.now().toString(36).slice(-3) + i).toUpperCase();
+      const sku = String(r.sku || r.SKU || ('TG-IMP-' + suffix)).trim().toUpperCase();
+      const slug =
+        String(r.slug || r.Slug || '')
+          .trim()
+          .toLowerCase() || (name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + suffix.toLowerCase());
+
+      const prod = await Product.create({
+        name,
+        slug,
+        productSku: String(r.productSku || sku).trim().toUpperCase(),
+        category: categoryId,
+        subcategory: String(r.subcategory || r.Subcategory || '').trim(),
+        brand: String(r.brand || r.Brand || 'Tummala Atelier').trim(),
+        shortDescription: String(r.shortDescription || '').trim(),
+        description: String(r.description || r.Description || name).trim(),
+        leatherMaterial: String(r.leatherMaterial || r.Material || 'Full-Grain Leather').trim(),
+        status: ['published', 'inactive', 'draft', 'archived'].includes(r.status) ? r.status : 'draft',
+        visibility: r.visibility || 'public',
+        isFeatured: String(r.isFeatured).toLowerCase() === 'true',
+        isTrending: String(r.isTrending).toLowerCase() === 'true',
+        isNewArrival: String(r.isNewArrival).toLowerCase() === 'true',
+        isBestseller: String(r.isBestseller).toLowerCase() === 'true',
+        tags: typeof r.tags === 'string' ? r.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+        variants: [
+          {
+            sku,
+            color: String(r.color || r.Color || 'Espresso').trim(),
+            size: String(r.size || r.Size || 'One Size').trim(),
+            regularPricePaise: Math.round(Math.max(regularInr, sellingInr) * 100),
+            sellingPricePaise: Math.round(sellingInr * 100),
+            purchaseCostPaise: Math.round(costInr * 100),
+            stock,
+            lowStockThreshold,
+            isActive: true,
+          },
+        ],
+      });
+      created.push(prod);
+    } catch (err) {
+      errors.push({ row: i + 1, name: r.name || r.Name || '', error: err.message });
+    }
+  }
+
+  return res.status(201).json(
+    new ApiResponse(
+      201,
+      { importedCount: created.length, errorCount: errors.length, errors },
+      'Imported ' + created.length + ' product(s)'
+    )
+  );
 });
 
 export const listAdminCategories = asyncHandler(async (_req, res) => {
