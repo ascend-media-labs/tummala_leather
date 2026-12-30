@@ -249,6 +249,34 @@ export const checkPincodeServiceability = asyncHandler(async (req, res) => {
   const { pincode } = req.params;
   const settings = isDbReady() ? await SiteSettings.findOne({ key: 'default' }).lean() : null;
   const pickupPincode = settings?.pickupPincode || '500033';
+  const cfg = settings?.shippingConfig || {};
+
+  const mode = cfg.serviceablePincodesMode || 'all';
+  const blocked = new Set((cfg.blockedPincodes || []).map((p) => String(p).trim()));
+  const allowed = new Set((cfg.allowedPincodes || []).map((p) => String(p).trim()));
+
+  if (mode === 'blacklist' && blocked.has(pincode)) {
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          200,
+          { pincode, serviceable: false, codAvailable: false },
+          `Delivery is currently unavailable to ${pincode}`
+        )
+      );
+  }
+  if (mode === 'whitelist' && allowed.size > 0 && !allowed.has(pincode)) {
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          200,
+          { pincode, serviceable: false, codAvailable: false },
+          `Delivery is currently unavailable to ${pincode}`
+        )
+      );
+  }
 
   const result = await shiprocketServiceability({
     pickupPincode,
@@ -256,13 +284,32 @@ export const checkPincodeServiceability = asyncHandler(async (req, res) => {
     weightKg: Number(req.query.weightKg) || 0.5,
   });
 
+  const codExcluded = new Set((cfg.codExcludedPincodes || []).map((p) => String(p).trim()));
+  const codAvailable =
+    Boolean(result.serviceable) &&
+    cfg.codEnabled !== false &&
+    !codExcluded.has(pincode);
+
+  const minDays = cfg.defaultEstimatedDaysMin ?? result.estimatedDaysMin ?? 3;
+  const maxDays = cfg.defaultEstimatedDaysMax ?? result.estimatedDaysMax ?? 6;
+  const now = Date.now();
+  const payload = {
+    ...result,
+    estimatedDaysMin: minDays,
+    estimatedDaysMax: maxDays,
+    estimatedDeliveryStart: new Date(now + minDays * 86400000).toISOString().slice(0, 10),
+    estimatedDeliveryEnd: new Date(now + maxDays * 86400000).toISOString().slice(0, 10),
+    codAvailable,
+    codFeePaise: cfg.codFeePaise || 0,
+  };
+
   if (!result.serviceable) {
     return res
       .status(200)
-      .json(new ApiResponse(200, result, `Delivery is currently unavailable to ${pincode}`));
+      .json(new ApiResponse(200, payload, `Delivery is currently unavailable to ${pincode}`));
   }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, result, `Delivery available to ${pincode}`));
+    .json(new ApiResponse(200, payload, `Delivery available to ${pincode}`));
 });

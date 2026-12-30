@@ -1,11 +1,22 @@
-import { useState } from 'react';
-import { RefreshCw, Truck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Eye,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Settings,
+  Trash2,
+  Truck,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
   Badge,
   Button,
   DataTable,
+  Dialog,
+  Input,
   SelectDropdown,
 } from '../../components/common/index.js';
 import {
@@ -16,6 +27,12 @@ import {
   useReconcileShipmentsMutation,
   useScheduleShipmentPickupMutation,
 } from '../../features/customer/orderApi.js';
+import {
+  useGetAdminReturnsQuery,
+  useGetAdminSettingsQuery,
+  useUpdateAdminReturnStatusMutation,
+  useUpdateAdminSettingsMutation,
+} from '../../features/admin/adminApi.js';
 
 const SHIPMENT_STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -23,21 +40,110 @@ const SHIPMENT_STATUS_OPTIONS = [
   { value: 'label_generated', label: 'AWB / Label Generated' },
   { value: 'pickup_scheduled', label: 'Pickup Scheduled' },
   { value: 'in_transit', label: 'In Transit' },
+  { value: 'out_for_delivery', label: 'Out for Delivery' },
   { value: 'delivered', label: 'Delivered' },
   { value: 'rto_initiated', label: 'RTO Initiated' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
 export default function AdminShipmentsPage() {
+  const [tab, setTab] = useState('shipments');
   const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [selectedShipment, setSelectedShipment] = useState(null);
+
   const { data, isLoading } = useGetAdminShipmentsQuery(status);
+  const { data: returnsData, isLoading: loadingReturns } = useGetAdminReturnsQuery(undefined, {
+    skip: tab !== 'returns',
+  });
+  const { data: settingsData } = useGetAdminSettingsQuery();
+
   const [assignAwb] = useAssignShipmentAwbMutation();
   const [generateLabel] = useGenerateShipmentLabelMutation();
   const [schedulePickup] = useScheduleShipmentPickupMutation();
   const [cancelShipment] = useCancelShipmentMutation();
   const [reconcile, { isLoading: reconciling }] = useReconcileShipmentsMutation();
+  const [updateReturnStatus] = useUpdateAdminReturnStatusMutation();
+  const [updateSettings, { isLoading: savingSettings }] = useUpdateAdminSettingsMutation();
 
-  const shipments = data?.data?.shipments || [];
+  const [rules, setRules] = useState({
+    defaultShippingFeeInr: 99,
+    freeShippingThresholdInr: 1999,
+    defaultEstimatedDaysMin: 3,
+    defaultEstimatedDaysMax: 6,
+    serviceablePincodesMode: 'all',
+    allowedPincodesText: '',
+    blockedPincodesText: '',
+    locationRates: [],
+    weightSlabs: [
+      { maxGrams: 500, feeInr: 79 },
+      { maxGrams: 1000, feeInr: 119 },
+      { maxGrams: 2500, feeInr: 179 },
+    ],
+    codEnabled: true,
+    codMinOrderInr: 0,
+    codMaxOrderInr: 15000,
+    codFeeInr: 0,
+    codExcludedPincodesText: '',
+  });
+
+  useEffect(() => {
+    const s = settingsData?.data?.settings;
+    if (!s) return;
+    const cfg = s.shippingConfig || {};
+    setRules({
+      defaultShippingFeeInr: Math.round((s.defaultShippingFeePaise ?? 9900) / 100),
+      freeShippingThresholdInr: Math.round((s.freeShippingThresholdPaise ?? 199900) / 100),
+      defaultEstimatedDaysMin: cfg.defaultEstimatedDaysMin ?? 3,
+      defaultEstimatedDaysMax: cfg.defaultEstimatedDaysMax ?? 6,
+      serviceablePincodesMode: cfg.serviceablePincodesMode || 'all',
+      allowedPincodesText: (cfg.allowedPincodes || []).join(', '),
+      blockedPincodesText: (cfg.blockedPincodes || []).join(', '),
+      locationRates: (cfg.locationRates || []).map((r) => ({
+        stateOrRegion: r.stateOrRegion || '',
+        feeInr: Math.round((r.feePaise || 0) / 100),
+        estimatedDaysMin: r.estimatedDaysMin ?? 3,
+        estimatedDaysMax: r.estimatedDaysMax ?? 6,
+      })),
+      weightSlabs: (cfg.weightSlabs?.length
+        ? cfg.weightSlabs
+        : [
+            { maxGrams: 500, feePaise: 7900 },
+            { maxGrams: 1000, feePaise: 11900 },
+            { maxGrams: 2500, feePaise: 17900 },
+          ]
+      ).map((w) => ({
+        maxGrams: w.maxGrams || 500,
+        feeInr: Math.round((w.feePaise || 0) / 100),
+      })),
+      codEnabled: cfg.codEnabled !== false,
+      codMinOrderInr: Math.round((cfg.codMinOrderPaise ?? 0) / 100),
+      codMaxOrderInr: Math.round((cfg.codMaxOrderPaise ?? 1500000) / 100),
+      codFeeInr: Math.round((cfg.codFeePaise ?? 0) / 100),
+      codExcludedPincodesText: (cfg.codExcludedPincodes || []).join(', '),
+    });
+  }, [settingsData]);
+
+  const shipments = useMemo(() => {
+    const list = data?.data?.shipments || [];
+    const qLower = q.trim().toLowerCase();
+    if (!qLower) return list;
+    return list.filter((s) =>
+      [
+        s.order?.orderNumber,
+        s.awbCode,
+        s.courierName,
+        s.order?.shippingAddress?.city,
+        s.order?.shippingAddress?.pincode,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(qLower)
+    );
+  }, [data, q]);
+
+  const returnsList = returnsData?.data?.returns || [];
 
   const handleAssignAwb = async (id) => {
     try {
@@ -54,7 +160,7 @@ export default function AdminShipmentsPage() {
       if (res.data?.labelUrl) {
         window.open(res.data.labelUrl, '_blank', 'noopener,noreferrer');
       }
-      toast.success('Label ready');
+      toast.success('Shipping label ready');
     } catch (err) {
       toast.error(err?.data?.message || 'Failed to generate label');
     }
@@ -86,6 +192,62 @@ export default function AdminShipmentsPage() {
       );
     } catch (err) {
       toast.error(err?.data?.message || 'Reconciliation failed');
+    }
+  };
+
+  const handleScheduleReturnPickup = async (ret) => {
+    try {
+      await updateReturnStatus({
+        id: ret._id,
+        status: 'pickup_scheduled',
+        adminNotes: 'Reverse pickup scheduled from Shipping & Delivery console',
+      }).unwrap();
+      toast.success('Reverse return pickup scheduled');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to schedule return pickup');
+    }
+  };
+
+  const handleSaveRules = async (e) => {
+    e.preventDefault();
+    const parsePins = (txt) =>
+      txt
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+    try {
+      await updateSettings({
+        defaultShippingFeePaise: Math.round(Number(rules.defaultShippingFeeInr || 0) * 100),
+        freeShippingThresholdPaise: Math.round(Number(rules.freeShippingThresholdInr || 0) * 100),
+        shippingConfig: {
+          serviceablePincodesMode: rules.serviceablePincodesMode,
+          allowedPincodes: parsePins(rules.allowedPincodesText),
+          blockedPincodes: parsePins(rules.blockedPincodesText),
+          defaultEstimatedDaysMin: Number(rules.defaultEstimatedDaysMin) || 3,
+          defaultEstimatedDaysMax: Number(rules.defaultEstimatedDaysMax) || 6,
+          locationRates: rules.locationRates
+            .filter((r) => r.stateOrRegion.trim())
+            .map((r) => ({
+              stateOrRegion: r.stateOrRegion.trim(),
+              feePaise: Math.round(Number(r.feeInr || 0) * 100),
+              estimatedDaysMin: Number(r.estimatedDaysMin) || 3,
+              estimatedDaysMax: Number(r.estimatedDaysMax) || 6,
+            })),
+          weightSlabs: rules.weightSlabs.map((w) => ({
+            maxGrams: Number(w.maxGrams) || 500,
+            feePaise: Math.round(Number(w.feeInr || 0) * 100),
+          })),
+          codEnabled: Boolean(rules.codEnabled),
+          codMinOrderPaise: Math.round(Number(rules.codMinOrderInr || 0) * 100),
+          codMaxOrderPaise: Math.round(Number(rules.codMaxOrderInr || 0) * 100),
+          codFeePaise: Math.round(Number(rules.codFeeInr || 0) * 100),
+          codExcludedPincodes: parsePins(rules.codExcludedPincodesText),
+        },
+      }).unwrap();
+      toast.success('Shipping & COD rules saved');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to save shipping rules');
     }
   };
 
@@ -139,6 +301,10 @@ export default function AdminShipmentsPage() {
       header: 'Actions',
       render: (row) => (
         <div className="flex flex-wrap gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => setSelectedShipment(row)}>
+            <Eye className="h-3.5 w-3.5" />
+            Track
+          </Button>
           {!row.awbCode && row.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={() => handleAssignAwb(row._id)}>
               Assign AWB
@@ -166,42 +332,475 @@ export default function AdminShipmentsPage() {
     },
   ];
 
+  const returnColumns = [
+    {
+      key: 'order',
+      header: 'Order',
+      render: (r) => <span className="font-semibold">{r.order?.orderNumber || '—'}</span>,
+    },
+    {
+      key: 'customer',
+      header: 'Customer',
+      render: (r) => r.user?.name || '—',
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (r) => <span className="capitalize">{r.type || 'return'}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (r) => <Badge variant="tan">{String(r.status || '').replace(/_/g, ' ')}</Badge>,
+    },
+    {
+      key: 'actions',
+      header: 'Pickup Action',
+      render: (r) =>
+        ['requested', 'approved'].includes(r.status) ? (
+          <Button variant="primary" size="sm" onClick={() => handleScheduleReturnPickup(r)}>
+            Schedule Return Pickup
+          </Button>
+        ) : (
+          <span className="text-xs text-espresso-600">{r.reverseAwbCode || 'Processed'}</span>
+        ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <SeoHead title="Shipments — Tummala Admin" />
+      <SeoHead title="Shipping & Delivery — Tummala Admin" />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-espresso-900">
             <Truck className="h-5 w-5 text-leather-600" />
-            Shipments & Pan-India Dispatch
+            Shipping &amp; Delivery Management
           </h1>
           <p className="mt-1 text-sm text-espresso-700">
-            Shiprocket Sandbox mode active. Assign AWB, generate labels, and schedule pickups.
+            Manage shipments, tracking sync, labels, return pickups, shipping rates, and COD rules.
           </p>
         </div>
 
         <Button variant="secondary" isLoading={reconciling} onClick={handleReconcile}>
           <RefreshCw className="h-4 w-4" />
-          Reconcile Tracking
+          Sync Delivery Status
         </Button>
       </div>
 
-      <div className="w-52">
-        <SelectDropdown
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          options={SHIPMENT_STATUS_OPTIONS}
-        />
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-beige-200">
+        <button
+          type="button"
+          onClick={() => setTab('shipments')}
+          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium ${
+            tab === 'shipments'
+              ? 'border-espresso-900 text-espresso-900'
+              : 'border-transparent text-espresso-600 hover:text-espresso-900'
+          }`}
+        >
+          <Truck className="h-4 w-4" />
+          Shipments &amp; Tracking
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('returns')}
+          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium ${
+            tab === 'returns'
+              ? 'border-espresso-900 text-espresso-900'
+              : 'border-transparent text-espresso-600 hover:text-espresso-900'
+          }`}
+        >
+          <RotateCcw className="h-4 w-4" />
+          Return Pickups
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('rules')}
+          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium ${
+            tab === 'rules'
+              ? 'border-espresso-900 text-espresso-900'
+              : 'border-transparent text-espresso-600 hover:text-espresso-900'
+          }`}
+        >
+          <Settings className="h-4 w-4" />
+          Shipping &amp; COD Rules
+        </button>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={shipments}
-        isLoading={isLoading}
-        emptyTitle="No shipments created yet"
-        emptyDescription="Create shipments from confirmed orders in the Orders tab."
-      />
+      {tab === 'shipments' && (
+        <>
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-beige-200 bg-white p-3">
+            <div className="min-w-[220px] flex-1">
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search Order ID, AWB, courier, city, or pincode..."
+                leftIcon={<Search className="h-4 w-4" />}
+              />
+            </div>
+            <div className="w-52">
+              <SelectDropdown
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                options={SHIPMENT_STATUS_OPTIONS}
+              />
+            </div>
+          </div>
+
+          <DataTable
+            columns={columns}
+            data={shipments}
+            isLoading={isLoading}
+            emptyTitle="No shipments created yet"
+            emptyDescription="Create shipments from confirmed orders in the Orders tab."
+          />
+        </>
+      )}
+
+      {tab === 'returns' && (
+        <DataTable
+          columns={returnColumns}
+          data={returnsList}
+          isLoading={loadingReturns}
+          emptyTitle="No return pickups pending"
+          emptyDescription="Approved return requests ready for reverse pickup appear here."
+        />
+      )}
+
+      {tab === 'rules' && (
+        <form onSubmit={handleSaveRules} className="space-y-6">
+          {/* Base Shipping & Delivery Window */}
+          <div className="space-y-4 rounded-2xl border border-beige-200 bg-white p-5">
+            <h2 className="text-sm font-semibold text-espresso-900">
+              Shipping Charges, Threshold &amp; Delivery Window
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <Input
+                label="Default Shipping Fee (₹)"
+                type="number"
+                min={0}
+                value={rules.defaultShippingFeeInr}
+                onChange={(e) => setRules({ ...rules, defaultShippingFeeInr: e.target.value })}
+              />
+              <Input
+                label="Free Shipping Threshold (₹)"
+                type="number"
+                min={0}
+                value={rules.freeShippingThresholdInr}
+                onChange={(e) => setRules({ ...rules, freeShippingThresholdInr: e.target.value })}
+              />
+              <Input
+                label="Est. Delivery Min (Days)"
+                type="number"
+                min={1}
+                value={rules.defaultEstimatedDaysMin}
+                onChange={(e) => setRules({ ...rules, defaultEstimatedDaysMin: e.target.value })}
+              />
+              <Input
+                label="Est. Delivery Max (Days)"
+                type="number"
+                min={1}
+                value={rules.defaultEstimatedDaysMax}
+                onChange={(e) => setRules({ ...rules, defaultEstimatedDaysMax: e.target.value })}
+              />
+            </div>
+          </div>
+
+          {/* Pincode Serviceability */}
+          <div className="space-y-4 rounded-2xl border border-beige-200 bg-white p-5">
+            <h2 className="text-sm font-semibold text-espresso-900">
+              Pincode-Based Delivery Availability
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectDropdown
+                label="Serviceability Mode"
+                value={rules.serviceablePincodesMode}
+                onChange={(e) => setRules({ ...rules, serviceablePincodesMode: e.target.value })}
+                options={[
+                  { value: 'all', label: 'Pan-India (All Valid Pincodes)' },
+                  { value: 'blacklist', label: 'Pan-India Except Blocked Pincodes' },
+                  { value: 'whitelist', label: 'Only Whitelisted Pincodes' },
+                ]}
+              />
+              {rules.serviceablePincodesMode === 'blacklist' && (
+                <Input
+                  label="Blocked Pincodes (Comma-separated)"
+                  value={rules.blockedPincodesText}
+                  onChange={(e) => setRules({ ...rules, blockedPincodesText: e.target.value })}
+                  placeholder="123456, 789012"
+                />
+              )}
+              {rules.serviceablePincodesMode === 'whitelist' && (
+                <Input
+                  label="Allowed Pincodes (Comma-separated)"
+                  value={rules.allowedPincodesText}
+                  onChange={(e) => setRules({ ...rules, allowedPincodesText: e.target.value })}
+                  placeholder="500033, 400001, 560001"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Location-wise & Weight-based Shipping Charges */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-3 rounded-2xl border border-beige-200 bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-espresso-900">
+                  Location-Wise Shipping Charges
+                </h2>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setRules((prev) => ({
+                      ...prev,
+                      locationRates: [
+                        ...prev.locationRates,
+                        { stateOrRegion: '', feeInr: 99, estimatedDaysMin: 3, estimatedDaysMax: 6 },
+                      ],
+                    }))
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Region
+                </Button>
+              </div>
+              {rules.locationRates.length === 0 && (
+                <p className="text-xs text-espresso-600">
+                  No regional overrides configured. Default shipping charge applies.
+                </p>
+              )}
+              {rules.locationRates.map((lr, idx) => (
+                <div key={idx} className="grid grid-cols-[1.5fr_1fr_1fr_auto] items-end gap-2">
+                  <Input
+                    label="State / Region"
+                    value={lr.stateOrRegion}
+                    onChange={(e) =>
+                      setRules((prev) => ({
+                        ...prev,
+                        locationRates: prev.locationRates.map((x, i) =>
+                          i === idx ? { ...x, stateOrRegion: e.target.value } : x
+                        ),
+                      }))
+                    }
+                    placeholder="e.g. Telangana"
+                  />
+                  <Input
+                    label="Fee (₹)"
+                    type="number"
+                    value={lr.feeInr}
+                    onChange={(e) =>
+                      setRules((prev) => ({
+                        ...prev,
+                        locationRates: prev.locationRates.map((x, i) =>
+                          i === idx ? { ...x, feeInr: e.target.value } : x
+                        ),
+                      }))
+                    }
+                  />
+                  <Input
+                    label="Max Days"
+                    type="number"
+                    value={lr.estimatedDaysMax}
+                    onChange={(e) =>
+                      setRules((prev) => ({
+                        ...prev,
+                        locationRates: prev.locationRates.map((x, i) =>
+                          i === idx ? { ...x, estimatedDaysMax: e.target.value } : x
+                        ),
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRules((prev) => ({
+                        ...prev,
+                        locationRates: prev.locationRates.filter((_, i) => i !== idx),
+                      }))
+                    }
+                    className="mb-1 rounded-lg p-2 text-red-600 hover:bg-beige-100"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3 rounded-2xl border border-beige-200 bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-espresso-900">
+                  Weight-Based Shipping Slabs
+                </h2>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setRules((prev) => ({
+                      ...prev,
+                      weightSlabs: [...prev.weightSlabs, { maxGrams: 1000, feeInr: 129 }],
+                    }))
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Slab
+                </Button>
+              </div>
+              {rules.weightSlabs.map((ws, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <Input
+                    label="Up to Weight (g)"
+                    type="number"
+                    value={ws.maxGrams}
+                    onChange={(e) =>
+                      setRules((prev) => ({
+                        ...prev,
+                        weightSlabs: prev.weightSlabs.map((x, i) =>
+                          i === idx ? { ...x, maxGrams: e.target.value } : x
+                        ),
+                      }))
+                    }
+                  />
+                  <Input
+                    label="Shipping Fee (₹)"
+                    type="number"
+                    value={ws.feeInr}
+                    onChange={(e) =>
+                      setRules((prev) => ({
+                        ...prev,
+                        weightSlabs: prev.weightSlabs.map((x, i) =>
+                          i === idx ? { ...x, feeInr: e.target.value } : x
+                        ),
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRules((prev) => ({
+                        ...prev,
+                        weightSlabs: prev.weightSlabs.filter((_, i) => i !== idx),
+                      }))
+                    }
+                    className="mb-1 rounded-lg p-2 text-red-600 hover:bg-beige-100"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* COD Configuration */}
+          <div className="space-y-4 rounded-2xl border border-beige-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-espresso-900">
+                Cash on Delivery (COD) Availability
+              </h2>
+              <label className="flex items-center gap-2 text-xs font-medium text-espresso-900">
+                <input
+                  type="checkbox"
+                  checked={rules.codEnabled}
+                  onChange={(e) => setRules({ ...rules, codEnabled: e.target.checked })}
+                  className="h-4 w-4 rounded border-beige-300"
+                />
+                Enable COD
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <Input
+                label="COD Min Order (₹)"
+                type="number"
+                min={0}
+                value={rules.codMinOrderInr}
+                onChange={(e) => setRules({ ...rules, codMinOrderInr: e.target.value })}
+              />
+              <Input
+                label="COD Max Order (₹)"
+                type="number"
+                min={0}
+                value={rules.codMaxOrderInr}
+                onChange={(e) => setRules({ ...rules, codMaxOrderInr: e.target.value })}
+              />
+              <Input
+                label="COD Handling Fee (₹)"
+                type="number"
+                min={0}
+                value={rules.codFeeInr}
+                onChange={(e) => setRules({ ...rules, codFeeInr: e.target.value })}
+              />
+              <Input
+                label="COD-Excluded Pincodes"
+                value={rules.codExcludedPincodesText}
+                onChange={(e) => setRules({ ...rules, codExcludedPincodesText: e.target.value })}
+                placeholder="Comma-separated"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" isLoading={savingSettings}>
+              Save Shipping &amp; COD Rules
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* Tracking Details Modal */}
+      <Dialog
+        open={Boolean(selectedShipment)}
+        onClose={() => setSelectedShipment(null)}
+        title={`Shipment Tracking — ${selectedShipment?.order?.orderNumber || ''}`}
+      >
+        {selectedShipment && (
+          <div className="space-y-3 text-xs">
+            <dl className="grid grid-cols-2 gap-2 rounded-xl border border-beige-200 bg-beige-50/50 p-3">
+              <div>
+                <dt className="text-espresso-600">Courier Partner</dt>
+                <dd className="font-semibold text-espresso-900">
+                  {selectedShipment.courierName || selectedShipment.provider || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-espresso-600">AWB / Tracking ID</dt>
+                <dd className="font-mono font-semibold text-espresso-900">
+                  {selectedShipment.awbCode || 'Unassigned'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-espresso-600">Status</dt>
+                <dd className="capitalize font-medium text-espresso-900">
+                  {String(selectedShipment.status || '').replace(/_/g, ' ')}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-espresso-600">Package Weight</dt>
+                <dd className="font-medium text-espresso-900">
+                  {selectedShipment.weightGrams ? `${selectedShipment.weightGrams} g` : '—'}
+                </dd>
+              </div>
+            </dl>
+            {selectedShipment.trackingUrl && (
+              <a
+                href={selectedShipment.trackingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block font-medium text-leather-600 hover:underline"
+              >
+                Open Courier Tracking Link →
+              </a>
+            )}
+            <div className="flex justify-end pt-2">
+              <Button variant="secondary" size="sm" onClick={() => setSelectedShipment(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

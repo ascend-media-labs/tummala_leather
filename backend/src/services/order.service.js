@@ -142,6 +142,41 @@ export async function placeOrderFromCart({
 
   const isCod = paymentMethod === 'cod';
   const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const shipCfg = settings?.shippingConfig || {};
+
+  const mode = shipCfg.serviceablePincodesMode || 'all';
+  const deliveryPin = String(addressSnapshot.pincode || '').trim();
+  if (
+    (mode === 'blacklist' && (shipCfg.blockedPincodes || []).includes(deliveryPin)) ||
+    (mode === 'whitelist' &&
+      (shipCfg.allowedPincodes || []).length > 0 &&
+      !(shipCfg.allowedPincodes || []).includes(deliveryPin))
+  ) {
+    throw new ApiError(400, `Delivery is not available to pincode ${deliveryPin}`);
+  }
+
+  if (isCod) {
+    if (shipCfg.codEnabled === false) {
+      throw new ApiError(400, 'Cash on Delivery is currently disabled');
+    }
+    if ((shipCfg.codExcludedPincodes || []).includes(deliveryPin)) {
+      throw new ApiError(400, `Cash on Delivery is not available for pincode ${deliveryPin}`);
+    }
+    const orderTotal = cartState.summary?.grandTotalPaise || 0;
+    if (shipCfg.codMinOrderPaise && orderTotal < shipCfg.codMinOrderPaise) {
+      throw new ApiError(
+        400,
+        `Minimum order of ₹${Math.ceil(shipCfg.codMinOrderPaise / 100)} required for COD`
+      );
+    }
+    if (shipCfg.codMaxOrderPaise && orderTotal > shipCfg.codMaxOrderPaise) {
+      throw new ApiError(
+        400,
+        `Cash on Delivery is only available up to ₹${Math.floor(shipCfg.codMaxOrderPaise / 100)}`
+      );
+    }
+  }
+
   const taxRateBps = settings?.taxRateBps ?? 1800;
 
   const orderItems = cartState.items.map((item) => {
