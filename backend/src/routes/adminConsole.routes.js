@@ -29,6 +29,7 @@ import {
   markAdminNotificationsRead,
   moderateAdminReview,
   reconcileAdminRefunds,
+  reorderAdminCategories,
   updateAdminCategory,
   updateAdminProduct,
   updateAdminPrivacyRequest,
@@ -51,6 +52,7 @@ router.delete('/products/:id', deleteAdminProduct);
 
 router.get('/categories', listAdminCategories);
 router.post('/categories', createAdminCategory);
+router.post('/categories/reorder', reorderAdminCategories);
 router.patch('/categories/:id', updateAdminCategory);
 router.delete('/categories/:id', deleteAdminCategory);
 

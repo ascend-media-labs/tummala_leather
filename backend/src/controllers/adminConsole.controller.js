@@ -767,27 +767,99 @@ export const bulkImportAdminProducts = asyncHandler(async (req, res) => {
 });
 
 export const listAdminCategories = asyncHandler(async (_req, res) => {
-  const categories = await Category.find().sort({ sortOrder: 1, name: 1 }).lean();
-  return res.status(200).json(new ApiResponse(200, { categories }, 'Categories fetched'));
+  const [categories, products] = await Promise.all([
+    Category.find().populate('parentCategory', 'name slug').sort({ sortOrder: 1, name: 1 }).lean(),
+    Product.find().select('category status').lean(),
+  ]);
+
+  const totalByCat = new Map();
+  const activeByCat = new Map();
+  for (const p of products) {
+    const cId = p.category ? String(p.category?._id || p.category) : null;
+    if (!cId) continue;
+    totalByCat.set(cId, (totalByCat.get(cId) || 0) + 1);
+    if (p.status === 'published') {
+      activeByCat.set(cId, (activeByCat.get(cId) || 0) + 1);
+    }
+  }
+
+  const enriched = categories.map((c) => ({
+    ...c,
+    productCount: totalByCat.get(String(c._id)) || 0,
+    activeProductCount: activeByCat.get(String(c._id)) || 0,
+  }));
+
+  return res.status(200).json(new ApiResponse(200, { categories: enriched }, 'Categories fetched'));
 });
 
 export const createAdminCategory = asyncHandler(async (req, res) => {
-  const category = await Category.create(req.body);
+  const body = { ...req.body };
+  if (!body.parentCategory) body.parentCategory = null;
+  const category = await Category.create(body);
   return res.status(201).json(new ApiResponse(201, { category }, 'Category created'));
 });
 
 export const updateAdminCategory = asyncHandler(async (req, res) => {
+  const body = { ...req.body };
+  if (body.parentCategory === '') body.parentCategory = null;
+  if (body.parentCategory && String(body.parentCategory) === String(req.params.id)) {
+    throw new ApiError(400, 'A category cannot be its own parent');
+  }
   const category = await Category.findByIdAndUpdate(
     req.params.id,
-    { $set: req.body },
+    { $set: body },
     { new: true, runValidators: true }
   );
   if (!category) throw new ApiError(404, 'Category not found');
   return res.status(200).json(new ApiResponse(200, { category }, 'Category updated'));
 });
 
+export const reorderAdminCategories = asyncHandler(async (req, res) => {
+  const { order = [] } = req.body;
+  if (!Array.isArray(order) || order.length === 0) {
+    throw new ApiError(400, 'Order array is required');
+  }
+  for (let i = 0; i < order.length; i += 1) {
+    const item = order[i];
+    const id = typeof item === 'string' ? item : item?.id;
+    const sortOrder = typeof item === 'object' && item?.sortOrder !== undefined ? Number(item.sortOrder) : i;
+    if (id) {
+      await Category.findByIdAndUpdate(id, { $set: { sortOrder } });
+    }
+  }
+  return res.status(200).json(new ApiResponse(200, null, 'Categories reordered'));
+});
+
 export const deleteAdminCategory = asyncHandler(async (req, res) => {
-  const deleted = await Category.findByIdAndDelete(req.params.id);
+  const targetId = req.params.id;
+  const reassignTo = req.query.reassignTo || req.body?.reassignTo || '';
+
+  const assignedProducts = await Product.find({ category: targetId }).select('_id status').lean();
+  const activeCount = assignedProducts.filter((p) => p.status !== 'archived').length;
+
+  if (assignedProducts.length > 0) {
+    if (!reassignTo) {
+      throw new ApiError(
+        400,
+        `Cannot delete category with ${activeCount || assignedProducts.length} assigned product(s). Reassign products to another category first.`
+      );
+    }
+    if (String(reassignTo) === String(targetId)) {
+      throw new ApiError(400, 'Cannot reassign products to the category being deleted');
+    }
+    const targetCat = await Category.findById(reassignTo).lean();
+    if (!targetCat) {
+      throw new ApiError(404, 'Reassignment target category not found');
+    }
+    await Product.updateMany({ category: targetId }, { $set: { category: reassignTo } });
+  }
+
+  await Category.updateMany(
+    { parentCategory: targetId },
+    { $set: { parentCategory: reassignTo || null } }
+  );
+
+  const deleted = await Category.findByIdAndDelete(targetId);
   if (!deleted) throw new ApiError(404, 'Category not found');
   return res.status(200).json(new ApiResponse(200, null, 'Category deleted'));
 });

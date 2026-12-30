@@ -74,7 +74,20 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Category', 'Storefront'],
     }),
     deleteAdminCategory: builder.mutation({
-      query: (id) => ({ url: `/admin/categories/${id}`, method: 'DELETE' }),
+      query: (arg) => {
+        const id = typeof arg === 'string' ? arg : arg.id;
+        const reassignTo = typeof arg === 'object' ? arg.reassignTo : '';
+        return {
+          url: reassignTo
+            ? `/admin/categories/${id}?reassignTo=${encodeURIComponent(reassignTo)}`
+            : `/admin/categories/${id}`,
+          method: 'DELETE',
+        };
+      },
+      invalidatesTags: ['Category', 'Storefront', 'Product'],
+    }),
+    reorderAdminCategories: builder.mutation({
+      query: (order) => ({ url: '/admin/categories/reorder', method: 'POST', body: { order } }),
       invalidatesTags: ['Category', 'Storefront'],
     }),
     getAdminSizeCharts: builder.query({
@@ -190,6 +203,7 @@ export const {
   useCreateAdminCategoryMutation,
   useUpdateAdminCategoryMutation,
   useDeleteAdminCategoryMutation,
+  useReorderAdminCategoriesMutation,
   useGetAdminSizeChartsQuery,
   useCreateAdminSizeChartMutation,
   useUpdateAdminSizeChartMutation,

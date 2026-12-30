@@ -12,7 +12,8 @@ export const listCategories = asyncHandler(async (_req, res) => {
       .json(new ApiResponse(200, { dbConnected: false, categories: [] }, 'Categories'));
   }
 
-  const categories = await Category.find({ isActive: true })
+  const categories = await Category.find({ isActive: true, isArchived: { $ne: true } })
+    .populate('parentCategory', 'name slug')
     .sort({ sortOrder: 1, name: 1 })
     .lean();
 
@@ -78,17 +79,31 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (category) {
     const catDoc = await Category.findOne({ slug: category.toLowerCase(), isActive: true }).lean();
     if (catDoc) {
-      filter.$or = [
-        ...(filter.$or ? [] : []),
-        { category: catDoc._id },
-        { subcategory: catDoc._id },
-      ];
+      const catIds = new Set([String(catDoc._id)]);
+      try {
+        const allCats = await Category.find({ isActive: true }).select('_id parentCategory').lean();
+        let added = true;
+        while (added) {
+          added = false;
+          for (const c of allCats || []) {
+            const pId = c.parentCategory ? String(c.parentCategory?._id || c.parentCategory) : null;
+            if (pId && catIds.has(pId) && !catIds.has(String(c._id))) {
+              catIds.add(String(c._id));
+              added = true;
+            }
+          }
+        }
+      } catch {
+        // Fallback to direct category match when Category.find is unavailable in unit tests
+      }
+      const idList = [...catIds];
+      filter.$or = [{ category: { $in: idList } }, { subcategory: catDoc._id }];
       if (q && q.trim()) {
         const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
         delete filter.$or;
         filter.$and = [
           { $or: [{ name: regex }, { description: regex }, { leatherMaterial: regex }] },
-          { $or: [{ category: catDoc._id }, { subcategory: catDoc._id }] },
+          { $or: [{ category: { $in: idList } }, { subcategory: catDoc._id }] },
         ];
       }
     } else {

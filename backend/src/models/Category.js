@@ -7,6 +7,11 @@ const Category = createMySqlModel({
   defaults: {
     sortOrder: 0,
     isActive: true,
+    isFeatured: false,
+    isArchived: false,
+    icon: '',
+    bannerUrl: '',
+    seo: { title: '', description: '', canonicalUrl: '' },
   },
   prepareDoc: (doc) => {
     if (doc.slug) doc.slug = String(doc.slug).trim().toLowerCase();
