@@ -21,6 +21,7 @@ import {
   Refund,
   ReturnRequest,
   Review,
+  Shipment,
   SiteSettings,
   SizeChart,
   User,
@@ -1755,4 +1756,596 @@ export const markAdminNotificationsRead = asyncHandler(async (_req, res) => {
     { $set: { isRead: true, readAt: new Date() } }
   );
   return res.status(200).json(new ApiResponse(200, null, 'Notifications marked read'));
+});
+
+function buildDateWindow(from, to) {
+  const now = new Date();
+  let start = from ? new Date(from) : new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000);
+  let end = to ? new Date(to) : now;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(from || ''))) start.setUTCHours(0, 0, 0, 0);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(to || ''))) end.setUTCHours(23, 59, 59, 999);
+  if (Number.isNaN(start.getTime())) start = new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000);
+  if (Number.isNaN(end.getTime())) end = now;
+  return { start, end };
+}
+
+function getBucketKey(dt, granularity) {
+  const d = new Date(dt);
+  if (Number.isNaN(d.getTime())) return 'unknown';
+  if (granularity === 'yearly') return String(d.getUTCFullYear());
+  if (granularity === 'monthly') return d.toISOString().slice(0, 7);
+  if (granularity === 'weekly') return getIsoWeekKey(d);
+  return d.toISOString().slice(0, 10);
+}
+
+function computePctGrowth(curr, prev) {
+  if (!prev) return curr > 0 ? 100 : 0;
+  return Math.round(((curr - prev) / prev) * 1000) / 10;
+}
+
+export const getAdminSalesReports = asyncHandler(async (req, res) => {
+  const {
+    from = '',
+    to = '',
+    granularity = 'daily',
+    product = '',
+    category = '',
+    customer = '',
+    paymentMethod = '',
+    orderStatus = '',
+    comparePrevious = 'true',
+  } = req.query;
+
+  const { start, end } = buildDateWindow(from, to);
+  const spanMs = Math.max(24 * 60 * 60 * 1000, end.getTime() - start.getTime() + 1);
+  const prevEnd = new Date(start.getTime() - 1);
+  const prevStart = new Date(prevEnd.getTime() - spanMs + 1);
+
+  if (!isDbReady()) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          dbConnected: false,
+          financials: {
+            grossSalesPaise: 0,
+            totalDiscountsPaise: 0,
+            totalRefundsPaise: 0,
+            netSalesPaise: 0,
+            taxCollectedPaise: 0,
+            shippingRevenuePaise: 0,
+            cashCollectedPaise: 0,
+            cogsPaise: 0,
+            gatewayChargesPaise: 0,
+            shippingExpensesPaise: 0,
+            grossProfitPaise: 0,
+            estimatedNetProfitPaise: 0,
+            ordersCount: 0,
+            growth: {},
+          },
+          timeSeries: [],
+          productSales: [],
+          categorySales: [],
+          customerSales: [],
+          locationSales: [],
+          paymentReport: [],
+          orderReport: [],
+          inventoryReport: [],
+          couponReport: [],
+          taxReport: [],
+          shippingReport: [],
+          cancellationReport: [],
+          returnRefundReport: [],
+        },
+        'Reports (database not connected)'
+      )
+    );
+  }
+
+  const [allOrders, allPayments, allRefunds, allReturns, allShipments, allProducts] =
+    await Promise.all([
+      Order.find({ createdAt: { $gte: prevStart, $lte: end } })
+        .populate('user', 'name email phone')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Payment.find({ createdAt: { $gte: prevStart, $lte: end } })
+        .populate('order', 'orderNumber status')
+        .lean()
+        .catch(() => []),
+      Refund.find({ createdAt: { $gte: prevStart, $lte: end } })
+        .populate('order', 'orderNumber')
+        .populate('user', 'name email')
+        .lean()
+        .catch(() => []),
+      ReturnRequest.find({ createdAt: { $gte: prevStart, $lte: end } })
+        .populate('order', 'orderNumber')
+        .populate('user', 'name email')
+        .lean()
+        .catch(() => []),
+      Shipment.find({ createdAt: { $gte: prevStart, $lte: end } })
+        .populate('order', 'orderNumber pricing')
+        .lean()
+        .catch(() => []),
+      Product.find().populate('category', 'name slug').lean(),
+    ]);
+
+  const prodCostMap = new Map();
+  const prodCatMap = new Map();
+  for (const p of allProducts || []) {
+    prodCatMap.set(String(p._id), {
+      id: p.category?._id ? String(p.category._id) : 'uncat',
+      name: p.category?.name || 'Uncategorized',
+    });
+    for (const v of p.variants || []) {
+      prodCostMap.set(String(v.sku || '').toUpperCase(), Number(v.purchaseCostPaise || 0));
+    }
+  }
+
+  const prodLower = product.trim().toLowerCase();
+  const custLower = customer.trim().toLowerCase();
+
+  const matchesOrderFilters = (o) => {
+    if (paymentMethod && o.paymentMethod !== paymentMethod) return false;
+    if (orderStatus && o.status !== orderStatus) return false;
+    if (custLower) {
+      const cStr = [o.user?.name, o.user?.email, o.user?.phone, o.shippingAddress?.fullName]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!cStr.includes(custLower) && String(o.user?._id || o.user) !== customer) return false;
+    }
+    if (prodLower) {
+      const ok = (o.items || []).some(
+        (it) =>
+          String(it.product) === product ||
+          `${it.productName || ''} ${it.variantSku || ''}`.toLowerCase().includes(prodLower)
+      );
+      if (!ok) return false;
+    }
+    if (category) {
+      const ok = (o.items || []).some((it) => {
+        const cat = prodCatMap.get(String(it.product));
+        return cat && (cat.id === category || cat.name.toLowerCase().includes(category.toLowerCase()));
+      });
+      if (!ok) return false;
+    }
+    return true;
+  };
+
+  const currOrders = [];
+  const prevOrders = [];
+  for (const o of allOrders || []) {
+    if (!matchesOrderFilters(o)) continue;
+    const t = new Date(o.createdAt).getTime();
+    if (t >= start.getTime() && t <= end.getTime()) currOrders.push(o);
+    else if (t >= prevStart.getTime() && t < start.getTime()) prevOrders.push(o);
+  }
+
+  const currOrderIds = new Set(currOrders.map((o) => String(o._id)));
+  const prevOrderIds = new Set(prevOrders.map((o) => String(o._id)));
+
+  const currRefunds = (allRefunds || []).filter((r) => {
+    const t = new Date(r.createdAt).getTime();
+    const inWin = t >= start.getTime() && t <= end.getTime();
+    return inWin && r.status !== 'failed' && (!r.order || currOrderIds.has(String(r.order?._id || r.order)));
+  });
+  const prevRefunds = (allRefunds || []).filter((r) => {
+    const t = new Date(r.createdAt).getTime();
+    const inWin = t >= prevStart.getTime() && t < start.getTime();
+    return inWin && r.status !== 'failed' && (!r.order || prevOrderIds.has(String(r.order?._id || r.order)));
+  });
+
+  const currPayments = (allPayments || []).filter((p) => {
+    const t = new Date(p.createdAt).getTime();
+    if (t < start.getTime() || t > end.getTime()) return false;
+    if (paymentMethod && p.method !== paymentMethod) return false;
+    if ((prodLower || category || custLower || orderStatus) && p.order && !currOrderIds.has(String(p.order?._id || p.order))) {
+      return false;
+    }
+    return true;
+  });
+  const prevPayments = (allPayments || []).filter((p) => {
+    const t = new Date(p.createdAt).getTime();
+    return t >= prevStart.getTime() && t < start.getTime();
+  });
+
+  const summarizePeriod = (ordersList, refundsList, paymentsList, shipmentsList) => {
+    const nonCancelled = ordersList.filter((o) => o.status !== 'cancelled');
+    const grossSalesPaise = nonCancelled.reduce((s, o) => s + Number(o.pricing?.subtotalPaise || 0), 0);
+    const totalDiscountsPaise = nonCancelled.reduce((s, o) => s + Number(o.pricing?.discountPaise || 0), 0);
+    const totalRefundsPaise = refundsList.reduce((s, r) => s + Number(r.amountPaise || 0), 0);
+    const netSalesPaise = Math.max(0, grossSalesPaise - totalDiscountsPaise - totalRefundsPaise);
+    const taxCollectedPaise = nonCancelled.reduce((s, o) => s + Number(o.pricing?.taxPaise || 0), 0);
+    const shippingRevenuePaise = nonCancelled.reduce((s, o) => s + Number(o.pricing?.shippingPaise || 0), 0);
+
+    let cogsPaise = 0;
+    for (const o of nonCancelled) {
+      if (o.status === 'returned' || o.status === 'refunded') continue;
+      for (const it of o.items || []) {
+        const unitCost = prodCostMap.get(String(it.variantSku || '').toUpperCase()) || 0;
+        cogsPaise += unitCost * Number(it.quantity || 0);
+      }
+    }
+
+    const capturedGrossCash = paymentsList
+      .filter((p) => ['captured', 'partially_refunded', 'refunded'].includes(p.status))
+      .reduce((s, p) => s + Number(p.amountPaise || 0), 0);
+    const cashCollectedPaise = Math.max(0, capturedGrossCash - totalRefundsPaise);
+    const gatewayChargesPaise = paymentsList.reduce((s, p) => s + Number(p.gatewayFeePaise || 0), 0);
+    const shippingExpensesPaise = shipmentsList.reduce(
+      (s, sh) => s + Number(sh.shippingCostPaise || sh.freightChargePaise || 0),
+      0
+    );
+    const grossProfitPaise = netSalesPaise - cogsPaise;
+    const estimatedNetProfitPaise = grossProfitPaise - gatewayChargesPaise - shippingExpensesPaise;
+
+    return {
+      grossSalesPaise,
+      totalDiscountsPaise,
+      totalRefundsPaise,
+      netSalesPaise,
+      taxCollectedPaise,
+      shippingRevenuePaise,
+      cashCollectedPaise,
+      cogsPaise,
+      gatewayChargesPaise,
+      shippingExpensesPaise,
+      grossProfitPaise,
+      estimatedNetProfitPaise,
+      ordersCount: nonCancelled.length,
+    };
+  };
+
+  const currShipments = (allShipments || []).filter((sh) => {
+    const t = new Date(sh.createdAt).getTime();
+    return t >= start.getTime() && t <= end.getTime();
+  });
+  const prevShipments = (allShipments || []).filter((sh) => {
+    const t = new Date(sh.createdAt).getTime();
+    return t >= prevStart.getTime() && t < start.getTime();
+  });
+
+  const financials = summarizePeriod(currOrders, currRefunds, currPayments, currShipments);
+  if (comparePrevious === 'true') {
+    const prevFin = summarizePeriod(prevOrders, prevRefunds, prevPayments, prevShipments);
+    financials.previousPeriod = prevFin;
+    financials.growth = {
+      grossSalesPct: computePctGrowth(financials.grossSalesPaise, prevFin.grossSalesPaise),
+      netSalesPct: computePctGrowth(financials.netSalesPaise, prevFin.netSalesPaise),
+      ordersPct: computePctGrowth(financials.ordersCount, prevFin.ordersCount),
+      cashCollectedPct: computePctGrowth(financials.cashCollectedPaise, prevFin.cashCollectedPaise),
+      netProfitPct: computePctGrowth(
+        financials.estimatedNetProfitPaise,
+        prevFin.estimatedNetProfitPaise
+      ),
+    };
+  }
+
+  // Time series
+  const bucketMap = new Map();
+  const ensureBucket = (key) => {
+    if (!bucketMap.has(key)) {
+      bucketMap.set(key, {
+        period: key,
+        orders: 0,
+        grossSalesPaise: 0,
+        discountsPaise: 0,
+        refundsPaise: 0,
+        netSalesPaise: 0,
+        taxPaise: 0,
+        shippingPaise: 0,
+        cogsPaise: 0,
+        grossProfitPaise: 0,
+      });
+    }
+    return bucketMap.get(key);
+  };
+
+  const nonCancelledCurr = currOrders.filter((o) => o.status !== 'cancelled');
+  for (const o of nonCancelledCurr) {
+    const b = ensureBucket(getBucketKey(o.createdAt, granularity));
+    b.orders += 1;
+    b.grossSalesPaise += Number(o.pricing?.subtotalPaise || 0);
+    b.discountsPaise += Number(o.pricing?.discountPaise || 0);
+    b.taxPaise += Number(o.pricing?.taxPaise || 0);
+    b.shippingPaise += Number(o.pricing?.shippingPaise || 0);
+    if (o.status !== 'returned' && o.status !== 'refunded') {
+      for (const it of o.items || []) {
+        b.cogsPaise += (prodCostMap.get(String(it.variantSku || '').toUpperCase()) || 0) * Number(it.quantity || 0);
+      }
+    }
+  }
+  for (const r of currRefunds) {
+    const b = ensureBucket(getBucketKey(r.createdAt, granularity));
+    b.refundsPaise += Number(r.amountPaise || 0);
+  }
+  const timeSeries = [...bucketMap.values()]
+    .map((b) => {
+      const net = Math.max(0, b.grossSalesPaise - b.discountsPaise - b.refundsPaise);
+      return {
+        ...b,
+        netSalesPaise: net,
+        grossProfitPaise: net - b.cogsPaise,
+      };
+    })
+    .sort((a, b) => a.period.localeCompare(b.period));
+
+  // Product, Category, Customer, Location, Coupon, Tax aggregations
+  const prodMap = new Map();
+  const catMap = new Map();
+  const custMap = new Map();
+  const locMap = new Map();
+  const couponMap = new Map();
+  const taxMap = new Map();
+
+  for (const o of nonCancelledCurr) {
+    const orderSub = Number(o.pricing?.subtotalPaise || 0);
+    const orderDisc = Number(o.pricing?.discountPaise || 0);
+    const orderNet = Math.max(0, orderSub - orderDisc);
+
+    const cKey = String(o.user?._id || o.user || o.shippingAddress?.phone || 'guest');
+    if (!custMap.has(cKey)) {
+      custMap.set(cKey, {
+        customerId: cKey,
+        name: o.user?.name || o.shippingAddress?.fullName || 'Guest',
+        email: o.user?.email || o.customerEmail || '',
+        phone: o.user?.phone || o.shippingAddress?.phone || '',
+        ordersCount: 0,
+        grossSalesPaise: 0,
+        discountsPaise: 0,
+        netSalesPaise: 0,
+        lastOrderDate: o.createdAt,
+      });
+    }
+    const cm = custMap.get(cKey);
+    cm.ordersCount += 1;
+    cm.grossSalesPaise += orderSub;
+    cm.discountsPaise += orderDisc;
+    cm.netSalesPaise += orderNet;
+
+    const lKey = `${o.shippingAddress?.city || 'Unknown'}, ${o.shippingAddress?.state || ''}`.replace(/, $/, '');
+    if (!locMap.has(lKey)) {
+      locMap.set(lKey, {
+        location: lKey,
+        city: o.shippingAddress?.city || 'Unknown',
+        state: o.shippingAddress?.state || '',
+        ordersCount: 0,
+        unitsSold: 0,
+        netSalesPaise: 0,
+        shippingPaise: 0,
+      });
+    }
+    const lm = locMap.get(lKey);
+    lm.ordersCount += 1;
+    lm.netSalesPaise += orderNet;
+    lm.shippingPaise += Number(o.pricing?.shippingPaise || 0);
+
+    if (o.couponCode) {
+      const code = String(o.couponCode).toUpperCase();
+      if (!couponMap.has(code)) {
+        couponMap.set(code, {
+          couponCode: code,
+          ordersCount: 0,
+          discountUtilizedPaise: 0,
+          generatedRevenuePaise: 0,
+        });
+      }
+      const cp = couponMap.get(code);
+      cp.ordersCount += 1;
+      cp.discountUtilizedPaise += orderDisc;
+      cp.generatedRevenuePaise += Number(o.pricing?.grandTotalPaise || 0);
+    }
+
+    const tPeriod = getBucketKey(o.createdAt, granularity);
+    if (!taxMap.has(tPeriod)) {
+      taxMap.set(tPeriod, {
+        period: tPeriod,
+        ordersCount: 0,
+        taxableValuePaise: 0,
+        taxCollectedPaise: 0,
+      });
+    }
+    const tm = taxMap.get(tPeriod);
+    tm.ordersCount += 1;
+    tm.taxableValuePaise += orderNet;
+    tm.taxCollectedPaise += Number(o.pricing?.taxPaise || 0);
+
+    for (const it of o.items || []) {
+      const qty = Number(it.quantity || 0);
+      lm.unitsSold += qty;
+      const lineGross = Number(it.lineTotalPaise || Number(it.unitPricePaise || 0) * qty);
+      const share = orderSub > 0 ? lineGross / orderSub : 0;
+      const lineDisc = Math.round(orderDisc * share);
+      const lineNet = Math.max(0, lineGross - lineDisc);
+      const lineCogs = (prodCostMap.get(String(it.variantSku || '').toUpperCase()) || 0) * qty;
+      const catInfo = prodCatMap.get(String(it.product)) || { id: 'uncat', name: 'Uncategorized' };
+
+      const pKey = `${it.product || it.productName}:${it.variantSku}`;
+      if (!prodMap.has(pKey)) {
+        prodMap.set(pKey, {
+          productId: String(it.product || ''),
+          productName: it.productName || 'Product',
+          sku: it.variantSku || '',
+          categoryName: catInfo.name,
+          unitsSold: 0,
+          grossSalesPaise: 0,
+          discountsPaise: 0,
+          netSalesPaise: 0,
+          cogsPaise: 0,
+          profitPaise: 0,
+        });
+      }
+      const pm = prodMap.get(pKey);
+      pm.unitsSold += qty;
+      pm.grossSalesPaise += lineGross;
+      pm.discountsPaise += lineDisc;
+      pm.netSalesPaise += lineNet;
+      pm.cogsPaise += lineCogs;
+      pm.profitPaise = pm.netSalesPaise - pm.cogsPaise;
+
+      if (!catMap.has(catInfo.id)) {
+        catMap.set(catInfo.id, {
+          categoryId: catInfo.id,
+          categoryName: catInfo.name,
+          unitsSold: 0,
+          grossSalesPaise: 0,
+          netSalesPaise: 0,
+          cogsPaise: 0,
+          profitPaise: 0,
+        });
+      }
+      const catm = catMap.get(catInfo.id);
+      catm.unitsSold += qty;
+      catm.grossSalesPaise += lineGross;
+      catm.netSalesPaise += lineNet;
+      catm.cogsPaise += lineCogs;
+      catm.profitPaise = catm.netSalesPaise - catm.cogsPaise;
+    }
+  }
+
+  // Payment report grouped by method + gateway
+  const payMap = new Map();
+  for (const p of currPayments) {
+    const key = `${p.gateway || 'razorpay'}:${p.method || 'unknown'}`;
+    if (!payMap.has(key)) {
+      payMap.set(key, {
+        gateway: p.gateway || 'razorpay',
+        method: p.method || 'unknown',
+        transactions: 0,
+        capturedPaise: 0,
+        failedCount: 0,
+        gatewayFeePaise: 0,
+      });
+    }
+    const pm = payMap.get(key);
+    pm.transactions += 1;
+    if (['captured', 'partially_refunded', 'refunded'].includes(p.status)) {
+      pm.capturedPaise += Number(p.amountPaise || 0);
+    }
+    if (p.status === 'failed') pm.failedCount += 1;
+    pm.gatewayFeePaise += Number(p.gatewayFeePaise || 0);
+  }
+
+  // Shipping report grouped by courier
+  const shipMap = new Map();
+  for (const sh of currShipments) {
+    const courier = sh.courierName || sh.provider || 'Manual';
+    if (!shipMap.has(courier)) {
+      shipMap.set(courier, {
+        courierName: courier,
+        shipmentsCount: 0,
+        shippingRevenuePaise: 0,
+        shippingExpensePaise: 0,
+        deliveredCount: 0,
+        rtoCount: 0,
+      });
+    }
+    const sm = shipMap.get(courier);
+    sm.shipmentsCount += 1;
+    sm.shippingRevenuePaise += Number(sh.order?.pricing?.shippingPaise || 0);
+    sm.shippingExpensePaise += Number(sh.shippingCostPaise || sh.freightChargePaise || 0);
+    if (sh.status === 'delivered') sm.deliveredCount += 1;
+    if (sh.status === 'rto' || sh.status === 'rto_delivered') sm.rtoCount += 1;
+  }
+
+  // Inventory report
+  const inventoryReport = [];
+  for (const p of allProducts || []) {
+    for (const v of p.variants || []) {
+      const stock = Number(v.stock || 0);
+      const reserved = Number(v.reservedStock || 0);
+      const cost = Number(v.purchaseCostPaise || 0);
+      inventoryReport.push({
+        productName: p.name,
+        categoryName: p.category?.name || 'Uncategorized',
+        sku: v.sku,
+        stock,
+        reservedStock: reserved,
+        available: Math.max(0, stock - reserved),
+        purchaseCostPaise: cost,
+        valuationPaise: stock * cost,
+      });
+    }
+  }
+
+  const cancellationReport = currOrders
+    .filter((o) => o.status === 'cancelled')
+    .map((o) => ({
+      orderNumber: o.orderNumber,
+      createdAt: o.createdAt,
+      customerName: o.user?.name || o.shippingAddress?.fullName || 'Guest',
+      cancelledValuePaise: o.pricing?.grandTotalPaise || 0,
+      paymentStatus: o.paymentStatus,
+      reason: o.timeline?.find((t) => t.status === 'cancelled')?.note || 'Cancelled',
+    }));
+
+  const returnRefundReport = [
+    ...(allReturns || [])
+      .filter((r) => {
+        const t = new Date(r.createdAt).getTime();
+        return t >= start.getTime() && t <= end.getTime();
+      })
+      .map((r) => ({
+        kind: 'Return',
+        orderNumber: r.order?.orderNumber || '—',
+        customerName: r.user?.name || 'Customer',
+        status: r.status,
+        amountPaise: 0,
+        reason: r.reason || '—',
+        createdAt: r.createdAt,
+      })),
+    ...currRefunds.map((rf) => ({
+      kind: 'Refund',
+      orderNumber: rf.order?.orderNumber || '—',
+      customerName: rf.user?.name || 'Customer',
+      status: rf.status,
+      amountPaise: rf.amountPaise || 0,
+      reason: rf.reason || 'Refund',
+      createdAt: rf.createdAt,
+    })),
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        dbConnected: true,
+        window: { from: start.toISOString(), to: end.toISOString(), granularity },
+        financials,
+        timeSeries,
+        productSales: [...prodMap.values()].sort((a, b) => b.netSalesPaise - a.netSalesPaise),
+        categorySales: [...catMap.values()].sort((a, b) => b.netSalesPaise - a.netSalesPaise),
+        customerSales: [...custMap.values()]
+          .map((c) => ({
+            ...c,
+            aovPaise: c.ordersCount > 0 ? Math.round(c.netSalesPaise / c.ordersCount) : 0,
+          }))
+          .sort((a, b) => b.netSalesPaise - a.netSalesPaise),
+        locationSales: [...locMap.values()].sort((a, b) => b.netSalesPaise - a.netSalesPaise),
+        paymentReport: [...payMap.values()].sort((a, b) => b.capturedPaise - a.capturedPaise),
+        orderReport: currOrders.map((o) => ({
+          orderNumber: o.orderNumber,
+          createdAt: o.createdAt,
+          customerName: o.user?.name || o.shippingAddress?.fullName || 'Guest',
+          status: o.status,
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          grossPaise: o.pricing?.subtotalPaise || 0,
+          discountPaise: o.pricing?.discountPaise || 0,
+          taxPaise: o.pricing?.taxPaise || 0,
+          shippingPaise: o.pricing?.shippingPaise || 0,
+          totalPaise: o.pricing?.grandTotalPaise || 0,
+        })),
+        inventoryReport,
+        couponReport: [...couponMap.values()].sort(
+          (a, b) => b.generatedRevenuePaise - a.generatedRevenuePaise
+        ),
+        taxReport: [...taxMap.values()].sort((a, b) => a.period.localeCompare(b.period)),
+        shippingReport: [...shipMap.values()],
+        cancellationReport,
+        returnRefundReport,
+      },
+      'Sales reports fetched'
+    )
+  );
 });

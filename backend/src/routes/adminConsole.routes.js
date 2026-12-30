@@ -15,6 +15,7 @@ import {
   duplicateAdminProduct,
   getAdminAnalyticsOverview,
   getAdminCustomerDetails,
+  getAdminSalesReports,
   getAdminSettings,
   listAdminAuditLogs,
   listAdminCategories,
@@ -45,6 +46,7 @@ import {
 const router = Router();
 
 router.get('/analytics/overview', getAdminAnalyticsOverview);
+router.get('/reports', getAdminSalesReports);
 
 router.get('/products', listAdminProducts);
 router.post('/products', createAdminProduct);

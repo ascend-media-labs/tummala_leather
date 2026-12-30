@@ -24,6 +24,19 @@ export const adminApi = baseApi.injectEndpoints({
       },
       providesTags: ['Analytics', 'Order', 'Product'],
     }),
+    getAdminSalesReports: builder.query({
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
+        const qs = params.toString();
+        return qs ? `/admin/reports?${qs}` : '/admin/reports';
+      },
+      providesTags: ['Analytics', 'Order', 'Product', 'Return'],
+    }),
     getAdminProducts: builder.query({
       query: (arg = {}) => {
         const params = new URLSearchParams();
@@ -240,6 +253,7 @@ export const adminApi = baseApi.injectEndpoints({
 export const {
   useUploadShowroomImageMutation,
   useGetAdminOverviewQuery,
+  useGetAdminSalesReportsQuery,
   useGetAdminProductsQuery,
   useCreateAdminProductMutation,
   useUpdateAdminProductMutation,

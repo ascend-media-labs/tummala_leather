@@ -40,6 +40,7 @@ const AccountReturnsPage = lazy(() => import('../pages/customer/AccountReturnsPa
 const AccountSecurityPage = lazy(() => import('../pages/customer/AccountSecurityPage.jsx'));
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
+const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage.jsx'));
 const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage.jsx'));
 const AdminCategoriesPage = lazy(() => import('../pages/admin/AdminCategoriesPage.jsx'));
 const AdminSizeChartsPage = lazy(() => import('../pages/admin/AdminSizeChartsPage.jsx'));
@@ -136,7 +137,8 @@ export default function AppRoutes() {
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />
             <Route path="marketing" element={<AdminCmsPage title="Marketing & Campaigns" />} />
-            <Route path="analytics" element={<AdminDashboardPage />} />
+            <Route path="analytics" element={<AdminReportsPage />} />
+            <Route path="reports" element={<AdminReportsPage />} />
             <Route path="storefront" element={<StorefrontEditor />} />
             <Route path="cms" element={<AdminCmsPage title="CMS & Storefront Banners" />} />
             <Route path="settings" element={<AdminSettingsPage />} />

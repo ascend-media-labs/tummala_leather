@@ -38,7 +38,7 @@ const SIDEBAR_GROUPS = [
     title: 'Overview',
     items: [
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+      { to: '/admin/analytics', label: 'Sales & Reports', icon: BarChart3 },
     ],
   },
   {
