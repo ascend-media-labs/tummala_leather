@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/inter/wght-italic.css';
 
 @utility storefront-width {
   @apply mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8;
@@ -35,8 +37,9 @@
   --color-pastel-honey: var(--color-paper);
   --color-pastel-terracotta: var(--color-ink);
 
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   --shadow-soft: 0 8px 24px -10px rgba(1, 1, 1, 0.08);
   --shadow-card: 0 4px 16px -4px rgba(1, 1, 1, 0.12);
@@ -58,7 +61,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     letter-spacing: -0.015em;
     color: var(--color-espresso-900);
   }
