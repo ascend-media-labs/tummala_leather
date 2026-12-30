@@ -1,0 +1,54 @@
+.auth-form h1 {
+  color: #301c12;
+  font-size: clamp(2rem, 3vw, 2.65rem);
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.auth-form label {
+  color: #503727;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+}
+
+.auth-form input:not([type='checkbox']) {
+  height: 3rem;
+  background: #fffcf7;
+  border: 1px solid #d8cab9;
+  border-radius: 6px;
+  color: #302018;
+  font-size: 1rem;
+}
+
+.auth-form input:autofill {
+  box-shadow: inset 0 0 0 100px #fffaf1;
+}
+
+.auth-form input:focus {
+  border-color: #915832;
+  outline: 2px solid #91583240;
+  outline-offset: 1px;
+}
+
+.auth-form input[aria-invalid='true'] {
+  border-color: #a43122;
+}
+
+.auth-form a {
+  color: #824723;
+}
+
+.auth-form button[type='submit'] {
+  background: #452718;
+  border-radius: 6px;
+  min-height: 3rem;
+  color: #fffaf2;
+  box-shadow: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.auth-form button[type='submit']:hover {
+  background: #61391f;
+}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { loginFormSchema } from '../../features/auth/authSchemas.js';
 import { useLoginUserMutation } from '../../features/auth/authApi.js';
@@ -36,31 +36,37 @@ export default function LoginPage() {
 
   return (
     <div>
-      <SeoHead title="Sign In — Tummala Group" />
-      <h1 className="text-center text-2xl font-semibold text-espresso-900">Welcome Back</h1>
-      <p className="mt-1 text-center text-sm text-espresso-700">
-        Sign in to view your orders, wishlist, and saved addresses.
+      <SeoHead title="Sign In | Tummala Group" />
+      <h1>Welcome Back</h1>
+      <p className="mt-3 text-sm leading-6 text-[#705e52]">
+        Sign in to access your orders and wishlist.
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-5" noValidate>
         <div>
-          <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+          <label htmlFor="email" className="block font-medium uppercase">
             Email Address
           </label>
           <input
             type="email"
+            id="email"
+            autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'email-error' : undefined}
             {...register('email')}
             placeholder="you@example.com"
-            className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+            className="mt-1.5 w-full px-4"
           />
           {errors.email && (
-            <p className="mt-1 text-xs text-pastel-terracotta">{errors.email.message}</p>
+            <p id="email-error" role="alert" className="mt-1 text-xs text-[#a43122]">
+              {errors.email.message}
+            </p>
           )}
         </div>
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label htmlFor="password" className="block font-medium uppercase">
               Password
             </label>
             <Link
@@ -73,9 +79,13 @@ export default function LoginPage() {
           <div className="relative mt-1.5">
             <input
               type={showPassword ? 'text' : 'password'}
+              id="password"
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
+              placeholder="Enter your password"
+              className="w-full px-4 pr-11"
             />
             <button
               type="button"
@@ -87,18 +97,25 @@ export default function LoginPage() {
             </button>
           </div>
           {errors.password && (
-            <p className="mt-1 text-xs text-pastel-terracotta">{errors.password.message}</p>
+            <p id="password-error" role="alert" className="mt-1 text-xs text-[#a43122]">
+              {errors.password.message}
+            </p>
           )}
         </div>
 
-        <button type="submit" disabled={isLoading} className="btn-primary w-full">
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="btn-primary w-full gap-3 disabled:opacity-60"
+        >
           {isLoading ? 'Signing in...' : 'Sign In'}
+          {!isLoading && <ArrowRight size={17} aria-hidden="true" />}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-espresso-700">
-        New to Tummala Group?{' '}
-        <Link to="/register" className="font-medium text-leather-600 hover:underline">
+      <p className="mt-6 text-center text-sm text-[#705e52]">
+        New to Tummala?{' '}
+        <Link to="/register" className="font-semibold underline underline-offset-4">
           Create an account
         </Link>
       </p>
