@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
@@ -10,10 +11,7 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
-import {
-  useGetCartQuery,
-  useLazyCheckPincodeQuery,
-} from '../../features/customer/catalogApi.js';
+import { useGetCartQuery, useLazyCheckPincodeQuery } from '../../features/customer/catalogApi.js';
 import {
   useCreateAddressMutation,
   useGetAddressesQuery,
@@ -24,12 +22,18 @@ import { trackBeginCheckout } from '../../utils/analytics.js';
 
 const addressSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required'),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
   line1: z.string().trim().min(4, 'Address line 1 is required'),
   line2: z.string().trim().optional(),
   city: z.string().trim().min(2, 'City is required'),
   state: z.string().trim().min(2, 'State is required'),
-  pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
 });
 
 function formatInr(paise = 0) {
@@ -41,6 +45,8 @@ function formatInr(paise = 0) {
 }
 
 export default function CheckoutPage() {
+  const copy = useStoreCopy('Checkout');
+
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
   const { data: cartData, isLoading: loadingCart } = useGetCartQuery();
@@ -138,18 +144,18 @@ export default function CheckoutPage() {
   };
 
   if (loadingCart) {
-    return <p className="py-16 text-center text-sm text-espresso-700">Loading checkout...</p>;
+    return <p className="py-16 text-center text-sm text-espresso-700">{copy.loadingCheckout}</p>;
   }
 
   if (items.length === 0) {
     return (
       <div className="py-16">
         <EmptyState
-          title="Your shopping bag is empty"
-          description="Add handcrafted leather items to your bag before checking out."
+          title={copy.yourShoppingBagIsEmpty}
+          description={copy.addHandcraftedLeatherItemsToYour}
           action={
             <Link to="/shop">
-              <Button variant="editorial">Shop Collection</Button>
+              <Button variant="editorial">{copy.shopCollection}</Button>
             </Link>
           }
         />
@@ -162,23 +168,26 @@ export default function CheckoutPage() {
       <SeoHead title="Checkout — Tummala Group" noindex />
       <Breadcrumbs
         items={[
-          { label: 'Home', to: '/' },
-          { label: 'Shopping Bag', to: '/cart' },
-          { label: 'Checkout' },
+          { label: copy.home, to: '/' },
+          { label: copy.shoppingBag, to: '/cart' },
+          { label: copy.checkout },
         ]}
       />
 
       <h1 className="mt-4 border-b border-beige-200 pb-5 text-3xl font-semibold text-espresso-900">
-        Checkout
+        {copy.checkout}
       </h1>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           {/* Customer Info */}
           <Card className="p-6">
-            <h2 className="text-lg font-semibold text-espresso-900">1. Customer Information</h2>
+            <h2 className="text-lg font-semibold text-espresso-900">
+              {copy.text1CustomerInformation}
+            </h2>
             <p className="mt-2 text-sm text-espresso-700">
-              Signed in as <strong className="text-espresso-900">{user?.name}</strong> ({user?.email})
+              {copy.signedInAs} <strong className="text-espresso-900">{user?.name}</strong> (
+              {user?.email})
             </p>
           </Card>
 
@@ -187,14 +196,14 @@ export default function CheckoutPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
                 <MapPin className="h-4 w-4 text-leather-600" />
-                2. Shipping Address (Pan-India)
+                {copy.text2ShippingAddressPanIndia}
               </h2>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => setShowNewAddressForm((prev) => !prev)}
               >
-                {showNewAddressForm ? 'Cancel' : '+ Add New Address'}
+                {showNewAddressForm ? copy.cancel : '+ Add New Address'}
               </Button>
             </div>
 
@@ -222,7 +231,9 @@ export default function CheckoutPage() {
                       <p className="mt-1 text-espresso-700">
                         {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
                       </p>
-                      <p className="mt-1 text-espresso-700">Mobile: {addr.phone}</p>
+                      <p className="mt-1 text-espresso-700">
+                        {copy.mobile} {addr.phone}
+                      </p>
                     </button>
                   );
                 })}
@@ -235,34 +246,34 @@ export default function CheckoutPage() {
                 className="mt-5 grid gap-4 border-t border-beige-200 pt-5 sm:grid-cols-2"
               >
                 <Input
-                  label="Full Name"
+                  label={copy.fullName}
                   {...register('fullName')}
                   error={errors.fullName?.message}
                 />
                 <Input
-                  label="Mobile Number"
+                  label={copy.mobileNumber}
                   {...register('phone')}
-                  placeholder="9876543210"
+                  placeholder={copy.text9876543210}
                   error={errors.phone?.message}
                 />
                 <div className="sm:col-span-2">
                   <Input
-                    label="Address Line 1"
+                    label={copy.addressLine1}
                     {...register('line1')}
                     error={errors.line1?.message}
                   />
                 </div>
-                <Input label="City" {...register('city')} error={errors.city?.message} />
-                <Input label="State" {...register('state')} error={errors.state?.message} />
+                <Input label={copy.city} {...register('city')} error={errors.city?.message} />
+                <Input label={copy.state} {...register('state')} error={errors.state?.message} />
                 <Input
-                  label="Pincode"
+                  label={copy.pincode}
                   {...register('pincode')}
-                  placeholder="500033"
+                  placeholder={copy.text500033}
                   error={errors.pincode?.message}
                 />
                 <div className="flex items-end">
                   <Button type="submit" variant="primary" isLoading={savingAddress}>
-                    Save Address
+                    {copy.saveAddress}
                   </Button>
                 </div>
               </form>
@@ -273,7 +284,7 @@ export default function CheckoutPage() {
                 <Truck className="h-4 w-4" />
                 <span>
                   {checkingPin
-                    ? 'Checking delivery...'
+                    ? copy.checkingDelivery
                     : `Delivery available to ${pincodeData.data.pincode} in ${pincodeData.data.estimatedDaysMin}–${pincodeData.data.estimatedDaysMax} business days.`}
                 </span>
               </div>
@@ -284,17 +295,18 @@ export default function CheckoutPage() {
           <Card className="p-6">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
               <CreditCard className="h-4 w-4 text-leather-600" />
-              3. Payment Method
+              {copy.text3PaymentMethod}
             </h2>
             <p className="mt-1 text-xs text-espresso-700">
-              Razorpay operates in <strong>Test Mode</strong> until live payments are approved.
+              {copy.razorpayOperatesIn} <strong>{copy.testMode}</strong>{' '}
+              {copy.untilLivePaymentsAreApproved}
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
-                { id: 'upi', label: 'UPI (Razorpay Test)' },
-                { id: 'card', label: 'Card (Razorpay Test)' },
-                { id: 'cod', label: 'Cash on Delivery' },
+                { id: 'upi', label: copy.upiRazorpayTest },
+                { id: 'card', label: copy.cardRazorpayTest },
+                { id: 'cod', label: copy.cashOnDelivery },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -313,10 +325,10 @@ export default function CheckoutPage() {
 
             <div className="mt-4">
               <Input
-                label="Order Notes (Optional)"
+                label={copy.orderNotesOptional}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Gift wrap or delivery instructions..."
+                placeholder={copy.giftWrapOrDeliveryInstructions}
               />
             </div>
           </Card>
@@ -325,7 +337,7 @@ export default function CheckoutPage() {
         {/* Order Summary */}
         <div className="lg:col-span-4">
           <Card className="sticky top-24 space-y-4 p-6">
-            <h2 className="text-xl font-semibold text-espresso-900">Order Summary</h2>
+            <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
             <ul className="divide-y divide-beige-200 text-xs">
               {items.map((item) => (
                 <li key={item.variantSku} className="flex justify-between gap-3 py-2.5">
@@ -341,27 +353,30 @@ export default function CheckoutPage() {
 
             <div className="space-y-2 border-t border-beige-200 pt-3 text-sm">
               <div className="flex justify-between text-espresso-700">
-                <span>Subtotal</span>
+                <span>{copy.subtotal}</span>
                 <span>{formatInr(summary.subtotalPaise)}</span>
               </div>
               {summary.discountPaise > 0 && (
                 <div className="flex justify-between text-pastel-sage">
-                  <span>Discount ({cart?.appliedCouponCode})</span>
+                  <span>
+                    {copy.discount}
+                    {cart?.appliedCouponCode})
+                  </span>
                   <span>-{formatInr(summary.discountPaise)}</span>
                 </div>
               )}
               <div className="flex justify-between text-espresso-700">
-                <span>Shipping</span>
+                <span>{copy.shipping}</span>
                 <span>
                   {summary.shippingFeePaise === 0 ? (
-                    <Badge variant="sage">FREE</Badge>
+                    <Badge variant="sage">{copy.free}</Badge>
                   ) : (
                     formatInr(summary.shippingFeePaise)
                   )}
                 </span>
               </div>
               <div className="flex justify-between border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
-                <span>Grand Total</span>
+                <span>{copy.grandTotal}</span>
                 <span>{formatInr(summary.grandTotalPaise)}</span>
               </div>
             </div>
@@ -374,7 +389,8 @@ export default function CheckoutPage() {
               onClick={handlePlaceOrder}
             >
               <ShieldCheck className="h-4 w-4" />
-              Place Order ({formatInr(summary.grandTotalPaise)})
+              {copy.placeOrder}
+              {formatInr(summary.grandTotalPaise)})
             </Button>
           </Card>
         </div>

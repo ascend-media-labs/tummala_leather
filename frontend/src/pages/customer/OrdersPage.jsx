@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card } from '../../components/common/index.js';
@@ -13,28 +14,30 @@ function formatInr(paise = 0) {
 }
 
 export default function OrdersPage() {
+  const copy = useStoreCopy('Orders');
+
   const { data, isLoading } = useGetMyOrdersQuery();
   const orders = data?.data?.orders || [];
 
   return (
     <div className="py-8">
       <SeoHead title="My Orders — Tummala Group" />
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'My Orders' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.myOrders }]} />
 
       <h1 className="mt-4 border-b border-beige-200 pb-5 text-3xl font-semibold text-espresso-900">
-        My Orders
+        {copy.myOrders}
       </h1>
 
       {isLoading ? (
-        <p className="py-12 text-center text-sm text-espresso-700">Loading your orders...</p>
+        <p className="py-12 text-center text-sm text-espresso-700">{copy.loadingYourOrders}</p>
       ) : orders.length === 0 ? (
         <div className="py-14">
           <EmptyState
-            title="No orders placed yet"
-            description="Once you place an order, you can track and manage it here."
+            title={copy.noOrdersPlacedYet}
+            description={copy.onceYouPlaceAnOrderYou}
             action={
               <Link to="/shop">
-                <Button variant="editorial">Start Shopping</Button>
+                <Button variant="editorial">{copy.startShopping}</Button>
               </Link>
             }
           />
@@ -49,7 +52,7 @@ export default function OrdersPage() {
                 </p>
                 <p className="mt-0.5 text-xs text-espresso-700">
                   {new Date(order.createdAt).toLocaleDateString('en-IN')} • {order.items.length}{' '}
-                  item(s)
+                  {copy.itemS}
                 </p>
               </div>
               <div className="flex items-center gap-4">
@@ -59,7 +62,7 @@ export default function OrdersPage() {
                 </span>
                 <Link to={`/orders/${order._id}`}>
                   <Button variant="secondary" size="sm">
-                    View Details
+                    {copy.viewDetails}
                   </Button>
                 </Link>
               </div>

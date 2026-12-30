@@ -113,10 +113,11 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     getAdminSettings: builder.query({
       query: () => '/admin/settings',
+      providesTags: ['AdminSettings'],
     }),
     updateAdminSettings: builder.mutation({
       query: (body) => ({ url: '/admin/settings', method: 'PATCH', body }),
-      invalidatesTags: ['Storefront'],
+      invalidatesTags: ['Storefront', 'AdminSettings'],
     }),
     getAdminNewsletter: builder.query({
       query: () => '/admin/newsletter',

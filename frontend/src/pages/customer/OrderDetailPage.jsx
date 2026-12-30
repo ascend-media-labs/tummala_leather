@@ -1,17 +1,11 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import {
-  Badge,
-  Breadcrumbs,
-  Button,
-  Card,
-  Dialog,
-  Input,
-} from '../../components/common/index.js';
+import { Badge, Breadcrumbs, Button, Card, Dialog, Input } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { selectAccessToken } from '../../features/auth/authSlice.js';
 import {
@@ -19,13 +13,6 @@ import {
   useCreateReturnRequestMutation,
   useGetOrderByIdQuery,
 } from '../../features/customer/orderApi.js';
-
-const PROGRESS_STEPS = [
-  { key: 'confirmed', label: 'Confirmed' },
-  { key: 'packed', label: 'Packed' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'delivered', label: 'Delivered' },
-];
 
 function getStepIndex(status) {
   if (status === 'delivered' || status === 'return_requested' || status === 'returned') return 3;
@@ -44,6 +31,14 @@ function formatInr(paise = 0) {
 }
 
 export default function OrderDetailPage() {
+  const copy = useStoreCopy('OrderDetail');
+  const PROGRESS_STEPS = [
+    { key: 'confirmed', label: copy.confirmed },
+    { key: 'packed', label: copy.packed },
+    { key: 'shipped', label: copy.shipped },
+    { key: 'delivered', label: copy.delivered },
+  ];
+
   const { id } = useParams();
   const accessToken = useSelector(selectAccessToken);
   const { data, isLoading, isError, refetch } = useGetOrderByIdQuery(id);
@@ -117,13 +112,15 @@ export default function OrderDetailPage() {
   };
 
   if (isLoading) {
-    return <p className="py-16 text-center text-sm text-espresso-700">Loading order details...</p>;
+    return (
+      <p className="py-16 text-center text-sm text-espresso-700">{copy.loadingOrderDetails}</p>
+    );
   }
 
   if (isError || !order) {
     return (
       <div className="py-16">
-        <ErrorState title="Order not found" onRetry={refetch} />
+        <ErrorState title={copy.orderNotFound} onRetry={refetch} />
       </div>
     );
   }
@@ -137,8 +134,8 @@ export default function OrderDetailPage() {
       <SeoHead title={`Order ${order.orderNumber} — Tummala Group`} />
       <Breadcrumbs
         items={[
-          { label: 'Home', to: '/' },
-          { label: 'My Orders', to: '/account/orders' },
+          { label: copy.home, to: '/' },
+          { label: copy.myOrders, to: '/account/orders' },
           { label: order.orderNumber },
         ]}
       />
@@ -148,10 +145,10 @@ export default function OrderDetailPage() {
           <CheckCircle2 className="mt-0.5 h-6 w-6 text-pastel-sage" />
           <div>
             <h1 className="text-2xl font-semibold text-espresso-900">
-              Order {order.orderNumber}
+              {copy.order} {order.orderNumber}
             </h1>
             <p className="mt-1 text-xs text-espresso-700">
-              Placed on {new Date(order.createdAt).toLocaleString('en-IN')}
+              {copy.placedOn} {new Date(order.createdAt).toLocaleString('en-IN')}
             </p>
           </div>
         </div>
@@ -166,22 +163,22 @@ export default function OrderDetailPage() {
           >
             <Button variant="secondary" size="sm">
               <MessageCircle className="h-4 w-4" />
-              Order Support
+              {copy.orderSupport}
             </Button>
           </a>
           <Button variant="secondary" size="sm" onClick={handleDownloadInvoice}>
             <FileDown className="h-4 w-4" />
-            Invoice
+            {copy.invoice}
           </Button>
           {canReturn && (
             <Button variant="primary" size="sm" onClick={() => setReturnModalOpen(true)}>
               <RotateCcw className="h-4 w-4" />
-              Request Return
+              {copy.requestReturn}
             </Button>
           )}
           {canCancel && (
             <Button variant="danger" size="sm" isLoading={cancelling} onClick={handleCancel}>
-              Cancel Order
+              {copy.cancelOrder}
             </Button>
           )}
         </div>
@@ -190,7 +187,7 @@ export default function OrderDetailPage() {
       {/* Visual Order Progress Stepper */}
       {order.status !== 'cancelled' && (
         <Card className="p-6">
-          <h2 className="mb-5 text-base font-semibold text-espresso-900">Order Progress</h2>
+          <h2 className="mb-5 text-base font-semibold text-espresso-900">{copy.orderProgress}</h2>
           <div className="grid grid-cols-4 gap-2">
             {PROGRESS_STEPS.map((step, idx) => {
               const reached = idx <= activeStep;
@@ -221,7 +218,7 @@ export default function OrderDetailPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="p-6">
-          <h2 className="text-lg font-semibold text-espresso-900">Shipping Address</h2>
+          <h2 className="text-lg font-semibold text-espresso-900">{copy.shippingAddress}</h2>
           <p className="mt-2 text-sm font-medium text-espresso-900">
             {order.shippingAddress.fullName}
           </p>
@@ -230,29 +227,29 @@ export default function OrderDetailPage() {
             {order.shippingAddress.state} — {order.shippingAddress.pincode}
           </p>
           <p className="mt-1 text-xs text-espresso-700">
-            Mobile: {order.shippingAddress.phone}
+            {copy.mobile} {order.shippingAddress.phone}
           </p>
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-lg font-semibold text-espresso-900">Payment Summary</h2>
+          <h2 className="text-lg font-semibold text-espresso-900">{copy.paymentSummary}</h2>
           <p className="mt-2 text-xs text-espresso-700">
-            Method: <strong className="uppercase">{payment?.method || '—'}</strong> • Status:{' '}
-            <strong>{order.paymentStatus}</strong>
+            {copy.method} <strong className="uppercase">{payment?.method || '—'}</strong>{' '}
+            {copy.status} <strong>{order.paymentStatus}</strong>
           </p>
           <div className="mt-3 space-y-1 text-xs">
             <div className="flex justify-between">
-              <span>Subtotal</span>
+              <span>{copy.subtotal}</span>
               <span>{formatInr(order.pricing.subtotalPaise)}</span>
             </div>
             {order.pricing.discountPaise > 0 && (
               <div className="flex justify-between text-pastel-sage">
-                <span>Discount</span>
+                <span>{copy.discount}</span>
                 <span>-{formatInr(order.pricing.discountPaise)}</span>
               </div>
             )}
             <div className="flex justify-between font-semibold text-espresso-900">
-              <span>Grand Total</span>
+              <span>{copy.grandTotal}</span>
               <span>{formatInr(order.pricing.grandTotalPaise)}</span>
             </div>
           </div>
@@ -260,16 +257,14 @@ export default function OrderDetailPage() {
       </div>
 
       <Card className="p-6">
-        <h2 className="text-lg font-semibold text-espresso-900">Delivery Timeline</h2>
+        <h2 className="text-lg font-semibold text-espresso-900">{copy.deliveryTimeline}</h2>
         {shipment ? (
           <p className="mt-1 text-xs text-espresso-700">
-            Courier: <strong>{shipment.courierName || 'Shiprocket Partner'}</strong> • AWB:{' '}
-            <span className="font-mono">{shipment.awbCode || 'Pending Assignment'}</span>
+            {copy.courier} <strong>{shipment.courierName || 'Shiprocket Partner'}</strong>{' '}
+            {copy.awb} <span className="font-mono">{shipment.awbCode || 'Pending Assignment'}</span>
           </p>
         ) : (
-          <p className="mt-1 text-xs text-espresso-700">
-            Shipment will be dispatched once order is packed.
-          </p>
+          <p className="mt-1 text-xs text-espresso-700">{copy.shipmentWillBeDispatchedOnceOrder}</p>
         )}
         <ul className="mt-4 space-y-2 border-l-2 border-beige-300 pl-4 text-xs text-espresso-700">
           {(shipment?.trackingEvents?.length ? shipment.trackingEvents : order.timeline || []).map(
@@ -287,7 +282,7 @@ export default function OrderDetailPage() {
       </Card>
 
       <Card className="p-6">
-        <h2 className="text-lg font-semibold text-espresso-900">Items</h2>
+        <h2 className="text-lg font-semibold text-espresso-900">{copy.items}</h2>
         <ul className="mt-4 divide-y divide-beige-200 text-sm">
           {order.items.map((item) => (
             <li key={item.variantSku} className="flex items-center justify-between gap-4 py-3">
@@ -300,7 +295,7 @@ export default function OrderDetailPage() {
                   />
                 ) : (
                   <div className="flex h-14 w-14 items-center justify-center rounded-lg border border-beige-200 bg-beige-100 text-[10px] text-espresso-700">
-                    Item
+                    {copy.item}
                   </div>
                 )}
                 <div>
@@ -311,7 +306,8 @@ export default function OrderDetailPage() {
                     {item.productName}
                   </Link>
                   <p className="text-xs text-espresso-700">
-                    SKU: {item.variantSku} • {item.color} • Size {item.size} • Qty {item.quantity}
+                    {copy.sku} {item.variantSku} • {item.color} {copy.size} {item.size} {copy.qty}{' '}
+                    {item.quantity}
                   </p>
                 </div>
               </div>
@@ -330,11 +326,14 @@ export default function OrderDetailPage() {
       >
         <form onSubmit={handleSubmitReturn} className="space-y-4">
           <div className="space-y-2 rounded-xl border border-beige-200 p-3 text-xs">
-            <p className="font-semibold text-espresso-900">Select Items & Quantity (optional partial return)</p>
+            <p className="font-semibold text-espresso-900">
+              {copy.selectItemsQuantityOptionalPartialReturn}
+            </p>
             {order.items.map((item) => (
               <div key={item.variantSku} className="flex items-center justify-between gap-2">
                 <span>
-                  {item.productName} ({item.variantSku}) — max {item.quantity}
+                  {item.productName} ({item.variantSku}
+                  {copy.max} {item.quantity}
                 </span>
                 <input
                   type="number"
@@ -344,7 +343,10 @@ export default function OrderDetailPage() {
                   onChange={(e) =>
                     setSelectedSkus((prev) => ({
                       ...prev,
-                      [item.variantSku]: Math.min(item.quantity, Math.max(0, Number(e.target.value))),
+                      [item.variantSku]: Math.min(
+                        item.quantity,
+                        Math.max(0, Number(e.target.value))
+                      ),
                     }))
                   }
                   className="w-16 rounded-lg border border-beige-300 px-2 py-1 text-center"
@@ -353,29 +355,29 @@ export default function OrderDetailPage() {
             ))}
           </div>
           <Input
-            label="Reason for Return"
+            label={copy.reasonForReturn}
             value={returnReason}
             onChange={(e) => setReturnReason(e.target.value)}
-            placeholder="Size issue, damaged item, etc."
+            placeholder={copy.sizeIssueDamagedItemEtc}
           />
           <Input
-            label="Comments (Optional)"
+            label={copy.commentsOptional}
             value={returnDescription}
             onChange={(e) => setReturnDescription(e.target.value)}
-            placeholder="Describe the issue..."
+            placeholder={copy.describeTheIssue}
           />
           <Input
-            label="Evidence Image URL (Optional)"
+            label={copy.evidenceImageUrlOptional}
             value={evidenceUrl}
             onChange={(e) => setEvidenceUrl(e.target.value)}
-            placeholder="https://..."
+            placeholder={copy.https}
           />
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setReturnModalOpen(false)}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button type="submit" variant="primary" isLoading={submittingReturn}>
-              Submit Return Request
+              {copy.submitReturnRequest}
             </Button>
           </div>
         </form>

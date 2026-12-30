@@ -9,7 +9,16 @@ export const bannerCreateSchema = z.object({
     mobileUrl: z.string().trim().url().optional().or(z.literal('')),
   }),
   ctaLabel: z.string().trim().max(50).optional(),
-  ctaLink: z.string().trim().optional(),
+  ctaLink: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        !value ||
+        (!/[\s\\]/.test(value) && (/^\/(?!\/)/.test(value) || /^https:\/\/[^/]+/i.test(value))),
+      'Use a store path or HTTPS link'
+    )
+    .optional(),
   placement: z.enum(['hero', 'collection', 'promo_strip']).default('hero'),
   sortOrder: z.coerce.number().int().default(0),
   startsAt: z.coerce.date().optional(),

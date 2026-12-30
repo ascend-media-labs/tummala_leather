@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,13 +11,12 @@ import {
   useRevokeSessionMutation,
   useUpdateProfileMutation,
 } from '../../features/auth/authApi.js';
-import {
-  changePasswordFormSchema,
-  profileFormSchema,
-} from '../../features/auth/authSchemas.js';
+import { changePasswordFormSchema, profileFormSchema } from '../../features/auth/authSchemas.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 
 export default function ProfilePage() {
+  const copy = useStoreCopy('Profile');
+
   const user = useSelector(selectCurrentUser);
   const [updateProfile, { isLoading: savingProfile }] = useUpdateProfileMutation();
   const [changePassword, { isLoading: changingPass }] = useChangePasswordMutation();
@@ -74,21 +74,24 @@ export default function ProfilePage() {
       <SeoHead title="My Account — Tummala Group" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold text-espresso-900">My Account</h1>
+          <h1 className="text-3xl font-semibold text-espresso-900">{copy.myAccount}</h1>
           <p className="mt-1 text-sm text-espresso-700">{user?.email}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3.5 py-1.5 text-xs font-medium text-leather-700">
           <ShieldCheck className="h-4 w-4" />
-          {user?.isEmailVerified ? 'Email Verified' : 'Email Pending Verification'}
+          {user?.isEmailVerified ? copy.emailVerified : copy.emailPendingVerification}
         </span>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="card-pastel space-y-4 p-6">
-          <h2 className="text-xl font-semibold text-espresso-900">Profile Details</h2>
+        <form
+          onSubmit={profileForm.handleSubmit(onSaveProfile)}
+          className="card-pastel space-y-4 p-6"
+        >
+          <h2 className="text-xl font-semibold text-espresso-900">{copy.profileDetails}</h2>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-              Full Name
+              {copy.fullName}
             </label>
             <input
               type="text"
@@ -103,12 +106,12 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-              Mobile Number
+              {copy.mobileNumber}
             </label>
             <input
               type="tel"
               {...profileForm.register('phone')}
-              placeholder="9876543210"
+              placeholder={copy.text9876543210}
               className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
             />
             {profileForm.formState.errors.phone && (
@@ -118,7 +121,7 @@ export default function ProfilePage() {
             )}
           </div>
           <button type="submit" disabled={savingProfile} className="btn-primary">
-            {savingProfile ? 'Saving...' : 'Save Profile'}
+            {savingProfile ? copy.saving : copy.saveProfile}
           </button>
         </form>
 
@@ -126,10 +129,10 @@ export default function ProfilePage() {
           onSubmit={passwordForm.handleSubmit(onChangePassword)}
           className="card-pastel space-y-4 p-6"
         >
-          <h2 className="text-xl font-semibold text-espresso-900">Change Password</h2>
+          <h2 className="text-xl font-semibold text-espresso-900">{copy.changePassword}</h2>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-              Current Password
+              {copy.currentPassword}
             </label>
             <input
               type="password"
@@ -144,7 +147,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-              New Password
+              {copy.newPassword}
             </label>
             <input
               type="password"
@@ -159,7 +162,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-              Confirm Password
+              {copy.confirmPassword}
             </label>
             <input
               type="password"
@@ -173,21 +176,21 @@ export default function ProfilePage() {
             )}
           </div>
           <button type="submit" disabled={changingPass} className="btn-secondary">
-            {changingPass ? 'Updating...' : 'Update Password'}
+            {changingPass ? copy.updating : copy.updatePassword}
           </button>
         </form>
       </div>
 
       <div className="card-pastel p-6">
-        <h2 className="text-xl font-semibold text-espresso-900">Active Sessions</h2>
+        <h2 className="text-xl font-semibold text-espresso-900">{copy.activeSessions}</h2>
         <p className="mt-1 text-xs text-espresso-700">
-          Manage devices currently signed into your Tummala Group account.
+          {copy.manageDevicesCurrentlySignedIntoYour}
         </p>
 
         {loadingSessions ? (
-          <p className="mt-4 text-sm text-espresso-700">Loading sessions...</p>
+          <p className="mt-4 text-sm text-espresso-700">{copy.loadingSessions}</p>
         ) : sessions.length === 0 ? (
-          <p className="mt-4 text-sm text-espresso-700">No active sessions found.</p>
+          <p className="mt-4 text-sm text-espresso-700">{copy.noActiveSessionsFound}</p>
         ) : (
           <ul className="mt-4 divide-y divide-beige-200">
             {sessions.map((s) => (
@@ -197,11 +200,13 @@ export default function ProfilePage() {
                     {s.userAgent || 'Browser Session'}{' '}
                     {s.isCurrent && (
                       <span className="ml-2 rounded-full bg-pastel-sage/20 px-2 py-0.5 text-[11px] font-medium text-pastel-sage">
-                        Current
+                        {copy.current}
                       </span>
                     )}
                   </p>
-                  <p className="text-xs text-espresso-700">IP: {s.ipAddress || 'Unknown'}</p>
+                  <p className="text-xs text-espresso-700">
+                    {copy.ip} {s.ipAddress || 'Unknown'}
+                  </p>
                 </div>
                 {!s.isCurrent && (
                   <button
@@ -210,7 +215,7 @@ export default function ProfilePage() {
                     className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-pastel-terracotta hover:bg-beige-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Revoke
+                    {copy.revoke}
                   </button>
                 )}
               </li>

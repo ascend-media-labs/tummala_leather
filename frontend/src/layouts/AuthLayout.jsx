@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../features/customer/useStoreCopy.js';
 import { Outlet, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
@@ -5,14 +6,16 @@ import SeoHead from '../components/common/SeoHead.jsx';
 import './AuthLayout.css';
 
 export default function AuthLayout() {
+  const copy = useStoreCopy('AuthLayout');
+
   return (
-    <div className="flex min-h-svh flex-col bg-[#faf7f2] text-[#302018]">
+    <div className="flex min-h-svh flex-col bg-[var(--auth-background)] text-[#302018]">
       <SeoHead title="Account Access | Tummala Group" noindex />
       <header className="border-b border-[#e5dbce]">
         <div className="storefront-width flex items-center justify-between py-4 sm:py-5">
           <BrandLogo />
           <Link to="/shop" className="flex items-center gap-2 text-xs font-medium sm:text-sm">
-            <ArrowLeft size={16} aria-hidden="true" /> Back to Store
+            <ArrowLeft size={16} aria-hidden="true" /> {copy.backToStore}
           </Link>
         </div>
       </header>
@@ -21,15 +24,15 @@ export default function AuthLayout() {
         <div className="grid overflow-hidden rounded-xl bg-[#fffdf9] shadow-[0_10px_40px_#4426150d] ring-1 ring-[#e9dfd3] md:grid-cols-2">
           <div className="relative min-h-32 sm:min-h-44 md:min-h-[clamp(510px,65svh,680px)]">
             <img
-              src="/images/hero/atelier-craft.jpg"
-              alt="Leather travel bag and tools on the atelier workbench"
+              src={copy.imageImagesHeroAtelierCraftJpg}
+              alt={copy.altLeatherTravelBagAndToolsOn}
               className="absolute inset-0 h-full w-full object-cover object-[50%_38%]"
             />
             <div className="absolute inset-0 hidden flex-col justify-end bg-gradient-to-t from-[#170b04]/90 via-transparent to-transparent p-9 text-[#fff6e8] md:flex lg:p-12">
               <p className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.26em]">
-                <span className="h-px w-9 bg-[#eac79e]" /> Tummala Atelier
+                <span className="h-px w-9 bg-[#eac79e]" /> {copy.tummalaAtelier}
               </p>
-              <p className="mt-3 font-serif text-4xl lg:text-5xl">Crafted by hand.</p>
+              <p className="mt-3 font-serif text-4xl lg:text-5xl">{copy.craftedByHand}</p>
             </div>
           </div>
           <div className="flex items-center px-5 py-7 sm:px-9 sm:py-10 lg:px-14">
@@ -41,11 +44,13 @@ export default function AuthLayout() {
       </main>
 
       <footer className="storefront-width flex flex-wrap items-center justify-between gap-3 pb-5 text-xs text-[#776457]">
-        <span>&copy; {new Date().getFullYear()} Tummala Group</span>
+        <span>
+          &copy; {new Date().getFullYear()} {copy.tummalaGroup}
+        </span>
         <div className="flex gap-4">
-          <Link to="/privacy-policy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/contact">Help</Link>
+          <Link to="/privacy-policy">{copy.privacy}</Link>
+          <Link to="/terms">{copy.terms}</Link>
+          <Link to="/contact">{copy.help}</Link>
         </div>
       </footer>
     </div>

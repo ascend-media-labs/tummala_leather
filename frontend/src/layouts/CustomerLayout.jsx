@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../features/customer/useStoreCopy.js';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -17,14 +18,15 @@ import { useGetCartQuery } from '../features/customer/catalogApi.js';
 import { useGetHomepageDataQuery } from '../features/customer/storefrontApi.js';
 import { captureUtmFromUrl } from '../utils/utm.js';
 
-const navLinks = [
-  { to: '/', label: 'Featured' },
-  { to: '/shop', label: 'Shop' },
-  { to: '/size-guide', label: 'Size Guide' },
-  { to: '/track-order', label: 'Track Order' },
-];
-
 export default function CustomerLayout() {
+  const copy = useStoreCopy('CustomerLayout');
+  const navLinks = [
+    { to: copy.routeValue, label: copy.featured },
+    { to: copy.routeShop, label: copy.shop },
+    { to: copy.routeSizeGuide, label: copy.sizeGuide },
+    { to: copy.routeTrackOrder, label: copy.trackOrder },
+  ];
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -161,12 +163,7 @@ export default function CustomerLayout() {
         </div>
       </header>
 
-      <Drawer
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        side="left"
-        title="Menu"
-      >
+      <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} side="left" title={copy.menu}>
         <nav className="flex flex-col gap-2">
           {navLinks.map((link) => (
             <NavLink

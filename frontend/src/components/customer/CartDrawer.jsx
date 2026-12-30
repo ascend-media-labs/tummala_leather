@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Trash2 } from 'lucide-react';
@@ -5,14 +6,8 @@ import toast from 'react-hot-toast';
 import Drawer from '../common/Drawer.jsx';
 import Button from '../common/Button.jsx';
 import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
-import {
-  removeGuestItem,
-  selectGuestCartItems,
-} from '../../features/customer/guestCartSlice.js';
-import {
-  useGetCartQuery,
-  useRemoveFromCartMutation,
-} from '../../features/customer/catalogApi.js';
+import { removeGuestItem, selectGuestCartItems } from '../../features/customer/guestCartSlice.js';
+import { useGetCartQuery, useRemoveFromCartMutation } from '../../features/customer/catalogApi.js';
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
@@ -23,6 +18,8 @@ function formatInr(paise = 0) {
 }
 
 export default function CartDrawer({ open, onClose }) {
+  const copy = useStoreCopy('CartDrawer');
+
   const dispatch = useDispatch();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const guestItems = useSelector(selectGuestCartItems);
@@ -57,12 +54,12 @@ export default function CartDrawer({ open, onClose }) {
       footer={
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-espresso-700">Subtotal</span>
+            <span className="text-espresso-700">{copy.subtotal}</span>
             <span className="font-semibold text-espresso-900">{formatInr(subtotalPaise)}</span>
           </div>
           <Link to="/cart" onClick={onClose} className="block">
             <Button className="w-full" variant="editorial">
-              View Bag & Checkout
+              {copy.viewBagCheckout}
             </Button>
           </Link>
         </div>
@@ -74,14 +71,14 @@ export default function CartDrawer({ open, onClose }) {
             <ShoppingBag className="h-6 w-6" />
           </div>
           <h3 className="mt-4 font-serif text-lg font-semibold text-espresso-900">
-            Your bag is empty
+            {copy.yourBagIsEmpty}
           </h3>
           <p className="mt-1 max-w-xs text-xs text-espresso-700">
-            Explore our handcrafted pastel leather bags, wallets, and belts.
+            {copy.exploreOurHandcraftedPastelLeatherBags}
           </p>
           <Link to="/shop" onClick={onClose} className="mt-5">
             <Button variant="secondary" size="sm">
-              Browse Collection
+              {copy.browseCollection}
             </Button>
           </Link>
         </div>
@@ -98,7 +95,7 @@ export default function CartDrawer({ open, onClose }) {
                   {item.product?.name || item.productName || item.variantSku}
                 </Link>
                 <p className="mt-0.5 text-xs text-espresso-700">
-                  SKU: {item.variantSku} • Qty: {item.quantity}
+                  {copy.sku} {item.variantSku} {copy.qty} {item.quantity}
                 </p>
                 <p className="mt-1 text-xs font-semibold text-espresso-900">
                   {formatInr((item.unitPricePaise || 0) * item.quantity)}

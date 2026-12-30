@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -13,6 +14,7 @@ import {
 } from '../../components/common/index.js';
 import {
   useCreateBannerMutation,
+  useUpdateBannerMutation,
   useDeleteBannerMutation,
   useGetAdminBannersQuery,
   useToggleBannerStatusMutation,
@@ -39,14 +41,22 @@ const TABS = [
 export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
   const [activeTab, setActiveTab] = useState('banners');
   const [modalOpen, setModalOpen] = useState(false);
-  const [bannerForm, setBannerForm] = useState({
-    title: '',
-    subtitle: '',
-    imageUrl: '',
-    ctaLabel: 'Shop Now',
-    ctaLink: '/shop',
-    placement: 'hero',
-  });
+  const [bannerForm, setBannerForm] = useState({});
+  const [updateBanner, { isLoading: updatingBanner }] = useUpdateBannerMutation();
+  const openBanner = (banner) => {
+    setBannerForm({
+      id: banner?._id,
+      title: banner?.title || '',
+      subtitle: banner?.subtitle || '',
+      image: banner?.image,
+      imageUrl: banner?.image?.url || '',
+      ctaLabel: banner?.ctaLabel ?? 'Shop Now',
+      ctaLink: banner?.ctaLink ?? '/shop',
+      placement: banner?.placement || 'collection',
+      sortOrder: banner?.sortOrder ?? 0,
+    });
+    setModalOpen(true);
+  };
 
   const { data: bannerData, isLoading: loadingBanners } = useGetAdminBannersQuery();
   const [createBanner, { isLoading: creatingBanner }] = useCreateBannerMutation();
@@ -70,6 +80,8 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
     logoUrl: '',
     aboutHeading: '',
     aboutStory: '',
+    aboutImage: '',
+    hours: '',
     contactEmail: '',
     contactPhone: '',
     contactAddress: '',
@@ -103,6 +115,8 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       logoUrl: s.logo?.url || '',
       aboutHeading: s.aboutUs?.heading || '',
       aboutStory: s.aboutUs?.story || '',
+      aboutImage: s.aboutUs?.imageUrl || '',
+      hours: s.contactInfo?.hours || '',
       contactEmail: s.contactInfo?.email || '',
       contactPhone: s.contactInfo?.phone || '',
       contactAddress: s.contactInfo?.address || '',
@@ -133,21 +147,24 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
   const privacyRequests = privacyReqData?.data?.requests || [];
   const policyVersions = [...(settingsData?.data?.settings?.legalPolicyVersions || [])].reverse();
 
-  const handleCreateBanner = async (e) => {
+  const handleSaveBanner = async (e) => {
     e.preventDefault();
     try {
-      await createBanner({
+      const payload = {
         title: bannerForm.title,
         subtitle: bannerForm.subtitle,
-        image: { url: bannerForm.imageUrl },
+        image: { ...bannerForm.image, url: bannerForm.imageUrl },
+        sortOrder: Number(bannerForm.sortOrder),
         ctaLabel: bannerForm.ctaLabel,
         ctaLink: bannerForm.ctaLink,
         placement: bannerForm.placement,
-      }).unwrap();
-      toast.success('Banner created');
+      };
+      if (bannerForm.id) await updateBanner({id: bannerForm.id, ...payload}).unwrap();
+      else await createBanner(payload).unwrap();
+      toast.success('Banner saved');
       setModalOpen(false);
     } catch (err) {
-      toast.error(err?.data?.message || 'Unable to create banner');
+      toast.error(err?.data?.message || 'Unable to save banner');
     }
   };
 
@@ -161,11 +178,12 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           link: cms.announcementLink,
           isActive: cms.announcementActive,
         },
-        aboutUs: { heading: cms.aboutHeading, story: cms.aboutStory },
+        aboutUs: { heading: cms.aboutHeading, story: cms.aboutStory, imageUrl: cms.aboutImage },
         contactInfo: {
           email: cms.contactEmail,
           phone: cms.contactPhone,
           address: cms.contactAddress,
+          hours: cms.hours,
         },
         socialLinks: {
           instagramUrl: cms.instagramUrl,
@@ -202,6 +220,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       header: 'Actions',
       render: (r) => (
         <div className="flex gap-1.5">
+          <button type="button" onClick={() => openBanner(r)} className="text-xs underline">Edit</button>
           <button type="button" onClick={() => toggleBanner(r._id)} aria-label="Toggle banner" className="rounded-lg p-1.5 hover:bg-beige-100">
             <Power className="h-4 w-4" />
           </button>
@@ -218,8 +237,9 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       <SeoHead title={`${title} — Tummala Admin`} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold text-espresso-900">{title}</h1>
+        <Link to="/admin/storefront" className="text-sm underline">Open Storefront Editor</Link>
         {activeTab === 'banners' && (
-          <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+          <Button variant="primary" size="sm" onClick={() => openBanner()}>
             <Plus className="h-4 w-4" />
             Add Banner
           </Button>
@@ -552,14 +572,18 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
             )}
             {activeTab === 'site' && (
               <>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cms.announcementActive} onChange={e=>setCms({...cms,announcementActive:e.target.checked})}/> Show announcement bar</label>
+                <Input label="Announcement Link" value={cms.announcementLink} onChange={e=>setCms({...cms,announcementLink:e.target.value})} />
                 <Input label="Announcement Bar Text" value={cms.announcementText} onChange={(e) => setCms({ ...cms, announcementText: e.target.value })} />
                 <Input label="Logo URL (optional override)" value={cms.logoUrl} onChange={(e) => setCms({ ...cms, logoUrl: e.target.value })} />
+                <Input label="About Us Image URL" value={cms.aboutImage} onChange={(e) => setCms({ ...cms, aboutImage: e.target.value })} />
                 <Input label="About Us Heading" value={cms.aboutHeading} onChange={(e) => setCms({ ...cms, aboutHeading: e.target.value })} />
                 <Input label="About Us Story" value={cms.aboutStory} onChange={(e) => setCms({ ...cms, aboutStory: e.target.value })} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input label="Contact Email" value={cms.contactEmail} onChange={(e) => setCms({ ...cms, contactEmail: e.target.value })} />
                   <Input label="Contact Phone" value={cms.contactPhone} onChange={(e) => setCms({ ...cms, contactPhone: e.target.value })} />
                 </div>
+                <Input label="Business Hours" value={cms.hours} onChange={(e) => setCms({ ...cms, hours: e.target.value })} />
                 <Input label="Contact Address" value={cms.contactAddress} onChange={(e) => setCms({ ...cms, contactAddress: e.target.value })} />
               </>
             )}
@@ -681,9 +705,13 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
         </div>
       )}
 
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Create Storefront Banner">
-        <form onSubmit={handleCreateBanner} className="space-y-4">
+      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title={bannerForm.id ? "Edit Storefront Banner" : "Create Storefront Banner"}>
+        <form onSubmit={handleSaveBanner} className="max-h-[65svh] space-y-4 overflow-y-auto px-1">
+          <p className="text-xs">Enable hero banners and promo strips under Storefront Editor ? Homepage.</p>
           <Input label="Title" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} required />
+          <Input label="Button label" value={bannerForm.ctaLabel} onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })} />
+          <Input label="Button link" value={bannerForm.ctaLink} onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })} />
+          <Input label="Display order" type="number" value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })} />
           <Input label="Subtitle" value={bannerForm.subtitle} onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })} />
           <Input label="Image URL" value={bannerForm.imageUrl} onChange={(e) => setBannerForm({ ...bannerForm, imageUrl: e.target.value })} required />
           <SelectDropdown
@@ -698,7 +726,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={creatingBanner}>Create Banner</Button>
+            <Button type="submit" variant="primary" isLoading={creatingBanner || updatingBanner}>Save Banner</Button>
           </div>
         </form>
       </Dialog>

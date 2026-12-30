@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,6 +8,8 @@ import { useResetPasswordMutation } from '../../features/auth/authApi.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 
 export default function ResetPasswordPage() {
+  const copy = useStoreCopy('ResetPassword');
+
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
@@ -37,20 +40,20 @@ export default function ResetPasswordPage() {
   return (
     <div>
       <SeoHead title="Reset Password — Tummala Group" />
-      <h1 className="text-center text-2xl font-semibold text-espresso-900">Reset Password</h1>
+      <h1 className="text-center text-2xl font-semibold text-espresso-900">{copy.resetPassword}</h1>
       <p className="mt-1 text-center text-sm text-espresso-700">
-        Choose a strong new password for your Tummala Group account.
+        {copy.chooseAStrongNewPasswordFor}
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Reset Token
+            {copy.resetToken}
           </label>
           <input
             type="text"
             {...register('token')}
-            placeholder="Paste reset token"
+            placeholder={copy.pasteResetToken}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.token && (
@@ -60,12 +63,12 @@ export default function ResetPasswordPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            New Password
+            {copy.newPassword}
           </label>
           <input
             type="password"
             {...register('password')}
-            placeholder="Minimum 8 characters"
+            placeholder={copy.minimum8Characters}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.password && (
@@ -75,12 +78,12 @@ export default function ResetPasswordPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Confirm New Password
+            {copy.confirmNewPassword}
           </label>
           <input
             type="password"
             {...register('confirmPassword')}
-            placeholder="Re-enter password"
+            placeholder={copy.reEnterPassword}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.confirmPassword && (
@@ -89,13 +92,13 @@ export default function ResetPasswordPage() {
         </div>
 
         <button type="submit" disabled={isLoading} className="btn-primary w-full">
-          {isLoading ? 'Updating...' : 'Reset Password'}
+          {isLoading ? copy.updating : copy.resetPassword}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-espresso-700">
         <Link to="/login" className="font-medium text-leather-600 hover:underline">
-          Back to Sign In
+          {copy.backToSignIn}
         </Link>
       </p>
     </div>

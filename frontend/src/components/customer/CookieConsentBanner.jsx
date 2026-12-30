@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cookie, Settings2 } from 'lucide-react';
@@ -9,6 +10,8 @@ import {
 } from '../../utils/analytics.js';
 
 export default function CookieConsentBanner() {
+  const copy = useStoreCopy('CookieConsentBanner');
+
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(false);
@@ -49,23 +52,24 @@ export default function CookieConsentBanner() {
       <div className="flex items-start gap-3">
         <Cookie className="mt-0.5 h-5 w-5 shrink-0 text-leather-600" />
         <div className="flex-1 text-xs text-espresso-700">
-          <p className="font-semibold text-espresso-900">Your Privacy & Cookie Choices</p>
+          <p className="font-semibold text-espresso-900">{copy.yourPrivacyCookieChoices}</p>
           <p className="mt-1 leading-relaxed">
-            Essential cookies keep your bag and account secure. Optional analytics cookies help us
-            improve your shopping experience without sharing personal information.{' '}
+            {copy.essentialCookiesKeepYourBagAnd}{' '}
             <Link to="/cookie-policy" className="underline hover:text-leather-600">
-              Cookie Policy
+              {copy.cookiePolicy}
             </Link>
           </p>
 
           {showPrefs && (
             <div className="mt-3 space-y-2 rounded-xl border border-beige-200 bg-ivory-100 p-3">
               <label className="flex items-center justify-between text-xs">
-                <span className="font-medium text-espresso-900">Essential Cookies (Always Active)</span>
+                <span className="font-medium text-espresso-900">
+                  {copy.essentialCookiesAlwaysActive}
+                </span>
                 <input type="checkbox" checked disabled className="accent-leather-600" />
               </label>
               <label className="flex items-center justify-between text-xs">
-                <span>Analytics (GA4 — No PII)</span>
+                <span>{copy.analyticsGa4NoPii}</span>
                 <input
                   type="checkbox"
                   checked={analytics}
@@ -74,7 +78,7 @@ export default function CookieConsentBanner() {
                 />
               </label>
               <label className="flex items-center justify-between text-xs">
-                <span>Marketing & Campaign Attribution</span>
+                <span>{copy.marketingCampaignAttribution}</span>
                 <input
                   type="checkbox"
                   checked={marketing}
@@ -87,18 +91,18 @@ export default function CookieConsentBanner() {
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={handleAcceptAll}>
-              Accept All
+              {copy.acceptAll}
             </Button>
             <Button size="sm" variant="secondary" onClick={handleEssentialOnly}>
-              Essential Only
+              {copy.essentialOnly}
             </Button>
             {showPrefs ? (
               <Button size="sm" variant="ghost" onClick={handleSavePrefs}>
-                Save Preferences
+                {copy.savePreferences}
               </Button>
             ) : (
               <Button size="sm" variant="ghost" onClick={() => setShowPrefs(true)}>
-                <Settings2 className="h-3.5 w-3.5" /> Customize
+                <Settings2 className="h-3.5 w-3.5" /> {copy.customize}
               </Button>
             )}
           </div>

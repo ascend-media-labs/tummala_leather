@@ -134,6 +134,7 @@ export const getPublicCmsContent = asyncHandler(async (_req, res) => {
       200,
       {
         brandName: settings?.brandName || 'Tummala Group',
+        storefrontContent: settings?.storefrontContent || {},
         logo: settings?.logo || null,
         announcementBar: settings?.announcementBar || null,
         aboutUs: settings?.aboutUs || null,

@@ -1,38 +1,40 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 
-const SIGNATURE_COLLECTIONS = [
-  {
-    id: 'mens-collection',
-    eyebrow: "Men's Collection",
-    title: 'Tailored Carry & Wallets',
-    subtitle: 'Full-grain briefcases, slim bifolds & hand-stitched dress belts',
-    image: '/images/collections/mens-collection.jpg',
-    to: '/shop?category=laptop-bags',
-    count: '18 Pieces',
-  },
-  {
-    id: 'womens-collection',
-    eyebrow: "Women's Collection",
-    title: 'Sculpted Handbags',
-    subtitle: 'Structured dome bags, pastel totes & solid-brass clutches',
-    image: '/images/collections/womens-collection.jpg',
-    to: '/shop?category=leather-bags',
-    count: '24 Pieces',
-  },
-  {
-    id: 'travel-carry',
-    eyebrow: 'Travel & Lounge',
-    title: 'Weekenders & Footwear',
-    subtitle: 'Cabin duffels, supple backpacks & hand-lasted leather loafers',
-    image: '/images/collections/travel-carry-collection.jpg',
-    to: '/shop?category=travel-bags',
-    count: '16 Pieces',
-  },
-];
-
 export default function SignatureCollectionsSection() {
+  const copy = useStoreCopy('SignatureCollections');
+  const SIGNATURE_COLLECTIONS = [
+    {
+      id: 'mens-collection',
+      eyebrow: copy.menSCollection,
+      title: copy.tailoredCarryWallets,
+      subtitle: copy.fullGrainBriefcasesSlimBifoldsHand,
+      image: copy.imageImagesCollectionsMensCollectionJpg,
+      to: copy.routeShopCategoryLaptopBags,
+      count: copy.text18Pieces,
+    },
+    {
+      id: 'womens-collection',
+      eyebrow: copy.womenSCollection,
+      title: copy.sculptedHandbags,
+      subtitle: copy.structuredDomeBagsPastelTotesSolid,
+      image: copy.imageImagesCollectionsWomensCollectionJpg,
+      to: copy.routeShopCategoryLeatherBags,
+      count: copy.text24Pieces,
+    },
+    {
+      id: 'travel-carry',
+      eyebrow: copy.travelLounge,
+      title: copy.weekendersFootwear,
+      subtitle: copy.cabinDuffelsSuppleBackpacksHandLasted,
+      image: copy.imageImagesCollectionsTravelCarryCollectionJpg,
+      to: copy.routeShopCategoryTravelBags,
+      count: copy.text16Pieces,
+    },
+  ];
+
   const prefersReduced = useReducedMotion();
 
   return (
@@ -40,17 +42,17 @@ export default function SignatureCollectionsSection() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4 text-left">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
-            Signature Collections
+            {copy.signatureCollections}
           </p>
           <h2 className="mt-1 font-serif text-3xl font-semibold text-espresso-900">
-            Editorial Lookbook
+            {copy.editorialLookbook}
           </h2>
         </div>
         <Link
-          to="/shop"
+          to={copy.routeShop}
           className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-espresso-900 transition-colors hover:text-leather-600"
         >
-          View All Collections
+          {copy.viewAllCollections}
           <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -91,14 +93,12 @@ export default function SignatureCollectionsSection() {
                 <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-pastel-honey">
                   {item.eyebrow}
                 </p>
-                <h3 className="mt-1 font-serif text-2xl font-medium text-ivory-50">
-                  {item.title}
-                </h3>
+                <h3 className="mt-1 font-serif text-2xl font-medium text-ivory-50">{item.title}</h3>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ivory-100/85">
                   {item.subtitle}
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1.5 border-b border-ivory-100/60 pb-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-ivory-50 transition-all duration-300 group-hover:gap-2.5 group-hover:border-ivory-50">
-                  Explore
+                  {copy.explore}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
               </div>

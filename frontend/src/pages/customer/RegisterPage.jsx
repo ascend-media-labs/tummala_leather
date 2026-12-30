@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +10,8 @@ import { useRegisterUserMutation } from '../../features/auth/authApi.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 
 export default function RegisterPage() {
+  const copy = useStoreCopy('Register');
+
   const navigate = useNavigate();
   const [registerUser, { isLoading }] = useRegisterUserMutation();
   const [showPassword, setShowPassword] = useState(false);
@@ -41,20 +44,20 @@ export default function RegisterPage() {
   return (
     <div>
       <SeoHead title="Create Account — Tummala Group" />
-      <h1 className="text-center text-2xl font-semibold text-espresso-900">Create Account</h1>
+      <h1 className="text-center text-2xl font-semibold text-espresso-900">{copy.createAccount}</h1>
       <p className="mt-1 text-center text-sm text-espresso-700">
-        Join Tummala Group for effortless Pan-India leather shopping.
+        {copy.joinTummalaGroupForEffortlessPan}
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Full Name
+            {copy.fullName}
           </label>
           <input
             type="text"
             {...register('name')}
-            placeholder="Ananya Reddy"
+            placeholder={copy.ananyaReddy}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.name && (
@@ -64,12 +67,12 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Email Address
+            {copy.emailAddress}
           </label>
           <input
             type="email"
             {...register('email')}
-            placeholder="you@example.com"
+            placeholder={copy.youExampleCom}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.email && (
@@ -79,12 +82,12 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Mobile Number (Optional)
+            {copy.mobileNumberOptional}
           </label>
           <input
             type="tel"
             {...register('phone')}
-            placeholder="9876543210"
+            placeholder={copy.text9876543210}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
           />
           {errors.phone && (
@@ -94,13 +97,13 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Password
+            {copy.password}
           </label>
           <div className="relative mt-1.5">
             <input
               type={showPassword ? 'text' : 'password'}
               {...register('password')}
-              placeholder="Minimum 8 characters"
+              placeholder={copy.minimum8Characters}
               className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
             />
             <button
@@ -119,13 +122,13 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Confirm Password
+            {copy.confirmPassword}
           </label>
           <div className="relative mt-1.5">
             <input
               type={showConfirmPassword ? 'text' : 'password'}
               {...register('confirmPassword')}
-              placeholder="Re-enter password"
+              placeholder={copy.reEnterPassword}
               className="w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 pr-11 text-sm focus:border-leather-500 focus:outline-none"
             />
             <button
@@ -143,14 +146,14 @@ export default function RegisterPage() {
         </div>
 
         <button type="submit" disabled={isLoading} className="btn-primary w-full">
-          {isLoading ? 'Creating Account...' : 'Create Account'}
+          {isLoading ? copy.creatingAccount : copy.createAccount}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-espresso-700">
-        Already have an account?{' '}
+        {copy.alreadyHaveAnAccount}{' '}
         <Link to="/login" className="font-medium text-leather-600 hover:underline">
-          Sign in
+          {copy.signIn}
         </Link>
       </p>
     </div>

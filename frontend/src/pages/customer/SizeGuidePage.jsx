@@ -1,9 +1,12 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Breadcrumbs, Card } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { useGetSizeChartsQuery } from '../../features/customer/catalogApi.js';
 
 export default function SizeGuidePage() {
+  const copy = useStoreCopy('SizeGuide');
+
   const { data, isLoading } = useGetSizeChartsQuery();
   const charts = data?.data?.sizeCharts || [];
 
@@ -21,20 +24,20 @@ export default function SizeGuidePage() {
           ],
         }}
       />
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Size Guide' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.sizeGuide }]} />
 
-      <h1 className="mt-6 text-3xl font-semibold text-espresso-900">Size Guide</h1>
+      <h1 className="mt-6 text-3xl font-semibold text-espresso-900">{copy.sizeGuide}</h1>
       <p className="mt-2 text-sm text-espresso-700">
-        Reference dimensions and fit guidance configured from our catalog size charts.
+        {copy.referenceDimensionsAndFitGuidanceConfigured}
       </p>
 
       {isLoading ? (
-        <p className="mt-6 text-sm text-espresso-700">Loading size charts...</p>
+        <p className="mt-6 text-sm text-espresso-700">{copy.loadingSizeCharts}</p>
       ) : charts.length === 0 ? (
         <div className="mt-6">
           <EmptyState
-            title="No size charts published yet"
-            description="Size charts can be created and managed from the Admin Size Charts console."
+            title={copy.noSizeChartsPublishedYet}
+            description={copy.sizeChartsCanBeCreatedAnd}
           />
         </div>
       ) : (
@@ -45,7 +48,7 @@ export default function SizeGuidePage() {
                 <h2 className="text-xl font-semibold text-espresso-900">{chart.name}</h2>
                 {chart.unit && (
                   <span className="text-xs font-medium uppercase tracking-wider text-leather-600">
-                    Unit: {chart.unit}
+                    {copy.unit} {chart.unit}
                   </span>
                 )}
               </div>

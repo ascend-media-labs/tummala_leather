@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../../features/customer/useStoreCopy.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import {
@@ -339,7 +340,7 @@ function OrbitingStudioImageNode({
 
     const spacing = isMobile ? 120 : 178;
     const centerClearance = isMobile ? 38 : 64;
-    const wrapThreshold = (total * spacing) * 0.5;
+    const wrapThreshold = total * spacing * 0.5;
 
     // Signed circular slot relative to activeIndex: 0 is center, negative is left, positive is right
     let slot = (index - activeIndex) % total;
@@ -354,12 +355,8 @@ function OrbitingStudioImageNode({
 
     if (!isCenter && total > 1) {
       targetX =
-        slot * spacing +
-        Math.sign(slot) * centerClearance +
-        (reducedMotion ? 0 : pointer.x * 12);
-      targetY =
-        -4 +
-        (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
+        slot * spacing + Math.sign(slot) * centerClearance + (reducedMotion ? 0 : pointer.x * 12);
+      targetY = -4 + (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
 
       const absSlot = Math.abs(slot);
       const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.58 : 0.92;
@@ -486,10 +483,11 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${isCenter
+              className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${
+                isCenter
                   ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
                   : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
-                }`}
+              }`}
             />
           ) : null}
         </AnimatePresence>
@@ -831,6 +829,8 @@ function ShowroomScene3D({
 }
 
 export default function AntigravityHero3D({ hero3d }) {
+  const copy = useStoreCopy('AntigravityHero3D');
+
   const prefersReduced = useReducedMotion();
   const items = useMemo(() => {
     const raw = hero3d?.items?.filter((i) => i.isActive !== false) || [];
@@ -934,7 +934,7 @@ export default function AntigravityHero3D({ hero3d }) {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/images/hero/showroom-bg.jpg')" }}
+        style={{ backgroundImage: `url("${copy.imageImagesHeroShowroomBgJpg}")` }}
       />
       {/* Subtle readability gradient for top bar and bottom editorial text */}
       <div
@@ -946,14 +946,12 @@ export default function AntigravityHero3D({ hero3d }) {
       <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3 pt-4">
         <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
           <Sparkles className="h-3.5 w-3.5" />
-          Zero-Gravity Leather Showroom
+          {copy.zeroGravityLeatherShowroom}
         </span>
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-1.5 text-[11px] font-medium text-espresso-700 sm:inline-flex">
             <Move3d className="h-3.5 w-3.5 text-leather-600" />
-            {useStudioImageOrbital
-              ? 'Move cursor for 3D depth • Click orbiting pieces'
-              : 'Drag center piece to rotate 360° • Click orbiting pieces'}
+            {useStudioImageOrbital ? copy.depthHint : copy.rotateHint}
           </span>
           <button
             type="button"
@@ -1045,7 +1043,7 @@ export default function AntigravityHero3D({ hero3d }) {
                   </Link>
                   <Link to="/shop">
                     <Button variant="secondary" size="lg">
-                      Explore All
+                      {copy.exploreAll}
                     </Button>
                   </Link>
                 </div>
@@ -1056,31 +1054,61 @@ export default function AntigravityHero3D({ hero3d }) {
           <div className="lg:col-span-6">
             <div className="grid grid-cols-2 divide-beige-300/70 sm:grid-cols-4 sm:divide-x">
               <div className="flex flex-col items-center px-3 py-1 text-center">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5 text-espresso-800" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 4c1.5 1.5 8.5 1.5 10 0l2 3-2 4 2 6-3 3c-2-1.5-6-1.5-8 0l-3-3 2-6-2-4 2-3z" />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="h-5 w-5 text-espresso-800"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M7 4c1.5 1.5 8.5 1.5 10 0l2 3-2 4 2 6-3 3c-2-1.5-6-1.5-8 0l-3-3 2-6-2-4 2-3z"
+                  />
                 </svg>
                 <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
-                  Genuine<br />Leather
+                  {copy.genuine}
+                  <br />
+                  {copy.leather}
                 </span>
               </div>
               <div className="flex flex-col items-center px-3 py-1 text-center">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5 text-espresso-800" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M18 4l-9 9m9-9l-2 5m2-5l-5 2M5 19c2-2 4-1 5-3s0-3 2-5" />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="h-5 w-5 text-espresso-800"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M18 4l-9 9m9-9l-2 5m2-5l-5 2M5 19c2-2 4-1 5-3s0-3 2-5"
+                  />
                 </svg>
                 <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
-                  Hand<br />Stitched
+                  {copy.hand}
+                  <br />
+                  {copy.stitched}
                 </span>
               </div>
               <div className="flex flex-col items-center px-3 py-1 text-center">
                 <ShieldCheck className="h-5 w-5 stroke-[1.5] text-espresso-800" />
                 <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
-                  Durable &amp;<br />Long-Lasting
+                  {copy.durable}
+                  <br />
+                  {copy.longLasting}
                 </span>
               </div>
               <div className="flex flex-col items-center px-3 py-1 text-center">
                 <Leaf className="h-5 w-5 stroke-[1.5] text-espresso-800" />
                 <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
-                  Eco-Friendly<br />Tanning
+                  {copy.ecoFriendly}
+                  <br />
+                  {copy.tanning}
                 </span>
               </div>
             </div>
@@ -1097,10 +1125,11 @@ export default function AntigravityHero3D({ hero3d }) {
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Focus ${dotItem.categoryName}`}
-                className={`h-2 rounded-full transition-all ${active
+                className={`h-2 rounded-full transition-all ${
+                  active
                     ? 'w-5 bg-[#7A4928]'
                     : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
-                  }`}
+                }`}
               />
             );
           })}

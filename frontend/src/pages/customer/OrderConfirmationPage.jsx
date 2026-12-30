@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Package } from 'lucide-react';
@@ -16,6 +17,8 @@ function formatInr(paise = 0) {
 }
 
 export default function OrderConfirmationPage() {
+  const copy = useStoreCopy('OrderConfirmation');
+
   const { id } = useParams();
   const { data, isLoading, isError, refetch } = useGetOrderByIdQuery(id);
   const order = data?.data?.order;
@@ -27,13 +30,15 @@ export default function OrderConfirmationPage() {
   }, [order?.orderNumber]);
 
   if (isLoading) {
-    return <p className="py-16 text-center text-sm text-espresso-700">Loading confirmation...</p>;
+    return (
+      <p className="py-16 text-center text-sm text-espresso-700">{copy.loadingConfirmation}</p>
+    );
   }
 
   if (isError || !order) {
     return (
       <div className="py-16">
-        <ErrorState title="Order not found" onRetry={refetch} />
+        <ErrorState title={copy.orderNotFound} onRetry={refetch} />
       </div>
     );
   }
@@ -44,22 +49,22 @@ export default function OrderConfirmationPage() {
       <Card className="p-8 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-pastel-sage" />
         <h1 className="mt-4 text-3xl font-semibold text-espresso-900">
-          Thank You for Your Order
+          {copy.thankYouForYourOrder}
         </h1>
         <p className="mt-2 text-sm text-espresso-700">
-          Order <strong className="text-espresso-900">{order.orderNumber}</strong> is{' '}
+          {copy.order} <strong className="text-espresso-900">{order.orderNumber}</strong> {copy.is}{' '}
           <Badge variant="sage">{order.status.replace(/_/g, ' ')}</Badge>
         </p>
 
         <div className="mt-6 rounded-xl border border-beige-200 bg-ivory-100 p-4 text-left text-xs">
           <div className="flex justify-between">
-            <span className="text-espresso-700">Total Paid / Payable</span>
+            <span className="text-espresso-700">{copy.totalPaidPayable}</span>
             <span className="font-semibold text-espresso-900">
               {formatInr(order.pricing?.grandTotalPaise)}
             </span>
           </div>
           <div className="mt-1 flex justify-between">
-            <span className="text-espresso-700">Delivering To</span>
+            <span className="text-espresso-700">{copy.deliveringTo}</span>
             <span className="text-espresso-900">
               {order.shippingAddress?.city}, {order.shippingAddress?.pincode}
             </span>
@@ -70,11 +75,11 @@ export default function OrderConfirmationPage() {
           <Link to={`/orders/${order._id}`}>
             <Button variant="editorial">
               <Package className="h-4 w-4" />
-              View Order Details
+              {copy.viewOrderDetails}
             </Button>
           </Link>
           <Link to="/shop">
-            <Button variant="secondary">Continue Shopping</Button>
+            <Button variant="secondary">{copy.continueShopping}</Button>
           </Link>
         </div>
       </Card>

@@ -32,6 +32,7 @@ const SiteSettings = createMySqlModel({
       facebookUrl: '',
       youtubeUrl: '',
     },
+    storefrontContent: {},
     instagramShowcase: [],
     footerContent: {
       description:

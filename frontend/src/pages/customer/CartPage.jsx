@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -29,6 +30,8 @@ function formatInr(paise = 0) {
 }
 
 export default function CartPage() {
+  const copy = useStoreCopy('Cart');
+
   const dispatch = useDispatch();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const guestItems = useSelector(selectGuestCartItems);
@@ -116,17 +119,15 @@ export default function CartPage() {
   return (
     <div className="py-8">
       <SeoHead title="Shopping Bag — Tummala Group" noindex />
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Shopping Bag' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.shoppingBag }]} />
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-5">
         <div>
-          <h1 className="text-3xl font-semibold text-espresso-900">Your Shopping Bag</h1>
-          <p className="mt-1 text-sm text-espresso-700">
-            All prices and stock are verified in real time against our catalog.
-          </p>
+          <h1 className="text-3xl font-semibold text-espresso-900">{copy.yourShoppingBag}</h1>
+          <p className="mt-1 text-sm text-espresso-700">{copy.allPricesAndStockAreVerified}</p>
         </div>
         <Link to="/shop" className="text-sm font-medium text-leather-600 hover:underline">
-          Continue Shopping →
+          {copy.continueShopping}
         </Link>
       </div>
 
@@ -139,15 +140,15 @@ export default function CartPage() {
       )}
 
       {isLoading ? (
-        <p className="py-12 text-center text-sm text-espresso-700">Loading your bag...</p>
+        <p className="py-12 text-center text-sm text-espresso-700">{copy.loadingYourBag}</p>
       ) : items.length === 0 ? (
         <div className="py-14">
           <EmptyState
-            title="Your shopping bag is empty"
-            description="Discover handcrafted pastel leather bags, wallets, and belts."
+            title={copy.yourShoppingBagIsEmpty}
+            description={copy.discoverHandcraftedPastelLeatherBagsWallets}
             action={
               <Link to="/shop">
-                <Button variant="editorial">Continue Shopping</Button>
+                <Button variant="editorial">{copy.continueShopping2}</Button>
               </Link>
             }
           />
@@ -169,12 +170,12 @@ export default function CartPage() {
                       {name}
                     </Link>
                     <p className="mt-0.5 text-xs text-espresso-700">
-                      SKU: {sku}
+                      {copy.sku} {sku}
                       {item.color ? ` • ${item.color}` : ''}
                       {item.size ? ` • Size ${item.size}` : ''}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-espresso-900">
-                      {formatInr(item.unitPricePaise)} each
+                      {formatInr(item.unitPricePaise)} {copy.each}
                     </p>
                   </div>
 
@@ -220,7 +221,7 @@ export default function CartPage() {
 
           <div className="lg:col-span-4">
             <Card className="sticky top-24 space-y-5 p-6">
-              <h2 className="text-xl font-semibold text-espresso-900">Order Summary</h2>
+              <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
 
               {/* Coupon Form */}
               <div className="border-b border-beige-200 pb-4">
@@ -228,7 +229,7 @@ export default function CartPage() {
                   <div className="flex items-center justify-between rounded-xl bg-beige-100 px-3 py-2 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-leather-700">
                       <Tag className="h-3.5 w-3.5" />
-                      {appliedCouponCode} applied
+                      {appliedCouponCode} {copy.applied}
                     </span>
                     <button
                       type="button"
@@ -245,11 +246,11 @@ export default function CartPage() {
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
-                      placeholder="Promo code"
+                      placeholder={copy.promoCode}
                       className="flex-1 rounded-xl border border-beige-200 bg-ivory-50 px-3 py-2 text-xs uppercase focus:border-leather-500 focus:outline-none"
                     />
                     <Button type="submit" variant="secondary" size="sm" isLoading={applyingCoupon}>
-                      Apply
+                      {copy.apply}
                     </Button>
                   </form>
                 )}
@@ -257,27 +258,27 @@ export default function CartPage() {
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-espresso-700">
-                  <span>Subtotal</span>
+                  <span>{copy.subtotal}</span>
                   <span>{formatInr(subtotalPaise)}</span>
                 </div>
                 {discountPaise > 0 && (
                   <div className="flex justify-between text-pastel-sage">
-                    <span>Coupon Discount</span>
+                    <span>{copy.couponDiscount}</span>
                     <span>-{formatInr(discountPaise)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-espresso-700">
-                  <span>Shipping</span>
+                  <span>{copy.shipping}</span>
                   <span>
                     {shippingFeePaise === 0 ? (
-                      <Badge variant="sage">FREE</Badge>
+                      <Badge variant="sage">{copy.free}</Badge>
                     ) : (
                       formatInr(shippingFeePaise)
                     )}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
-                  <span>Total</span>
+                  <span>{copy.total}</span>
                   <span>{formatInr(grandTotalPaise)}</span>
                 </div>
               </div>
@@ -285,7 +286,7 @@ export default function CartPage() {
               <Link to={isAuthenticated ? '/checkout' : '/login'} className="block">
                 <Button variant="editorial" size="lg" className="w-full">
                   <ShoppingBag className="h-4 w-4" />
-                  {isAuthenticated ? 'Proceed to Checkout' : 'Sign In to Checkout'}
+                  {isAuthenticated ? copy.proceedToCheckout : copy.signInToCheckout}
                 </Button>
               </Link>
             </Card>

@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,6 +22,8 @@ function formatInr(paise) {
 }
 
 export default function WishlistPage() {
+  const copy = useStoreCopy('Wishlist');
+
   const { data, isLoading } = useGetWishlistQuery();
   const [removeItem] = useRemoveWishlistItemMutation();
   const [moveToCart, { isLoading: moving }] = useMoveWishlistToCartMutation();
@@ -51,25 +54,23 @@ export default function WishlistPage() {
   return (
     <div className="py-8">
       <SeoHead title="My Wishlist — Tummala Group" />
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Wishlist' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.wishlist }]} />
 
       <div className="mt-4 border-b border-beige-200 pb-5">
-        <h1 className="text-3xl font-semibold text-espresso-900">Saved Wishlist</h1>
-        <p className="mt-1 text-sm text-espresso-700">
-          Your curated leather pieces saved for later.
-        </p>
+        <h1 className="text-3xl font-semibold text-espresso-900">{copy.savedWishlist}</h1>
+        <p className="mt-1 text-sm text-espresso-700">{copy.yourCuratedLeatherPiecesSavedFor}</p>
       </div>
 
       {isLoading ? (
-        <p className="py-12 text-center text-sm text-espresso-700">Loading wishlist...</p>
+        <p className="py-12 text-center text-sm text-espresso-700">{copy.loadingWishlist}</p>
       ) : items.length === 0 ? (
         <div className="py-14">
           <EmptyState
-            title="Your wishlist is empty"
-            description="Tap the heart icon on any leather piece to save it here."
+            title={copy.yourWishlistIsEmpty}
+            description={copy.tapTheHeartIconOnAny}
             action={
               <Link to="/shop">
-                <Button variant="editorial">Explore Collection</Button>
+                <Button variant="editorial">{copy.exploreCollection}</Button>
               </Link>
             }
           />
@@ -119,7 +120,7 @@ export default function WishlistPage() {
                     onClick={() => handleMoveToCart(item)}
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
-                    Move to Bag
+                    {copy.moveToBag}
                   </Button>
                   <button
                     type="button"

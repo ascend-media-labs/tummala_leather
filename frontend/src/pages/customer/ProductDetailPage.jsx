@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -298,6 +299,8 @@ function useRecoloredProductImage(src, targetHex, baseHex, skipRecolor, mode = '
 }
 
 export default function ProductDetailPage() {
+  const copy = useStoreCopy('ProductDetail');
+
   const { slug } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -332,8 +335,7 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!variants.length) return;
-    const firstAvailable =
-      variants.find((v) => v.stock - v.reservedStock > 0) || variants[0];
+    const firstAvailable = variants.find((v) => v.stock - v.reservedStock > 0) || variants[0];
     setSelectedColor(firstAvailable.color);
     setSelectedSize(firstAvailable.size);
     setQuantity(1);
@@ -359,9 +361,7 @@ export default function ProductDetailPage() {
     const sizeMap = new Map();
     for (const v of variants) {
       if (!sizeMap.has(v.size)) {
-        const match = variants.find(
-          (item) => item.color === selectedColor && item.size === v.size
-        );
+        const match = variants.find((item) => item.color === selectedColor && item.size === v.size);
         const available = match ? match.stock - match.reservedStock > 0 : false;
         sizeMap.set(v.size, { size: v.size, available, existsForColor: Boolean(match) });
       }
@@ -391,9 +391,7 @@ export default function ProductDetailPage() {
     () =>
       Boolean(
         product &&
-          (wishlistData?.data?.items || []).some(
-            (i) => (i.product?._id || i.product) === product._id
-          )
+        (wishlistData?.data?.items || []).some((i) => (i.product?._id || i.product) === product._id)
       ),
     [wishlistData, product]
   );
@@ -419,18 +417,17 @@ export default function ProductDetailPage() {
     const isMismatchedSeedImage = (url) =>
       Boolean(
         url &&
-          baseUrl &&
-          url !== baseUrl &&
-          /\/images\/hero\/.*-open\.jpg/i.test(url) &&
-          !/\/images\/hero\/.*-open\.jpg/i.test(baseUrl) &&
-          !baseUrl.startsWith(url.replace('-open.jpg', ''))
+        baseUrl &&
+        url !== baseUrl &&
+        /\/images\/hero\/.*-open\.jpg/i.test(url) &&
+        !/\/images\/hero\/.*-open\.jpg/i.test(baseUrl) &&
+        !baseUrl.startsWith(url.replace('-open.jpg', ''))
       );
 
     const result = [];
     for (let i = 0; i < 4; i += 1) {
       const candidate =
-        activeVariant?.images?.[i] ||
-        (activeVariant?.images?.length ? null : product?.images?.[i]);
+        activeVariant?.images?.[i] || (activeVariant?.images?.length ? null : product?.images?.[i]);
       const source = candidate && !isMismatchedSeedImage(candidate.url) ? candidate : null;
       result.push({
         url: source?.url || baseUrl,
@@ -446,10 +443,7 @@ export default function ProductDetailPage() {
     if (!colorObj.hasStock) return;
     setSelectedColor(colorObj.color);
     const matchingSize = variants.find(
-      (v) =>
-        v.color === colorObj.color &&
-        v.size === selectedSize &&
-        v.stock - v.reservedStock > 0
+      (v) => v.color === colorObj.color && v.size === selectedSize && v.stock - v.reservedStock > 0
     );
     if (!matchingSize) {
       const firstAvail = variants.find(
@@ -569,7 +563,7 @@ export default function ProductDetailPage() {
     return (
       <div className="py-16">
         <ErrorState
-          title="Product not found"
+          title={copy.productNotFound}
           message="This piece may be unavailable or the backend is offline."
           onRetry={refetch}
         />
@@ -590,7 +584,9 @@ export default function ProductDetailPage() {
     <div className="py-8">
       <SeoHead
         title={product.seo?.metaTitle || `${product.name} — Tummala Group`}
-        description={product.seo?.metaDescription || product.shortDescription || product.description}
+        description={
+          product.seo?.metaDescription || product.shortDescription || product.description
+        }
         canonicalPath={`/product/${product.slug}`}
         ogType="product"
         ogImage={product.images?.[0]?.url}
@@ -606,9 +602,10 @@ export default function ProductDetailPage() {
             offers: {
               '@type': 'Offer',
               priceCurrency: 'INR',
-              price: typeof activeVariant?.sellingPricePaise === 'number'
-                ? (activeVariant.sellingPricePaise / 100).toFixed(2)
-                : undefined,
+              price:
+                typeof activeVariant?.sellingPricePaise === 'number'
+                  ? (activeVariant.sellingPricePaise / 100).toFixed(2)
+                  : undefined,
               availability:
                 activeVariant && activeVariant.stock - activeVariant.reservedStock > 0
                   ? 'https://schema.org/InStock'
@@ -629,8 +626,8 @@ export default function ProductDetailPage() {
 
       <Breadcrumbs
         items={[
-          { label: 'Home', to: '/' },
-          { label: 'Shop', to: '/shop' },
+          { label: copy.home, to: '/' },
+          { label: copy.shop, to: '/shop' },
           ...(product.category
             ? [{ label: product.category.name, to: `/category/${product.category.slug}` }]
             : []),
@@ -659,7 +656,7 @@ export default function ProductDetailPage() {
                   />
                   {img.isTryOn && (
                     <span className="absolute left-3 top-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 backdrop-blur-sm">
-                      On Model • Styled Fit
+                      {copy.onModelStyledFit}
                     </span>
                   )}
                   <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
@@ -706,7 +703,10 @@ export default function ProductDetailPage() {
                     <span className="text-sm text-espresso-600 line-through">
                       {formatInr(activeVariant?.regularPricePaise)}
                     </span>
-                    <Badge variant="rose">{discountPct}% OFF</Badge>
+                    <Badge variant="rose">
+                      {discountPct}
+                      {copy.off}
+                    </Badge>
                   </>
                 )}
               </div>
@@ -714,10 +714,11 @@ export default function ProductDetailPage() {
               <div className="mt-2 flex items-center gap-2.5 text-xs text-espresso-600">
                 {availableStock > 0 ? (
                   <span className="font-medium text-pastel-sage">
-                    In Stock ({availableStock} available)
+                    {copy.inStock}
+                    {availableStock} {copy.available}
                   </span>
                 ) : (
-                  <span className="font-medium text-pastel-terracotta">Out of Stock</span>
+                  <span className="font-medium text-pastel-terracotta">{copy.outOfStock}</span>
                 )}
               </div>
             </div>
@@ -727,7 +728,8 @@ export default function ProductDetailPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-espresso-700">
-                    Size <span className="ml-2 font-medium text-espresso-900">{selectedSize}</span>
+                    {copy.size}{' '}
+                    <span className="ml-2 font-medium text-espresso-900">{selectedSize}</span>
                   </p>
                   {product.sizeChart && (
                     <button
@@ -736,7 +738,7 @@ export default function ProductDetailPage() {
                       className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
                     >
                       <Ruler className="h-3.5 w-3.5" />
-                      Size Chart
+                      {copy.sizeChart}
                     </button>
                   )}
                 </div>
@@ -802,10 +804,10 @@ export default function ProductDetailPage() {
                 >
                   <ShoppingBag className="h-4 w-4" />
                   {addingToCart
-                    ? 'Adding...'
+                    ? copy.adding
                     : availableStock < 1
-                      ? 'Out of Stock'
-                      : 'Add to cart'}
+                      ? copy.outOfStock
+                      : copy.addToCart}
                 </button>
               </div>
 
@@ -815,7 +817,7 @@ export default function ProductDetailPage() {
                 onClick={() => handleAddToCart(true)}
                 className="inline-flex h-12 w-full items-center justify-center rounded-full bg-espresso-900 px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Buy Now • UPI / Card
+                {copy.buyNowUpiCard}
               </button>
 
               <div className="flex items-center justify-center gap-4 pt-1 text-xs text-espresso-700">
@@ -826,7 +828,7 @@ export default function ProductDetailPage() {
                   className="inline-flex items-center gap-1 hover:text-espresso-900 hover:underline"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
-                  Enquire on WhatsApp
+                  {copy.enquireOnWhatsapp}
                 </a>
                 <span>•</span>
                 <button
@@ -843,7 +845,7 @@ export default function ProductDetailPage() {
                   className="inline-flex items-center gap-1 hover:text-espresso-900 hover:underline"
                 >
                   <Share2 className="h-3.5 w-3.5" />
-                  Share link
+                  {copy.shareLink}
                 </button>
               </div>
             </div>
@@ -866,23 +868,24 @@ export default function ProductDetailPage() {
         >
           <label className="flex items-center gap-1.5 text-xs font-semibold text-espresso-900">
             <Truck className="h-4 w-4 text-leather-600" />
-            Check Pan-India Delivery
+            {copy.checkPanIndiaDelivery}
           </label>
           <div className="mt-2.5 flex gap-2">
             <Input
               value={pincode}
               onChange={(e) => setPincode(e.target.value)}
-              placeholder="Enter 6-digit pincode (e.g. 500033)"
+              placeholder={copy.enter6DigitPincodeEG}
               maxLength={6}
             />
             <Button type="submit" variant="secondary" isLoading={checkingPincode}>
-              Check
+              {copy.check}
             </Button>
           </div>
           {pincodeData?.data && (
             <p className="mt-2 text-xs text-pastel-sage">
-              Estimated delivery to {pincodeData.data.pincode} in{' '}
-              {pincodeData.data.estimatedDaysMin}–{pincodeData.data.estimatedDaysMax} business days.
+              {copy.estimatedDeliveryTo} {pincodeData.data.pincode} {copy.in}{' '}
+              {pincodeData.data.estimatedDaysMin}–{pincodeData.data.estimatedDaysMax}{' '}
+              {copy.businessDays}
             </p>
           )}
           {pincodeError && (
@@ -894,14 +897,14 @@ export default function ProductDetailPage() {
 
         <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-5 text-sm leading-relaxed text-espresso-700">
           <h3 className="font-serif text-base font-semibold text-espresso-900">
-            Material &amp; Care
+            {copy.materialCare}
           </h3>
           <p className="mt-2 text-xs">
-            <strong>Leather:</strong> {product.leatherMaterial}
+            <strong>{copy.leather}</strong> {product.leatherMaterial}
           </p>
           {product.careInstructions && (
             <p className="mt-1.5 text-xs">
-              <strong>Care:</strong> {product.careInstructions}
+              <strong>{copy.care}</strong> {product.careInstructions}
             </p>
           )}
         </div>
@@ -910,10 +913,10 @@ export default function ProductDetailPage() {
       {/* Reviews */}
       <section className="mt-16 border-t border-beige-200 pt-12">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-2xl font-semibold text-espresso-900">Customer Reviews</h2>
+          <h2 className="text-2xl font-semibold text-espresso-900">{copy.customerReviews}</h2>
           {product.ratingsCount > 0 && (
             <Badge variant="tan">
-              {product.ratingsAverage} ★ ({product.ratingsCount} verified)
+              {product.ratingsAverage} ★ ({product.ratingsCount} {copy.verified}
             </Badge>
           )}
         </div>
@@ -921,11 +924,11 @@ export default function ProductDetailPage() {
         {isAuthenticated && (
           <Card className="mt-6 max-w-xl p-5">
             <h3 className="font-serif text-lg font-semibold text-espresso-900">
-              Write a Review (Verified Purchasers)
+              {copy.writeAReviewVerifiedPurchasers}
             </h3>
             <form onSubmit={handleReviewSubmit} className="mt-3 space-y-3">
               <div className="flex items-center gap-2 text-xs">
-                <span>Rating:</span>
+                <span>{copy.rating}</span>
                 {[1, 2, 3, 4, 5].map((num) => (
                   <button
                     key={num}
@@ -944,16 +947,16 @@ export default function ProductDetailPage() {
               <Input
                 value={reviewTitle}
                 onChange={(e) => setReviewTitle(e.target.value)}
-                placeholder="Review headline (optional)"
+                placeholder={copy.reviewHeadlineOptional}
               />
               <Input
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Share your experience with the leather craftsmanship..."
+                placeholder={copy.shareYourExperienceWithTheLeather}
                 required
               />
               <Button type="submit" variant="secondary" size="sm" isLoading={submittingReview}>
-                Submit Review
+                {copy.submitReview}
               </Button>
             </form>
           </Card>
@@ -962,8 +965,8 @@ export default function ProductDetailPage() {
         {reviews.length === 0 ? (
           <div className="mt-6">
             <EmptyState
-              title="No Reviews Yet"
-              description="Verified customer reviews for this piece will appear here."
+              title={copy.noReviewsYet}
+              description={copy.verifiedCustomerReviewsForThisPiece}
             />
           </div>
         ) : (
@@ -975,7 +978,9 @@ export default function ProductDetailPage() {
                     <Star key={idx} className="h-3.5 w-3.5 fill-current" />
                   ))}
                 </div>
-                {rev.title && <h3 className="mt-2 font-serif text-base font-semibold">{rev.title}</h3>}
+                {rev.title && (
+                  <h3 className="mt-2 font-serif text-base font-semibold">{rev.title}</h3>
+                )}
                 <p className="mt-1 text-xs text-espresso-700">{rev.comment}</p>
                 <p className="mt-3 text-[11px] font-medium text-espresso-900">
                   — {rev.user?.name || 'Verified Buyer'}
@@ -989,7 +994,7 @@ export default function ProductDetailPage() {
       {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="mt-16 border-t border-beige-200 pt-12">
-          <h2 className="mb-6 text-2xl font-semibold text-espresso-900">You May Also Like</h2>
+          <h2 className="mb-6 text-2xl font-semibold text-espresso-900">{copy.youMayAlsoLike}</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {relatedProducts.map((item) => (
               <ProductCard key={item._id} product={item} />

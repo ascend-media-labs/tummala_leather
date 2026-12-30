@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -85,41 +86,6 @@ function useTransparentCutout(src) {
   return resolvedSrc || src;
 }
 
-const EDITORIAL_COLLECTIONS = [
-  {
-    id: 'handbags',
-    label: 'Shoulder & Tote Bags',
-    count: 13,
-    to: '/shop?category=leather-bags',
-    image: '/images/hero/handbag.jpg',
-    caption: 'Structured cognac & pastel totes with solid brass clasps',
-  },
-  {
-    id: 'belts',
-    label: 'Artisanal Leather Belts',
-    count: 24,
-    to: '/shop?category=leather-belts',
-    image: '/images/hero/editorial-belt.jpg',
-    caption: 'Single-piece full-grain straps with brushed antique buckles',
-  },
-  {
-    id: 'laptop-bags',
-    label: 'Laptop & Work Bags',
-    count: 16,
-    to: '/shop?q=laptop',
-    image: '/images/hero/laptop-bag.jpg',
-    caption: 'Tailored workday briefcases & cushioned 16" sleeves',
-  },
-  {
-    id: 'travel-backpacks',
-    label: 'Backpacks & Weekenders',
-    count: 18,
-    to: '/shop?q=backpack',
-    image: '/images/hero/editorial-backpack.jpg',
-    caption: 'Cabin-ready leather duffels & sculpted city rucksacks',
-  },
-];
-
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹1,999';
   return new Intl.NumberFormat('en-IN', {
@@ -130,6 +96,42 @@ function formatInr(paise) {
 }
 
 export default function EditorialBagsBeltsSection({ products = [] }) {
+  const copy = useStoreCopy('EditorialBagsBelts');
+  const EDITORIAL_COLLECTIONS = [
+    {
+      id: 'handbags',
+      label: copy.shoulderToteBags,
+      count: copy.pieces13,
+      to: copy.routeShopCategoryLeatherBags,
+      image: copy.imageImagesHeroHandbagJpg,
+      caption: copy.structuredCognacPastelTotesWithSolid,
+    },
+    {
+      id: 'belts',
+      label: copy.artisanalLeatherBelts,
+      count: copy.pieces24,
+      to: copy.routeShopCategoryLeatherBelts,
+      image: copy.imageImagesHeroEditorialBeltJpg,
+      caption: copy.singlePieceFullGrainStrapsWith,
+    },
+    {
+      id: 'laptop-bags',
+      label: copy.laptopWorkBags,
+      count: copy.pieces16,
+      to: copy.routeShopQLaptop,
+      image: copy.imageImagesHeroLaptopBagJpg,
+      caption: copy.tailoredWorkdayBriefcasesCushioned16Sleeves,
+    },
+    {
+      id: 'travel-backpacks',
+      label: copy.backpacksWeekenders,
+      count: copy.pieces18,
+      to: copy.routeShopQBackpack,
+      image: copy.imageImagesHeroEditorialBackpackJpg,
+      caption: copy.cabinReadyLeatherDuffelsSculptedCity,
+    },
+  ];
+
   const prefersReduced = useReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
   const active = EDITORIAL_COLLECTIONS[activeIdx] || EDITORIAL_COLLECTIONS[0];
@@ -147,7 +149,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   const spotlightPrice = formatInr(spotlightProduct?.variants?.[0]?.sellingPricePaise ?? 199900);
   const spotlightImage = spotlightProduct
     ? resolveLeatherImage(spotlightProduct)
-    : '/images/hero/handbag-open.jpg';
+    : copy.imageImagesHeroHandbagOpenJpg;
   const spotlightLink = spotlightProduct?.slug
     ? `/product/${spotlightProduct.slug}`
     : '/shop?category=leather-belts';
@@ -163,7 +165,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
             className="pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden sm:w-[68%] lg:w-[58%]"
           >
             <img
-              src="/images/hero/leather-swatches.jpg"
+              src={copy.imageImagesHeroLeatherSwatchesJpg}
               alt=""
               className="h-full w-full scale-110 object-cover object-center opacity-75 mix-blend-luminosity-0"
             />
@@ -174,17 +176,17 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
 
           <div className="relative z-10 max-w-xl text-left">
             <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-ivory-100/85">
-              Tummala Atelier — Minimalistic Leather Goods
+              {copy.tummalaAtelierMinimalisticLeatherGoods}
             </p>
             <h2 className="mt-2 font-serif text-3xl font-light leading-[1.06] tracking-tight text-ivory-50 sm:text-5xl">
-              The Elements
-              <span className="block">of Style</span>
+              {copy.theElements}
+              <span className="block">{copy.ofStyle}</span>
             </h2>
             <Link
-              to="/shop?category=leather-bags"
+              to={copy.routeShopCategoryLeatherBags2}
               className="mt-4 inline-block border-b border-ivory-100/60 pb-0.5 text-xs font-medium uppercase tracking-[0.18em] text-ivory-50 transition-colors hover:border-ivory-50 hover:text-ivory-100"
             >
-              Explore
+              {copy.explore}
             </Link>
           </div>
         </div>
@@ -253,16 +255,16 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
         <div className="grid border-t border-beige-200 lg:grid-cols-2">
           {/* Left: Artisanal Belt Showcase */}
           <Link
-            to="/shop?category=leather-belts"
+            to={copy.routeShopCategoryLeatherBelts2}
             className="group relative flex min-h-[320px] items-center justify-center overflow-hidden bg-[#F4F3F1] p-8 sm:min-h-[380px]"
           >
             <img
-              src="/images/hero/editorial-belt.jpg"
-              alt="Tummala Leather Belts"
+              src={copy.imageImagesHeroEditorialBeltJpg2}
+              alt={copy.altTummalaLeatherBelts}
               className="h-64 w-64 object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105 sm:h-72 sm:w-72"
             />
             <span className="absolute bottom-5 left-6 text-[11px] font-medium uppercase tracking-[0.2em] text-espresso-900">
-              Artisanal Belts →
+              {copy.artisanalBelts}
             </span>
           </Link>
 
@@ -283,7 +285,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
               />
             </div>
             <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 group-hover:underline">
-              View Piece
+              {copy.viewPiece}
             </span>
           </Link>
         </div>

@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,14 +18,22 @@ import {
 const addressSchema = z.object({
   label: z.enum(['Home', 'Work', 'Other']).default('Home'),
   fullName: z.string().trim().min(2, 'Full name is required'),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
   line1: z.string().trim().min(4, 'Address line 1 is required'),
   city: z.string().trim().min(2, 'City is required'),
   state: z.string().trim().min(2, 'State is required'),
-  pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
 });
 
 export default function AccountAddressesPage() {
+  const copy = useStoreCopy('AccountAddresses');
+
   const [modalOpen, setModalOpen] = useState(false);
   const { data, isLoading } = useGetAddressesQuery();
   const [createAddress, { isLoading: saving }] = useCreateAddressMutation();
@@ -40,7 +49,15 @@ export default function AccountAddressesPage() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(addressSchema),
-    defaultValues: { label: 'Home', fullName: '', phone: '', line1: '', city: '', state: '', pincode: '' },
+    defaultValues: {
+      label: 'Home',
+      fullName: '',
+      phone: '',
+      line1: '',
+      city: '',
+      state: '',
+      pincode: '',
+    },
   });
 
   const onSave = async (values) => {
@@ -58,19 +75,19 @@ export default function AccountAddressesPage() {
     <div className="space-y-6">
       <SeoHead title="Saved Addresses — Tummala Group" />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-semibold text-espresso-900">Saved Addresses</h2>
+        <h2 className="text-2xl font-semibold text-espresso-900">{copy.savedAddresses}</h2>
         <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
           <Plus className="h-4 w-4" />
-          Add Address
+          {copy.addAddress}
         </Button>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-espresso-700">Loading addresses...</p>
+        <p className="text-sm text-espresso-700">{copy.loadingAddresses}</p>
       ) : addresses.length === 0 ? (
         <EmptyState
-          title="No saved addresses"
-          description="Save your Pan-India delivery addresses for faster checkout."
+          title={copy.noSavedAddresses}
+          description={copy.saveYourPanIndiaDeliveryAddresses}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -83,24 +100,22 @@ export default function AccountAddressesPage() {
                     {addr.fullName}
                   </span>
                   <Badge variant={addr.isDefault ? 'sage' : 'default'}>
-                    {addr.isDefault ? 'Default' : addr.label}
+                    {addr.isDefault ? copy.default : addr.label}
                   </Badge>
                 </div>
                 <p className="mt-2 text-xs text-espresso-700">
                   {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
                 </p>
-                <p className="mt-1 text-xs text-espresso-700">Mobile: {addr.phone}</p>
+                <p className="mt-1 text-xs text-espresso-700">
+                  {copy.mobile} {addr.phone}
+                </p>
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-beige-200 pt-3">
                 {!addr.isDefault && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setDefault(addr._id)}
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => setDefault(addr._id)}>
                     <Check className="h-3.5 w-3.5" />
-                    Set Default
+                    {copy.setDefault}
                   </Button>
                 )}
                 <button
@@ -117,22 +132,22 @@ export default function AccountAddressesPage() {
         </div>
       )}
 
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Add Shipping Address">
+      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title={copy.addShippingAddress}>
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
-          <Input label="Full Name" {...register('fullName')} error={errors.fullName?.message} />
-          <Input label="Mobile Number" {...register('phone')} error={errors.phone?.message} />
-          <Input label="Address Line 1" {...register('line1')} error={errors.line1?.message} />
+          <Input label={copy.fullName} {...register('fullName')} error={errors.fullName?.message} />
+          <Input label={copy.mobileNumber} {...register('phone')} error={errors.phone?.message} />
+          <Input label={copy.addressLine1} {...register('line1')} error={errors.line1?.message} />
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input label="City" {...register('city')} error={errors.city?.message} />
-            <Input label="State" {...register('state')} error={errors.state?.message} />
-            <Input label="Pincode" {...register('pincode')} error={errors.pincode?.message} />
+            <Input label={copy.city} {...register('city')} error={errors.city?.message} />
+            <Input label={copy.state} {...register('state')} error={errors.state?.message} />
+            <Input label={copy.pincode} {...register('pincode')} error={errors.pincode?.message} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button type="submit" variant="primary" isLoading={saving}>
-              Save
+              {copy.save}
             </Button>
           </div>
         </form>

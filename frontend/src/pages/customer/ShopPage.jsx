@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -25,19 +26,6 @@ import {
   useToggleWishlistMutation,
 } from '../../features/customer/catalogApi.js';
 
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest Arrivals' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'rating', label: 'Top Rated' },
-];
-
-const PRICE_RANGES = [
-  { label: 'Under ₹2,000', min: '', max: '2000' },
-  { label: '₹2,000 – ₹5,000', min: '2000', max: '5000' },
-  { label: 'Above ₹5,000', min: '5000', max: '' },
-];
-
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
   return new Intl.NumberFormat('en-IN', {
@@ -48,6 +36,19 @@ function formatInr(paise) {
 }
 
 export default function ShopPage({ mode = 'shop' }) {
+  const copy = useStoreCopy('Shop');
+  const SORT_OPTIONS = [
+    { value: 'newest', label: copy.newestArrivals },
+    { value: 'price_asc', label: copy.priceLowToHigh },
+    { value: 'price_desc', label: copy.priceHighToLow },
+    { value: 'rating', label: copy.topRated },
+  ];
+  const PRICE_RANGES = [
+    { label: copy.under2000, min: '', max: '2000' },
+    { label: copy.text20005000, min: '2000', max: '5000' },
+    { label: copy.above5000, min: '5000', max: '' },
+  ];
+
   const { slug: routeCategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -126,30 +127,30 @@ export default function ShopPage({ mode = 'shop' }) {
     mode === 'search'
       ? filters.q
         ? `Search: "${filters.q}"`
-        : 'Search Collection'
+        : copy.searchCollection
       : filters.category
-        ? categories.find((c) => c.slug === filters.category)?.name || 'Category Collection'
-        : 'Leather Collection';
+        ? categories.find((c) => c.slug === filters.category)?.name || copy.categoryCollection
+        : copy.leatherCollection;
 
   const filterSidebarContent = (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-beige-200 pb-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          Filters
+          {copy.filters}
         </span>
         <button
           type="button"
           onClick={resetAllFilters}
           className="text-[11px] font-medium uppercase tracking-wider text-espresso-600 hover:text-espresso-900 hover:underline"
         >
-          Clean all
+          {copy.cleanAll}
         </button>
       </div>
 
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
-          Categories
+          {copy.categories}
         </h3>
         <div className="mt-3 space-y-2.5">
           <label className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
@@ -159,12 +160,19 @@ export default function ShopPage({ mode = 'shop' }) {
               onChange={() => updateFilter('category', '')}
               className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
             />
-            <span className={!filters.category ? 'font-semibold text-espresso-900' : 'text-espresso-700'}>
-              all items
+            <span
+              className={
+                !filters.category ? 'font-semibold text-espresso-900' : 'text-espresso-700'
+              }
+            >
+              {copy.allItems}
             </span>
           </label>
           {categories.map((cat) => (
-            <label key={cat._id} className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
+            <label
+              key={cat._id}
+              className="flex cursor-pointer items-center gap-2.5 text-xs lowercase"
+            >
               <input
                 type="checkbox"
                 checked={filters.category === cat.slug}
@@ -190,7 +198,7 @@ export default function ShopPage({ mode = 'shop' }) {
       {facets.colors.length > 0 && (
         <div className="border-t border-beige-200 pt-5">
           <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-espresso-900">
-            Color
+            {copy.color}
           </h3>
           <div className="mt-3 space-y-2">
             {facets.colors.map((c) => (
@@ -217,14 +225,14 @@ export default function ShopPage({ mode = 'shop' }) {
       {facets.sizes.length > 0 && (
         <div className="border-t border-beige-200 pt-5">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-base font-semibold text-espresso-900">Size</h3>
+            <h3 className="font-serif text-base font-semibold text-espresso-900">{copy.size}</h3>
             {filters.size && (
               <button
                 type="button"
                 onClick={() => updateFilter('size', '')}
                 className="text-xs text-leather-600 hover:underline"
               >
-                reset
+                {copy.reset}
               </button>
             )}
           </div>
@@ -249,7 +257,7 @@ export default function ShopPage({ mode = 'shop' }) {
 
       <div className="border-t border-beige-200 pt-5">
         <div className="flex items-center justify-between">
-          <h3 className="font-serif text-base font-semibold text-espresso-900">Price</h3>
+          <h3 className="font-serif text-base font-semibold text-espresso-900">{copy.price}</h3>
           {(filters.minPrice || filters.maxPrice) && (
             <button
               type="button"
@@ -262,7 +270,7 @@ export default function ShopPage({ mode = 'shop' }) {
               }}
               className="text-xs text-leather-600 hover:underline"
             >
-              reset
+              {copy.reset}
             </button>
           )}
         </div>
@@ -283,9 +291,7 @@ export default function ShopPage({ mode = 'shop' }) {
                   setSearchParams(next);
                 }}
                 className={`block w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-espresso-900 text-ivory-50'
-                    : 'text-espresso-700 hover:bg-beige-100'
+                  active ? 'bg-espresso-900 text-ivory-50' : 'text-espresso-700 hover:bg-beige-100'
                 }`}
               >
                 {range.label}
@@ -303,12 +309,12 @@ export default function ShopPage({ mode = 'shop' }) {
             onChange={(e) => updateFilter('inStock', e.target.checked ? 'true' : '')}
             className="accent-leather-600"
           />
-          <span className="text-espresso-800">In Stock Only</span>
+          <span className="text-espresso-800">{copy.inStockOnly}</span>
         </label>
       </div>
 
       <Button variant="secondary" size="sm" className="w-full" onClick={resetAllFilters}>
-        Clear All Filters
+        {copy.clearAllFilters}
       </Button>
     </div>
   );
@@ -328,15 +334,15 @@ export default function ShopPage({ mode = 'shop' }) {
         }}
       />
 
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Catalog' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.catalog }]} />
 
       {/* Minimalist Collection Tabs + Sort Bar */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-beige-200 pb-4">
         <div className="flex flex-wrap items-center gap-6 text-xs font-medium uppercase tracking-[0.14em]">
           {[
-            { label: 'All Collection', param: '', val: '' },
-            { label: 'Featured', param: 'featured', val: 'true' },
-            { label: 'Bestsellers', param: 'bestseller', val: 'true' },
+            { label: copy.allCollection, param: '', val: '' },
+            { label: copy.featured, param: 'featured', val: 'true' },
+            { label: copy.bestsellers, param: 'bestseller', val: 'true' },
           ].map((tab) => {
             const isActive =
               tab.param === ''
@@ -371,7 +377,7 @@ export default function ShopPage({ mode = 'shop' }) {
             <Input
               value={filters.q}
               onChange={(e) => updateFilter('q', e.target.value)}
-              placeholder="Search catalog..."
+              placeholder={copy.searchCatalog}
               leftIcon={<Search className="h-3.5 w-3.5" />}
             />
           </div>
@@ -392,7 +398,7 @@ export default function ShopPage({ mode = 'shop' }) {
             onClick={() => setMobileFiltersOpen(true)}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Filters
+            {copy.filters}
           </Button>
         </div>
       </div>
@@ -413,17 +419,17 @@ export default function ShopPage({ mode = 'shop' }) {
             </div>
           ) : isError ? (
             <ErrorState
-              title="Unable to load products"
+              title={copy.unableToLoadProducts}
               message="Please check your connection and try again."
               onRetry={refetch}
             />
           ) : products.length === 0 ? (
             <EmptyState
-              title="No matching leather pieces found"
-              description="Try clearing some filters or searching with a different keyword."
+              title={copy.noMatchingLeatherPiecesFound}
+              description={copy.tryClearingSomeFiltersOrSearching}
               action={
                 <Button variant="secondary" size="sm" onClick={resetAllFilters}>
-                  Reset Filters
+                  {copy.resetFilters}
                 </Button>
               }
             />
@@ -444,7 +450,7 @@ export default function ShopPage({ mode = 'shop' }) {
                       className="absolute left-3 bottom-20 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
                     >
                       <Eye className="h-3 w-3" />
-                      Quick View
+                      {copy.quickView}
                     </button>
                   </div>
                 ))}
@@ -464,7 +470,7 @@ export default function ShopPage({ mode = 'shop' }) {
         open={mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         side="left"
-        title="Filter Collection"
+        title={copy.filterCollection}
       >
         {filterSidebarContent}
       </Drawer>
@@ -487,7 +493,7 @@ export default function ShopPage({ mode = 'shop' }) {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center p-4 text-center text-xs text-espresso-700">
-                  [DEV PLACEHOLDER]
+                  {copy.devPlaceholder}
                 </div>
               )}
             </div>
@@ -513,7 +519,7 @@ export default function ShopPage({ mode = 'shop' }) {
                 className="mt-6 block"
               >
                 <Button variant="editorial" className="w-full">
-                  View Full Details
+                  {copy.viewFullDetails}
                 </Button>
               </Link>
             </div>

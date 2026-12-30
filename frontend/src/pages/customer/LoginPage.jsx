@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +10,8 @@ import { useLoginUserMutation } from '../../features/auth/authApi.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 
 export default function LoginPage() {
+  const copy = useStoreCopy('Login');
+
   const navigate = useNavigate();
   const location = useLocation();
   const [loginUser, { isLoading }] = useLoginUserMutation();
@@ -37,15 +40,13 @@ export default function LoginPage() {
   return (
     <div>
       <SeoHead title="Sign In | Tummala Group" />
-      <h1>Welcome Back</h1>
-      <p className="mt-3 text-sm leading-6 text-[#705e52]">
-        Sign in to access your orders and wishlist.
-      </p>
+      <h1>{copy.welcomeBack}</h1>
+      <p className="mt-3 text-sm leading-6 text-[#705e52]">{copy.signInToAccessYourOrders}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-5" noValidate>
         <div>
           <label htmlFor="email" className="block font-medium uppercase">
-            Email Address
+            {copy.emailAddress}
           </label>
           <input
             type="email"
@@ -54,7 +55,7 @@ export default function LoginPage() {
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'email-error' : undefined}
             {...register('email')}
-            placeholder="you@example.com"
+            placeholder={copy.youExampleCom}
             className="mt-1.5 w-full px-4"
           />
           {errors.email && (
@@ -67,13 +68,13 @@ export default function LoginPage() {
         <div>
           <div className="flex items-center justify-between">
             <label htmlFor="password" className="block font-medium uppercase">
-              Password
+              {copy.password}
             </label>
             <Link
               to="/forgot-password"
               className="text-xs font-medium text-leather-600 hover:underline"
             >
-              Forgot password?
+              {copy.forgotPassword}
             </Link>
           </div>
           <div className="relative mt-1.5">
@@ -84,7 +85,7 @@ export default function LoginPage() {
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}
-              placeholder="Enter your password"
+              placeholder={copy.enterYourPassword}
               className="w-full px-4 pr-11"
             />
             <button
@@ -108,15 +109,15 @@ export default function LoginPage() {
           disabled={isLoading}
           className="btn-primary w-full gap-3 disabled:opacity-60"
         >
-          {isLoading ? 'Signing in...' : 'Sign In'}
+          {isLoading ? copy.signingIn : copy.signIn}
           {!isLoading && <ArrowRight size={17} aria-hidden="true" />}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-[#705e52]">
-        New to Tummala?{' '}
+        {copy.newToTummala}{' '}
         <Link to="/register" className="font-semibold underline underline-offset-4">
-          Create an account
+          {copy.createAnAccount}
         </Link>
       </p>
     </div>

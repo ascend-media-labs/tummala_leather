@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import Button from '../common/Button.jsx';
@@ -14,6 +15,8 @@ export default function ProductGridSection({
   emptyTitle = 'Collection Coming Soon',
   emptyDescription = 'Published leather pieces will appear here once added in the admin catalog.',
 }) {
+  const copy = useStoreCopy('ProductGrid');
+
   const prefersReduced = useReducedMotion();
 
   return (
@@ -27,7 +30,7 @@ export default function ProductGridSection({
         </div>
         <Link to={viewAllTo}>
           <Button variant="editorial" size="sm">
-            View All
+            {copy.viewAll}
           </Button>
         </Link>
       </div>
@@ -45,7 +48,7 @@ export default function ProductGridSection({
           action={
             <Link to="/shop">
               <Button variant="secondary" size="sm">
-                Explore Catalog
+                {copy.exploreCatalog}
               </Button>
             </Link>
           }

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { prepareStorefrontUpdate } from '../utils/storefrontContent.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -713,6 +714,7 @@ export const updateAdminSettings = asyncHandler(async (req, res) => {
   }
 
   const updatePayload = { ...req.body, key: 'default' };
+  prepareStorefrontUpdate(updatePayload, existing);
   delete updatePayload.policyVersionNote;
   delete updatePayload.legalPolicyVersions;
 

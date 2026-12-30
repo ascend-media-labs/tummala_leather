@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Clock, ShieldCheck } from 'lucide-react';
@@ -23,6 +24,8 @@ function formatInr(paise = 0) {
 }
 
 export default function PaymentPendingPage() {
+  const copy = useStoreCopy('PaymentPending');
+
   const { id } = useParams();
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
@@ -34,13 +37,15 @@ export default function PaymentPendingPage() {
   const order = data?.data?.order;
 
   if (isLoading) {
-    return <p className="py-16 text-center text-sm text-espresso-700">Loading payment status...</p>;
+    return (
+      <p className="py-16 text-center text-sm text-espresso-700">{copy.loadingPaymentStatus}</p>
+    );
   }
 
   if (isError || !order) {
     return (
       <div className="py-16">
-        <ErrorState title="Order not found" onRetry={refetch} />
+        <ErrorState title={copy.orderNotFound} onRetry={refetch} />
       </div>
     );
   }
@@ -122,10 +127,9 @@ export default function PaymentPendingPage() {
       <SeoHead title={`Complete Payment ${order.orderNumber} — Tummala Group`} />
       <Card className="p-8 text-center">
         <Clock className="mx-auto h-12 w-12 text-leather-500" />
-        <h1 className="mt-4 text-2xl font-semibold text-espresso-900">Payment Pending</h1>
+        <h1 className="mt-4 text-2xl font-semibold text-espresso-900">{copy.paymentPending}</h1>
         <p className="mt-2 text-sm text-espresso-700">
-          Order <strong>{order.orderNumber}</strong> has reserved your leather items for 15 minutes.
-          Your order will be confirmed only after payment verification.
+          {copy.order} <strong>{order.orderNumber}</strong> {copy.hasReservedYourLeatherItemsFor}
         </p>
 
         <div className="mt-5 flex items-center justify-center gap-2">
@@ -144,7 +148,7 @@ export default function PaymentPendingPage() {
             onClick={handlePayNow}
           >
             <ShieldCheck className="h-4 w-4" />
-            Pay with Razorpay (Test Mode)
+            {copy.payWithRazorpayTestMode}
           </Button>
           <Button
             variant="secondary"
@@ -153,7 +157,7 @@ export default function PaymentPendingPage() {
             isLoading={cancelling}
             onClick={handleCancel}
           >
-            Cancel Order & Release Stock
+            {copy.cancelOrderReleaseStock}
           </Button>
         </div>
       </Card>

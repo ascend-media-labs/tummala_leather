@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
@@ -19,15 +20,15 @@ import {
 import { getStoredCookieConsent, saveCookieConsent } from '../../utils/analytics.js';
 
 export default function PrivacyCenterPage() {
+  const copy = useStoreCopy('PrivacyCenter');
+
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectCurrentUser);
   const storedCookie = getStoredCookieConsent();
 
   const [cookieAnalytics, setCookieAnalytics] = useState(Boolean(storedCookie?.analytics));
   const [cookieMarketing, setCookieMarketing] = useState(Boolean(storedCookie?.marketing));
-  const [emailMarketing, setEmailMarketing] = useState(
-    Boolean(user?.marketingConsent?.email)
-  );
+  const [emailMarketing, setEmailMarketing] = useState(Boolean(user?.marketingConsent?.email));
   const [whatsappMarketing, setWhatsappMarketing] = useState(
     Boolean(user?.marketingConsent?.whatsapp)
   );
@@ -81,26 +82,23 @@ export default function PrivacyCenterPage() {
         title="Privacy & Consent Center — Tummala Group"
         description="Manage cookie preferences, marketing consent, and data privacy requests."
       />
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Privacy & Consent Center' }]} />
+      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.privacyConsentCenter }]} />
 
-      <h1 className="mt-6 text-3xl font-semibold text-espresso-900">
-        Privacy & Consent Center
-      </h1>
+      <h1 className="mt-6 text-3xl font-semibold text-espresso-900">{copy.privacyConsentCenter}</h1>
       <p className="mt-2 text-sm text-espresso-700">
-        Manage your cookie and marketing preferences or submit a data access, correction,
-        deletion, or grievance request.
+        {copy.manageYourCookieAndMarketingPreferences}
       </p>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card className="p-6">
-          <h2 className="text-lg font-semibold text-espresso-900">Cookie & Marketing Consent</h2>
+          <h2 className="text-lg font-semibold text-espresso-900">{copy.cookieMarketingConsent}</h2>
           <div className="mt-4 space-y-3 text-sm text-espresso-800">
             <label className="flex items-center justify-between rounded-xl border border-beige-200 p-3">
-              <span>Essential Cookies (Required)</span>
+              <span>{copy.essentialCookiesRequired}</span>
               <input type="checkbox" checked disabled className="accent-leather-600" />
             </label>
             <label className="flex items-center justify-between rounded-xl border border-beige-200 p-3">
-              <span>Analytics (GA4 — No PII)</span>
+              <span>{copy.analyticsGa4NoPii}</span>
               <input
                 type="checkbox"
                 checked={cookieAnalytics}
@@ -109,7 +107,7 @@ export default function PrivacyCenterPage() {
               />
             </label>
             <label className="flex items-center justify-between rounded-xl border border-beige-200 p-3">
-              <span>Campaign Attribution Cookies</span>
+              <span>{copy.campaignAttributionCookies}</span>
               <input
                 type="checkbox"
                 checked={cookieMarketing}
@@ -121,7 +119,7 @@ export default function PrivacyCenterPage() {
             {isAuthenticated && (
               <>
                 <label className="flex items-center justify-between rounded-xl border border-beige-200 p-3">
-                  <span>Email Updates & Offers</span>
+                  <span>{copy.emailUpdatesOffers}</span>
                   <input
                     type="checkbox"
                     checked={emailMarketing}
@@ -130,7 +128,7 @@ export default function PrivacyCenterPage() {
                   />
                 </label>
                 <label className="flex items-center justify-between rounded-xl border border-beige-200 p-3">
-                  <span>WhatsApp Transactional & Offer Updates</span>
+                  <span>{copy.whatsappTransactionalOfferUpdates}</span>
                   <input
                     type="checkbox"
                     checked={whatsappMarketing}
@@ -142,41 +140,41 @@ export default function PrivacyCenterPage() {
             )}
           </div>
           <Button className="mt-4" onClick={handleSaveConsent} isLoading={savingConsent}>
-            Save Preferences
+            {copy.savePreferences}
           </Button>
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-lg font-semibold text-espresso-900">Submit a Privacy Request</h2>
+          <h2 className="text-lg font-semibold text-espresso-900">{copy.submitAPrivacyRequest}</h2>
           <form onSubmit={handleSubmitRequest} className="mt-4 space-y-3">
             <Input
-              label="Full Name"
+              label={copy.fullName}
               value={reqForm.name}
               onChange={(e) => setReqForm({ ...reqForm, name: e.target.value })}
               required
             />
             <Input
-              label="Email Address"
+              label={copy.emailAddress}
               type="email"
               value={reqForm.email}
               onChange={(e) => setReqForm({ ...reqForm, email: e.target.value })}
               required
             />
             <SelectDropdown
-              label="Request Type"
+              label={copy.requestType}
               value={reqForm.requestType}
               onChange={(e) => setReqForm({ ...reqForm, requestType: e.target.value })}
               options={[
-                { value: 'access', label: 'Data Access' },
-                { value: 'correction', label: 'Data Correction' },
-                { value: 'deletion', label: 'Account / Data Deletion' },
-                { value: 'consent_withdrawal', label: 'Consent Withdrawal' },
-                { value: 'grievance', label: 'Privacy Grievance' },
+                { value: 'access', label: copy.dataAccess },
+                { value: 'correction', label: copy.dataCorrection },
+                { value: 'deletion', label: copy.accountDataDeletion },
+                { value: 'consent_withdrawal', label: copy.consentWithdrawal },
+                { value: 'grievance', label: copy.privacyGrievance },
               ]}
             />
             <div>
               <label className="mb-1 block text-xs font-medium text-espresso-800">
-                Request Details
+                {copy.requestDetails}
               </label>
               <textarea
                 rows={3}
@@ -184,12 +182,12 @@ export default function PrivacyCenterPage() {
                 onChange={(e) => setReqForm({ ...reqForm, details: e.target.value })}
                 required
                 minLength={10}
-                placeholder="Describe your request (minimum 10 characters)..."
+                placeholder={copy.describeYourRequestMinimum10Characters}
                 className="w-full rounded-xl border border-beige-200 bg-ivory-50 px-3 py-2 text-sm text-espresso-900 focus:border-leather-600 focus:outline-none"
               />
             </div>
             <Button type="submit" isLoading={submitting}>
-              Submit Request
+              {copy.submitRequest}
             </Button>
           </form>
         </Card>
@@ -197,7 +195,7 @@ export default function PrivacyCenterPage() {
 
       {isAuthenticated && myRequests.length > 0 && (
         <Card className="mt-6 p-6">
-          <h2 className="text-lg font-semibold text-espresso-900">My Privacy Requests</h2>
+          <h2 className="text-lg font-semibold text-espresso-900">{copy.myPrivacyRequests}</h2>
           <div className="mt-4 space-y-3">
             {myRequests.map((r) => (
               <div

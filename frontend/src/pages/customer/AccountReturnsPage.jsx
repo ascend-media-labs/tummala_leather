@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Card } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
@@ -12,6 +13,8 @@ function formatInr(paise = 0) {
 }
 
 export default function AccountReturnsPage() {
+  const copy = useStoreCopy('AccountReturns');
+
   const { data, isLoading } = useGetMyReturnsQuery();
   const returns = data?.data?.returns || [];
   const refunds = data?.data?.refunds || [];
@@ -21,18 +24,16 @@ export default function AccountReturnsPage() {
       <SeoHead title="Returns & Refunds — Tummala Group" />
 
       <div>
-        <h2 className="text-2xl font-semibold text-espresso-900">Return Requests</h2>
-        <p className="mt-1 text-xs text-espresso-700">
-          Submit return requests directly from any eligible delivered order in My Orders.
-        </p>
+        <h2 className="text-2xl font-semibold text-espresso-900">{copy.returnRequests}</h2>
+        <p className="mt-1 text-xs text-espresso-700">{copy.submitReturnRequestsDirectlyFromAny}</p>
 
         {isLoading ? (
-          <p className="mt-4 text-sm text-espresso-700">Loading return requests...</p>
+          <p className="mt-4 text-sm text-espresso-700">{copy.loadingReturnRequests}</p>
         ) : returns.length === 0 ? (
           <div className="mt-4">
             <EmptyState
-              title="No return requests"
-              description="Delivered orders within the return window are eligible for returns."
+              title={copy.noReturnRequests}
+              description={copy.deliveredOrdersWithinTheReturnWindow}
             />
           </div>
         ) : (
@@ -44,7 +45,7 @@ export default function AccountReturnsPage() {
                     {ret.returnNumber}
                   </p>
                   <p className="text-xs text-espresso-700">
-                    Order: {ret.order?.orderNumber || '—'} • Reason: {ret.reason}
+                    {copy.order} {ret.order?.orderNumber || '—'} {copy.reason} {ret.reason}
                   </p>
                 </div>
                 <Badge variant="tan">{ret.status.replace(/_/g, ' ')}</Badge>
@@ -55,12 +56,12 @@ export default function AccountReturnsPage() {
       </div>
 
       <div>
-        <h2 className="text-2xl font-semibold text-espresso-900">Refund Status</h2>
+        <h2 className="text-2xl font-semibold text-espresso-900">{copy.refundStatus}</h2>
         {refunds.length === 0 ? (
           <div className="mt-4">
             <EmptyState
-              title="No refunds initiated"
-              description="Refund status updates will appear here once a return is approved."
+              title={copy.noRefundsInitiated}
+              description={copy.refundStatusUpdatesWillAppearHere}
             />
           </div>
         ) : (
@@ -69,13 +70,13 @@ export default function AccountReturnsPage() {
               <Card key={ref._id} className="flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                   <p className="text-sm font-semibold text-espresso-900">
-                    Order {ref.order?.orderNumber || '—'} • {formatInr(ref.amountPaise)}
+                    {copy.order2} {ref.order?.orderNumber || '—'} • {formatInr(ref.amountPaise)}
                   </p>
-                  <p className="text-xs text-espresso-700">Method: {ref.method}</p>
+                  <p className="text-xs text-espresso-700">
+                    {copy.method} {ref.method}
+                  </p>
                 </div>
-                <Badge variant={ref.status === 'processed' ? 'sage' : 'tan'}>
-                  {ref.status}
-                </Badge>
+                <Badge variant={ref.status === 'processed' ? 'sage' : 'tan'}>{ref.status}</Badge>
               </Card>
             ))}
           </div>

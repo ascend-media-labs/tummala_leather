@@ -1,12 +1,14 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import Dialog from '../common/Dialog.jsx';
 import Input from '../common/Input.jsx';
 
-const POPULAR_SEARCHES = ['Leather Tote', 'Bifold Wallet', 'Dress Belt', 'Crossbody Bag'];
-
 export default function SearchOverlay({ open, onClose }) {
+  const copy = useStoreCopy('SearchOverlay');
+  const POPULAR_SEARCHES = [copy.leatherTote, copy.bifoldWallet, copy.dressBelt, copy.crossbodyBag];
+
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
@@ -18,19 +20,19 @@ export default function SearchOverlay({ open, onClose }) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Search Tummala Atelier" maxWidth="max-w-xl">
+    <Dialog open={open} onClose={onClose} title={copy.searchTummalaAtelier} maxWidth="max-w-xl">
       <form onSubmit={handleSearch} className="space-y-4">
         <Input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search leather totes, wallets, belts..."
+          placeholder={copy.searchLeatherTotesWalletsBelts}
           leftIcon={<Search className="h-4 w-4" />}
         />
 
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-espresso-700">
-            Popular Searches
+            {copy.popularSearches}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {POPULAR_SEARCHES.map((term) => (

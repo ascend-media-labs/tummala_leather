@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Bell, CheckCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
@@ -10,6 +11,8 @@ import {
 } from '../../features/customer/orderApi.js';
 
 export default function AccountNotificationsPage() {
+  const copy = useStoreCopy('AccountNotifications');
+
   const { data, isLoading } = useGetMyNotificationsQuery();
   const [markRead] = useMarkNotificationReadMutation();
   const [markAllRead, { isLoading: markingAll }] = useMarkAllNotificationsReadMutation();
@@ -25,21 +28,21 @@ export default function AccountNotificationsPage() {
     <div className="space-y-6">
       <SeoHead title="Notifications — Tummala Group" />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-semibold text-espresso-900">Notifications</h2>
+        <h2 className="text-2xl font-semibold text-espresso-900">{copy.notifications}</h2>
         {notifications.some((n) => !n.isRead) && (
           <Button variant="secondary" size="sm" isLoading={markingAll} onClick={handleMarkAll}>
             <CheckCheck className="h-4 w-4" />
-            Mark All Read
+            {copy.markAllRead}
           </Button>
         )}
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-espresso-700">Loading notifications...</p>
+        <p className="text-sm text-espresso-700">{copy.loadingNotifications}</p>
       ) : notifications.length === 0 ? (
         <EmptyState
-          title="You're all caught up"
-          description="Order updates, shipping alerts, and refund confirmations will appear here."
+          title={copy.youReAllCaughtUp}
+          description={copy.orderUpdatesShippingAlertsAndRefund}
         />
       ) : (
         <div className="space-y-3">
@@ -62,10 +65,10 @@ export default function AccountNotificationsPage() {
               </div>
               {!n.isRead ? (
                 <Button variant="secondary" size="sm" onClick={() => markRead(n._id)}>
-                  Mark Read
+                  {copy.markRead}
                 </Button>
               ) : (
-                <Badge variant="default">Read</Badge>
+                <Badge variant="default">{copy.read}</Badge>
               )}
             </Card>
           ))}

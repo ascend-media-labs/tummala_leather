@@ -1,3 +1,4 @@
+import StorefrontProvider from '../layouts/StorefrontProvider.jsx';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import CustomerLayout from '../layouts/CustomerLayout.jsx';
@@ -52,6 +53,7 @@ const AdminReturnsPage = lazy(() => import('../pages/admin/AdminReturnsPage.jsx'
 const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage.jsx'));
 const AdminReviewsPage = lazy(() => import('../pages/admin/AdminReviewsPage.jsx'));
 const AdminCmsPage = lazy(() => import('../pages/admin/AdminCmsPage.jsx'));
+const StorefrontEditor = lazy(() => import('../pages/admin/StorefrontEditor.jsx'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage.jsx'));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin/AdminAuditLogsPage.jsx'));
 const SizeGuidePage = lazy(() => import('../pages/customer/SizeGuidePage.jsx'));
@@ -60,58 +62,62 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/verify-email" element={<VerifyEmailPage />} />
-        </Route>
+        <Route element={<StorefrontProvider />}>
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+          </Route>
 
-        <Route element={<CustomerLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/shop" element={<ShopPage mode="shop" />} />
-          <Route path="/category/:slug" element={<ShopPage mode="category" />} />
-          <Route path="/search" element={<ShopPage mode="search" />} />
-          <Route path="/product/:slug" element={<ProductDetailPage />} />
-          <Route path="/size-guide" element={<SizeGuidePage />} />
-          <Route path="/track-order" element={<TrackOrderPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/faqs" element={<FaqPage />} />
-          <Route path="/privacy-center" element={<PrivacyCenterPage />} />
-          <Route path="/shipping-policy" element={<PolicyPage policyKey="shippingPolicy" />} />
-          <Route path="/returns-policy" element={<PolicyPage policyKey="returnPolicy" />} />
-          <Route path="/cancellation-policy" element={<PolicyPage policyKey="cancellationPolicy" />} />
-          <Route path="/privacy-policy" element={<PolicyPage policyKey="privacyPolicy" />} />
-          <Route path="/cookie-policy" element={<PolicyPage policyKey="cookiePolicy" />} />
-          <Route path="/terms" element={<PolicyPage policyKey="termsOfService" />} />
-          <Route path="/cart" element={<CartPage />} />
+          <Route element={<CustomerLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<ShopPage mode="shop" />} />
+            <Route path="/category/:slug" element={<ShopPage mode="category" />} />
+            <Route path="/search" element={<ShopPage mode="search" />} />
+            <Route path="/product/:slug" element={<ProductDetailPage />} />
+            <Route path="/size-guide" element={<SizeGuidePage />} />
+            <Route path="/track-order" element={<TrackOrderPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/faqs" element={<FaqPage />} />
+            <Route path="/privacy-center" element={<PrivacyCenterPage />} />
+            <Route path="/shipping-policy" element={<PolicyPage policyKey="shippingPolicy" />} />
+            <Route path="/returns-policy" element={<PolicyPage policyKey="returnPolicy" />} />
+            <Route
+              path="/cancellation-policy"
+              element={<PolicyPage policyKey="cancellationPolicy" />}
+            />
+            <Route path="/privacy-policy" element={<PolicyPage policyKey="privacyPolicy" />} />
+            <Route path="/cookie-policy" element={<PolicyPage policyKey="cookiePolicy" />} />
+            <Route path="/terms" element={<PolicyPage policyKey="termsOfService" />} />
+            <Route path="/cart" element={<CartPage />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/account" element={<AccountLayout />}>
-              <Route index element={<Navigate to="/account/profile" replace />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="addresses" element={<AccountAddressesPage />} />
-              <Route path="orders" element={<OrdersPage />} />
-              <Route path="track" element={<TrackOrderPage />} />
-              <Route path="wishlist" element={<WishlistPage />} />
-              <Route path="notifications" element={<AccountNotificationsPage />} />
-              <Route path="returns" element={<AccountReturnsPage />} />
-              <Route path="security" element={<AccountSecurityPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/account" element={<AccountLayout />}>
+                <Route index element={<Navigate to="/account/profile" replace />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="addresses" element={<AccountAddressesPage />} />
+                <Route path="orders" element={<OrdersPage />} />
+                <Route path="track" element={<TrackOrderPage />} />
+                <Route path="wishlist" element={<WishlistPage />} />
+                <Route path="notifications" element={<AccountNotificationsPage />} />
+                <Route path="returns" element={<AccountReturnsPage />} />
+                <Route path="security" element={<AccountSecurityPage />} />
+              </Route>
+
+              <Route path="/profile" element={<Navigate to="/account/profile" replace />} />
+              <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/orders" element={<Navigate to="/account/orders" replace />} />
+              <Route path="/orders/:id" element={<OrderDetailPage />} />
+              <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
+              <Route path="/payment-pending/:id" element={<PaymentPendingPage />} />
+              <Route path="/payment-failed/:id" element={<PaymentFailedPage />} />
             </Route>
-
-            <Route path="/profile" element={<Navigate to="/account/profile" replace />} />
-            <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/orders" element={<Navigate to="/account/orders" replace />} />
-            <Route path="/orders/:id" element={<OrderDetailPage />} />
-            <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
-            <Route path="/payment-pending/:id" element={<PaymentPendingPage />} />
-            <Route path="/payment-failed/:id" element={<PaymentFailedPage />} />
           </Route>
         </Route>
-
         <Route path="/admin/login" element={<AdminLoginPage />} />
 
         <Route element={<AdminRoute />}>
@@ -131,6 +137,7 @@ export default function AppRoutes() {
             <Route path="reviews" element={<AdminReviewsPage />} />
             <Route path="marketing" element={<AdminCmsPage title="Marketing & Campaigns" />} />
             <Route path="analytics" element={<AdminDashboardPage />} />
+            <Route path="storefront" element={<StorefrontEditor />} />
             <Route path="cms" element={<AdminCmsPage title="CMS & Storefront Banners" />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />

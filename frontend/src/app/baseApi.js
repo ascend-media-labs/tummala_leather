@@ -71,6 +71,7 @@ export const baseApi = createApi({
     'Review',
     'Analytics',
     'Storefront',
+    'AdminSettings',
     'Banner',
   ],
   endpoints: (builder) => ({

@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../features/customer/useStoreCopy.js';
 import { useSelector } from 'react-redux';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
@@ -17,18 +18,19 @@ import { useLogoutUserMutation } from '../features/auth/authApi.js';
 import { useGetMyNotificationsQuery } from '../features/customer/orderApi.js';
 import SeoHead from '../components/common/SeoHead.jsx';
 
-const ACCOUNT_LINKS = [
-  { to: '/account/profile', label: 'My Profile', icon: User },
-  { to: '/account/addresses', label: 'Saved Addresses', icon: MapPin },
-  { to: '/account/orders', label: 'My Orders', icon: Package },
-  { to: '/account/track', label: 'Order Tracking', icon: Truck },
-  { to: '/account/wishlist', label: 'Wishlist', icon: Heart },
-  { to: '/account/notifications', label: 'Notifications', icon: Bell },
-  { to: '/account/returns', label: 'Returns & Refunds', icon: RotateCcw },
-  { to: '/account/security', label: 'Change Password', icon: KeyRound },
-];
-
 export default function AccountLayout() {
+  const copy = useStoreCopy('AccountLayout');
+  const ACCOUNT_LINKS = [
+    { to: '/account/profile', label: copy.myProfile, icon: User },
+    { to: '/account/addresses', label: copy.savedAddresses, icon: MapPin },
+    { to: '/account/orders', label: copy.myOrders, icon: Package },
+    { to: '/account/track', label: copy.orderTracking, icon: Truck },
+    { to: '/account/wishlist', label: copy.wishlist, icon: Heart },
+    { to: '/account/notifications', label: copy.notifications, icon: Bell },
+    { to: '/account/returns', label: copy.returnsRefunds, icon: RotateCcw },
+    { to: '/account/security', label: copy.changePassword, icon: KeyRound },
+  ];
+
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
   const [logoutUser] = useLogoutUserMutation();
@@ -47,10 +49,10 @@ export default function AccountLayout() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-beige-200 pb-5">
         <div>
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
-            Customer Account
+            {copy.customerAccount}
           </p>
           <h1 className="mt-1 text-3xl font-semibold text-espresso-900">
-            Hello, {user?.name || 'Valued Guest'}
+            {copy.hello} {user?.name || 'Valued Guest'}
           </h1>
         </div>
         <button
@@ -59,7 +61,7 @@ export default function AccountLayout() {
           className="inline-flex items-center gap-2 rounded-xl border border-beige-200 bg-ivory-50 px-4 py-2 text-xs font-medium text-espresso-800 hover:bg-beige-100"
         >
           <LogOut className="h-3.5 w-3.5" />
-          Sign Out
+          {copy.signOut}
         </button>
       </div>
 

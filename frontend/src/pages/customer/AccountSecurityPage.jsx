@@ -1,3 +1,4 @@
+import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
@@ -12,6 +13,8 @@ import {
 } from '../../features/auth/authApi.js';
 
 export default function AccountSecurityPage() {
+  const copy = useStoreCopy('AccountSecurity');
+
   const [changePassword, { isLoading: changingPass }] = useChangePasswordMutation();
   const { data: sessionsData, isLoading: loadingSessions } = useGetSessionsQuery();
   const [revokeSession] = useRevokeSessionMutation();
@@ -46,38 +49,38 @@ export default function AccountSecurityPage() {
       <SeoHead title="Security & Password — Tummala Group" />
 
       <Card className="p-6">
-        <h2 className="text-xl font-semibold text-espresso-900">Change Password</h2>
+        <h2 className="text-xl font-semibold text-espresso-900">{copy.changePassword}</h2>
         <form onSubmit={handleSubmit(onChangePassword)} className="mt-4 max-w-md space-y-4">
           <Input
-            label="Current Password"
+            label={copy.currentPassword}
             type="password"
             {...register('currentPassword')}
             error={errors.currentPassword?.message}
           />
           <Input
-            label="New Password"
+            label={copy.newPassword}
             type="password"
             {...register('newPassword')}
             error={errors.newPassword?.message}
           />
           <Input
-            label="Confirm New Password"
+            label={copy.confirmNewPassword}
             type="password"
             {...register('confirmPassword')}
             error={errors.confirmPassword?.message}
           />
           <Button type="submit" variant="primary" isLoading={changingPass}>
-            Update Password
+            {copy.updatePassword}
           </Button>
         </form>
       </Card>
 
       <Card className="p-6">
-        <h2 className="text-xl font-semibold text-espresso-900">Active Sessions</h2>
+        <h2 className="text-xl font-semibold text-espresso-900">{copy.activeSessions}</h2>
         {loadingSessions ? (
-          <p className="mt-3 text-sm text-espresso-700">Loading sessions...</p>
+          <p className="mt-3 text-sm text-espresso-700">{copy.loadingSessions}</p>
         ) : sessions.length === 0 ? (
-          <p className="mt-3 text-sm text-espresso-700">No active sessions.</p>
+          <p className="mt-3 text-sm text-espresso-700">{copy.noActiveSessions}</p>
         ) : (
           <ul className="mt-4 divide-y divide-beige-200 text-sm">
             {sessions.map((s) => (
@@ -86,7 +89,9 @@ export default function AccountSecurityPage() {
                   <p className="font-medium text-espresso-900">
                     {s.userAgent || 'Browser Session'} {s.isCurrent && '(Current)'}
                   </p>
-                  <p className="text-xs text-espresso-700">IP: {s.ipAddress || 'Unknown'}</p>
+                  <p className="text-xs text-espresso-700">
+                    {copy.ip} {s.ipAddress || 'Unknown'}
+                  </p>
                 </div>
                 {!s.isCurrent && (
                   <button
