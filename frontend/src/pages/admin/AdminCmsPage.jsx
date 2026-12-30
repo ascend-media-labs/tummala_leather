@@ -88,6 +88,8 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
     contactEmail: '',
     contactPhone: '',
     contactAddress: '',
+    facebookUrl: '',
+    youtubeUrl: '',
     instagramUrl: '',
     whatsappNumber: '',
     footerDescription: '',
@@ -123,6 +125,8 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       contactEmail: s.contactInfo?.email || '',
       contactPhone: s.contactInfo?.phone || '',
       contactAddress: s.contactInfo?.address || '',
+      facebookUrl: s.socialLinks?.facebookUrl || '',
+      youtubeUrl: s.socialLinks?.youtubeUrl || '',
       instagramUrl: s.socialLinks?.instagramUrl || '',
       whatsappNumber: s.socialLinks?.whatsappNumber || '',
       footerDescription: s.footerContent?.description || '',
@@ -191,6 +195,8 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           hours: cms.hours,
         },
         socialLinks: {
+          facebookUrl: cms.facebookUrl,
+          youtubeUrl: cms.youtubeUrl,
           instagramUrl: cms.instagramUrl,
           whatsappNumber: cms.whatsappNumber,
         },
@@ -587,7 +593,10 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
 
             {activeTab === 'social' && (
               <>
-                <Input label="Official Instagram URL" value={cms.instagramUrl} onChange={(e) => setCms({ ...cms, instagramUrl: e.target.value })} />
+                <p className="text-sm">Paste full profile URLs including https://. Leave a field blank to hide its footer icon.</p>
+                <Input label="Facebook URL" type="url" value={cms.facebookUrl} onChange={(e) => setCms({ ...cms, facebookUrl: e.target.value })} />
+                <Input label="YouTube URL" type="url" value={cms.youtubeUrl} onChange={(e) => setCms({ ...cms, youtubeUrl: e.target.value })} />
+                <Input label="Official Instagram URL" type="url" value={cms.instagramUrl} onChange={(e) => setCms({ ...cms, instagramUrl: e.target.value })} />
                 <Input label="WhatsApp Business Number (with country code)" value={cms.whatsappNumber} onChange={(e) => setCms({ ...cms, whatsappNumber: e.target.value })} placeholder="919876543210" />
               </>
             )}

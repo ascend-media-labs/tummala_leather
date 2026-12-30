@@ -1,7 +1,27 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { ArrowUp, ArrowUpRight, Instagram } from 'lucide-react';
+import { ArrowUp, Facebook, Instagram, Mail, Youtube } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import emblem from '../../assets/tummala-logo.svg';
+
+function WhatsAppIcon(props) {
+  return (
+    <svg
+      {...props}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    >
+      <path d="M3 21l1.35-4.6A9 9 0 1 1 7.6 19.65Z" />
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M8.5 7.2c.4-.3 1-.2 1.2.3l1.1 2.3c.2.4-.1.8-.9 1.6.7 1.4 1.6 2.2 3.1 2.9l1-1.2c.2-.2.5-.3.8-.1l2.1 1c.6.3.3 1.4-.2 2-1 1.2-2.5 1.1-4.5.1-2.2-1.1-4-3.2-4.8-5.2-.6-1.6 0-3 1.1-3.7Z"
+      />
+    </svg>
+  );
+}
 
 export default function StorefrontFooter({ settings }) {
   const copy = useStoreCopy('StorefrontFooter');
@@ -37,6 +57,19 @@ export default function StorefrontFooter({ settings }) {
   ];
 
   const content = settings?.footerContent;
+  const social = settings?.socialLinks || {};
+  const number = social.whatsappNumber?.replace(/\D/g, '');
+  const links = [
+    [copy.instagram, social.instagramUrl ?? 'https://instagram.com/tummalagroup', Instagram],
+    ['Facebook', social.facebookUrl, Facebook],
+    ['YouTube', social.youtubeUrl, Youtube],
+    ['WhatsApp', number && 'https://wa.me/' + number, WhatsAppIcon],
+  ].filter(([, url]) => /^https?:\/\//i.test(url));
+  links.push([
+    'Email',
+    'mailto:' + (settings?.contactInfo?.email || 'support@tummalagroup.com'),
+    Mail,
+  ]);
   return (
     <footer className="bg-[var(--store-footer)] text-[#f7f1e7]">
       <div className="storefront-width">
@@ -56,20 +89,21 @@ export default function StorefrontFooter({ settings }) {
               {content?.description ||
                 'Handcrafted leather goods for everyday life, from work bags to weekend companions.'}
             </p>
-            <a
-              href={settings?.socialLinks?.instagramUrl || 'https://instagram.com/tummalagroup'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group mt-5 inline-flex items-center gap-2 border-b border-[#bfa687]/60 pb-1 text-sm hover:no-underline"
-            >
-              <Instagram size={16} aria-hidden="true" />
-              {copy.instagram}
-              <ArrowUpRight
-                size={15}
-                aria-hidden="true"
-                className="motion-safe:transition-transform group-hover:translate-x-0.5"
-              />
-            </a>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              {links.map(([label, href, Icon]) => (
+                <a
+                  key={label}
+                  href={href}
+                  aria-label={label}
+                  title={label}
+                  target={href.startsWith('mailto:') ? undefined : '_blank'}
+                  rel="noopener noreferrer"
+                  className="grid size-11 place-items-center rounded-full border border-[#d2b694]/45 text-[#f1dbbd] transition-colors hover:border-[#d2b694] hover:bg-[#d2b694] hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2b694]"
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           </div>
 
           {groups.map(({ title, links }) => (
