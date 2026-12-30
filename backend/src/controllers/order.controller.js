@@ -1,3 +1,4 @@
+import { PENDING_ORDER_STATUSES } from '../constants/pendingOrderStatuses.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -284,7 +285,7 @@ export const trackOrderPublic = asyncHandler(async (req, res) => {
 
 export const listAdminOrders = asyncHandler(async (req, res) => {
   const { status } = req.query;
-  const filter = status ? { status } : {};
+  const filter = status === 'pending' ? { status: { $in: PENDING_ORDER_STATUSES } } : status ? { status } : {};
 
   const orders = await Order.find(filter)
     .populate('user', 'name email phone')

@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -38,7 +39,8 @@ function formatInr(paise = 0) {
 }
 
 export default function AdminPaymentsPage() {
-  const [status, setStatus] = useState('');
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') || '';
   const [method, setMethod] = useState('');
 
   const { data, isLoading } = useGetAdminPaymentsQuery({ status, method });
@@ -132,7 +134,7 @@ export default function AdminPaymentsPage() {
         <div className="w-44">
           <SelectDropdown
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
             options={STATUS_OPTIONS}
           />
         </div>

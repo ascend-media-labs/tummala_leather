@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Download, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -14,7 +15,9 @@ export default function AdminInventoryPage() {
   const [delta, setDelta] = useState(5);
   const [reason, setReason] = useState('Restock');
 
-  const { data, isLoading } = useGetAdminInventoryQuery();
+  const [params] = useSearchParams();
+  const filtered = params.get('stock') === 'low';
+  const { data, isLoading } = useGetAdminInventoryQuery(filtered);
   const [adjustStock, { isLoading: adjusting }] = useAdjustInventoryMutation();
 
   const inventory = data?.data?.inventory || [];
@@ -76,6 +79,12 @@ export default function AdminInventoryPage() {
         </Button>
       </div>
 
+      {filtered && (
+        <div className="flex items-center gap-4 text-sm">
+          <strong>Low-stock SKUs</strong>
+          <Link to="/admin/inventory" className="underline">Clear filter</Link>
+        </div>
+      )}
       <DataTable columns={columns} data={inventory} isLoading={isLoading} emptyTitle="No inventory SKUs" />
 
       <Dialog

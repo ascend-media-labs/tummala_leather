@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import {
   Area,
@@ -14,6 +15,7 @@ import {
 } from 'recharts';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Banknote,
   Download,
   IndianRupee,
@@ -47,28 +49,61 @@ export default function AdminDashboardPage() {
 
   const kpiCards = [
     {
+      to: '/admin/payments?status=captured',
       label: 'Total Captured Revenue',
       value: formatInr(kpis.totalCapturedRevenuePaise),
       icon: IndianRupee,
       highlight: true,
     },
     {
+      to: '/admin/payments',
       label: 'Net Revenue (After Refunds)',
       value: formatInr(kpis.netRevenuePaise),
       icon: Banknote,
     },
-    { label: 'Total Orders', value: kpis.totalOrders ?? 0, icon: Package },
-    { label: 'Total Customers', value: kpis.totalCustomers ?? 0, icon: Users },
+    { to: '/admin/orders', label: 'Total Orders', value: kpis.totalOrders ?? 0, icon: Package },
     {
+      to: '/admin/customers',
+      label: 'Total Customers',
+      value: kpis.totalCustomers ?? 0,
+      icon: Users,
+    },
+    {
+      to: '/admin/orders',
       label: 'Average Order Value',
       value: formatInr(kpis.averageOrderValuePaise),
       icon: ShoppingBag,
     },
-    { label: 'Pending Orders', value: kpis.pendingOrders ?? 0, icon: Package },
-    { label: 'Delivered Orders', value: kpis.deliveredOrders ?? 0, icon: Package },
-    { label: 'Low-Stock SKUs', value: kpis.lowStockCount ?? 0, icon: AlertTriangle },
-    { label: 'Return Requests', value: kpis.returnRequestsCount ?? 0, icon: RotateCcw },
-    { label: 'Refunds Processed', value: kpis.refundsCount ?? 0, icon: Banknote },
+    {
+      to: '/admin/orders?status=pending',
+      label: 'Pending Orders',
+      value: kpis.pendingOrders ?? 0,
+      icon: Package,
+    },
+    {
+      to: '/admin/orders?status=delivered',
+      label: 'Delivered Orders',
+      value: kpis.deliveredOrders ?? 0,
+      icon: Package,
+    },
+    {
+      to: '/admin/inventory?stock=low',
+      label: 'Low-Stock SKUs',
+      value: kpis.lowStockCount ?? 0,
+      icon: AlertTriangle,
+    },
+    {
+      to: '/admin/returns',
+      label: 'Return Requests',
+      value: kpis.returnRequestsCount ?? 0,
+      icon: RotateCcw,
+    },
+    {
+      to: '/admin/refunds?status=processed',
+      label: 'Refunds Processed',
+      value: kpis.refundsCount ?? 0,
+      icon: Banknote,
+    },
   ];
 
   const recentColumns = [
@@ -146,10 +181,13 @@ export default function AdminDashboardPage() {
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card
+            <Link
               key={card.label}
-              className={`p-4 ${
-                card.highlight ? 'border-espresso-900! bg-espresso-900! text-ivory-50' : ''
+              to={card.to}
+              className={`group block rounded-2xl border p-4 shadow-soft transition-shadow hover:shadow-card hover:no-underline focus-visible:ring-2 ${
+                card.highlight
+                  ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                  : 'border-beige-200 bg-ivory-50 text-espresso-900'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -162,6 +200,11 @@ export default function AdminDashboardPage() {
                 >
                   <Icon className="h-4 w-4" />
                 </span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  size={16}
+                  className="opacity-50 group-hover:opacity-100"
+                />
               </div>
               <p
                 className={`mt-3 font-serif text-2xl font-semibold ${
@@ -177,7 +220,7 @@ export default function AdminDashboardPage() {
               >
                 {card.label}
               </p>
-            </Card>
+            </Link>
           );
         })}
       </div>
@@ -191,7 +234,7 @@ export default function AdminDashboardPage() {
               <AreaChart data={overview.salesTrend || []}>
                 <XAxis dataKey="month" stroke="#010101" fontSize={11} />
                 <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
                 <Area
                   type="monotone"
                   dataKey="revenueInr"
@@ -215,14 +258,14 @@ export default function AdminDashboardPage() {
                   nameKey="status"
                   outerRadius={80}
                   stroke="#010101"
-                  label={{ fill: "#010101" }}
-                  labelLine={{ stroke: "#010101" }}
+                  label={{ fill: '#010101' }}
+                  labelLine={{ stroke: '#010101' }}
                 >
                   {(overview.orderDistribution || []).map((_, idx) => (
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -235,7 +278,7 @@ export default function AdminDashboardPage() {
               <BarChart data={overview.categoryPerformance || []}>
                 <XAxis dataKey="category" stroke="#010101" fontSize={11} />
                 <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
                 <Bar dataKey="products" fill="#010101" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -249,7 +292,7 @@ export default function AdminDashboardPage() {
               <BarChart data={overview.topSellingProducts || []}>
                 <XAxis dataKey="name" stroke="#010101" fontSize={11} />
                 <YAxis stroke="#010101" fontSize={11} />
-                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Tooltip cursor={false} itemStyle={{ color: '#010101' }} />
                 <Bar dataKey="revenueInr" fill="#010101" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

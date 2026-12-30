@@ -1,3 +1,4 @@
+import { PENDING_ORDER_STATUSES } from '../constants/pendingOrderStatuses.js';
 import crypto from 'node:crypto';
 import { prepareStorefrontUpdate } from '../utils/storefrontContent.js';
 import ApiError from '../utils/ApiError.js';
@@ -88,11 +89,11 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
       { $group: { _id: null, total: { $sum: '$amountPaise' } } },
     ]),
     Order.countDocuments(dateFilter),
-    Order.countDocuments({ status: { $in: ['pending_payment', 'confirmed', 'processing', 'packed'] }, ...dateFilter }),
+    Order.countDocuments({ status: { $in: PENDING_ORDER_STATUSES }, ...dateFilter }),
     Order.countDocuments({ status: 'delivered', ...dateFilter }),
     User.countDocuments({ role: 'customer' }),
     ReturnRequest.countDocuments(dateFilter),
-    Refund.countDocuments(dateFilter),
+    Refund.countDocuments({ ...dateFilter, status: 'processed' }),
     Order.aggregate([
       { $match: { status: { $ne: 'cancelled' }, ...dateFilter } },
       {
@@ -321,11 +322,14 @@ export const deleteAdminSizeChart = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, null, 'Size chart deleted'));
 });
 
-export const listAdminInventory = asyncHandler(async (_req, res) => {
-  const products = await Product.find().select('name slug status variants').lean();
+export const listAdminInventory = asyncHandler(async (req, res) => {
+  const lowOnly = req.query.stock === 'low';
+  const products = await Product.find(lowOnly ? {status: {$ne: 'archived'}} : {}).select('name slug status variants').lean();
   const rows = [];
   for (const p of products) {
     for (const v of p.variants || []) {
+      const available = Math.max(0, v.stock - v.reservedStock);
+      if (lowOnly && available > (v.lowStockThreshold ?? 5)) continue;
       rows.push({
         productId: p._id,
         productName: p.name,
@@ -334,7 +338,7 @@ export const listAdminInventory = asyncHandler(async (_req, res) => {
         size: v.size,
         stock: v.stock,
         reservedStock: v.reservedStock,
-        available: Math.max(0, v.stock - v.reservedStock),
+        available,
         lowStockThreshold: v.lowStockThreshold ?? 5,
       });
     }
@@ -499,8 +503,8 @@ export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { returnRequest: ret }, 'Return status updated'));
 });
 
-export const listAdminRefunds = asyncHandler(async (_req, res) => {
-  const refunds = await Refund.find()
+export const listAdminRefunds = asyncHandler(async (req, res) => {
+  const refunds = await Refund.find(req.query.status === 'processed' ? {status: 'processed'} : {})
     .populate('order', 'orderNumber')
     .populate('user', 'name email')
     .sort({ createdAt: -1 })

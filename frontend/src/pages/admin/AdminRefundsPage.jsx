@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -23,7 +24,9 @@ export default function AdminRefundsPage() {
   const [amountInr, setAmountInr] = useState('');
   const [reason, setReason] = useState('Customer return approved');
 
-  const { data, isLoading } = useGetAdminRefundsQuery();
+  const [params] = useSearchParams();
+  const filtered = params.get('status') === 'processed';
+  const { data, isLoading } = useGetAdminRefundsQuery(filtered);
   const [createRefund, { isLoading: processing }] = useCreateAdminRefundMutation();
   const [reconcileRefunds, { isLoading: reconciling }] = useReconcileAdminRefundsMutation();
   const refunds = data?.data?.refunds || [];
@@ -91,6 +94,12 @@ export default function AdminRefundsPage() {
         </div>
       </div>
 
+      {filtered && (
+        <div className="flex items-center gap-4 text-sm">
+          <strong>Processed refunds</strong>
+          <Link to="/admin/refunds" className="underline">Clear filter</Link>
+        </div>
+      )}
       <DataTable columns={columns} data={refunds} isLoading={isLoading} emptyTitle="No refunds issued" />
 
       <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Issue Test Refund">

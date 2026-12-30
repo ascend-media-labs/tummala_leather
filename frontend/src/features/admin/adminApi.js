@@ -78,7 +78,7 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['SizeChart'],
     }),
     getAdminInventory: builder.query({
-      query: () => '/admin/inventory',
+      query: (low) => low ? '/admin/inventory?stock=low' : '/admin/inventory',
       providesTags: ['Product'],
     }),
     adjustInventory: builder.mutation({
@@ -104,7 +104,7 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Return', 'Order'],
     }),
     getAdminRefunds: builder.query({
-      query: () => '/admin/refunds',
+      query: (processed) => processed ? '/admin/refunds?status=processed' : '/admin/refunds',
       providesTags: ['Return', 'Order'],
     }),
     createAdminRefund: builder.mutation({

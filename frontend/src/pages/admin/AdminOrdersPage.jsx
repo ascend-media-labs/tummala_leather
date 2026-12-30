@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -39,7 +40,8 @@ function formatInr(paise = 0) {
 }
 
 export default function AdminOrdersPage() {
-  const [statusFilter, setStatusFilter] = useState('');
+  const [params, setParams] = useSearchParams();
+  const statusFilter = params.get('status') || '';
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [nextStatus, setNextStatus] = useState('');
   const [assistedOpen, setAssistedOpen] = useState(false);
@@ -174,8 +176,8 @@ export default function AdminOrdersPage() {
           <div className="w-48">
             <SelectDropdown
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              options={ORDER_STATUS_OPTIONS}
+              onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
+              options={[ORDER_STATUS_OPTIONS[0], { value: 'pending', label: 'Pending Orders' }, ...ORDER_STATUS_OPTIONS.slice(1)]}
             />
           </div>
           <Button variant="primary" size="sm" onClick={() => setAssistedOpen(true)}>
