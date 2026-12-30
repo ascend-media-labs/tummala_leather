@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Banknote,
   BarChart3,
+  Bell,
   Box,
   CreditCard,
   FileText,
@@ -74,6 +75,7 @@ const SIDEBAR_GROUPS = [
   {
     title: 'System',
     items: [
+      { to: '/admin/notifications', label: 'Notifications', icon: Bell },
       { to: '/admin/settings', label: 'Settings', icon: Settings },
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
     ],

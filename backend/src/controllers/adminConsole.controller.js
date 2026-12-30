@@ -1887,15 +1887,46 @@ export const listAdminAuditLogs = asyncHandler(async (_req, res) => {
   return res.status(200).json(new ApiResponse(200, { logs }, 'Audit logs fetched'));
 });
 
-export const listAdminNotifications = asyncHandler(async (_req, res) => {
-  const notifications = await Notification.find({ audience: 'admin' })
+export const listAdminNotifications = asyncHandler(async (req, res) => {
+  const { type = '', status = '', q = '', limit = 100 } = req.query;
+  const filter = { audience: 'admin' };
+  if (type) filter.type = type;
+  if (status === 'unread') filter.isRead = false;
+  if (status === 'read') filter.isRead = true;
+
+  const allAdmin = await Notification.find({ audience: 'admin' })
     .sort({ createdAt: -1 })
-    .limit(30)
+    .limit(200)
     .lean();
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const unreadCount = allAdmin.filter((n) => !n.isRead).length;
+  const qLower = q.trim().toLowerCase();
+  const notifications = allAdmin
+    .filter((n) => {
+      if (filter.type && n.type !== filter.type) return false;
+      if (filter.isRead !== undefined && Boolean(n.isRead) !== filter.isRead) return false;
+      if (qLower) {
+        const hay = `${n.title || ''} ${n.message || ''} ${n.type || ''}`.toLowerCase();
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    })
+    .slice(0, Math.min(200, Math.max(1, Number(limit) || 100)));
+
   return res
     .status(200)
     .json(new ApiResponse(200, { notifications, unreadCount }, 'Admin notifications fetched'));
+});
+
+export const markAdminNotificationRead = asyncHandler(async (req, res) => {
+  const { isRead = true } = req.body || {};
+  const notification = await Notification.findOneAndUpdate(
+    { _id: req.params.id, audience: 'admin' },
+    { $set: { isRead: Boolean(isRead), readAt: isRead ? new Date() : null } },
+    { new: true }
+  );
+  if (!notification) throw new ApiError(404, 'Notification not found');
+  return res.status(200).json(new ApiResponse(200, { notification }, 'Notification updated'));
 });
 
 export const markAdminNotificationsRead = asyncHandler(async (_req, res) => {

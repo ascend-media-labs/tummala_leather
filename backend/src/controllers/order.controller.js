@@ -255,6 +255,14 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     }
   }
 
+  await Notification.create({
+    audience: 'admin',
+    type: 'ORDER_CANCELLED',
+    title: `Order Cancelled: ${order.orderNumber}`,
+    message: `Customer cancelled order ${order.orderNumber}.`,
+    link: '/admin/orders',
+  }).catch(() => {});
+
   return res.status(200).json(new ApiResponse(200, { order }, 'Order cancelled'));
 });
 

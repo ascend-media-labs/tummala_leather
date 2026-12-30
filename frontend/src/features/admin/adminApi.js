@@ -255,10 +255,31 @@ export const adminApi = baseApi.injectEndpoints({
       query: () => '/admin/audit-logs',
     }),
     getAdminNotifications: builder.query({
-      query: () => '/admin/notifications',
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        if (arg && typeof arg === 'object') {
+          Object.entries(arg).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && String(v).trim() !== '') {
+              params.set(k, String(v).trim());
+            }
+          });
+        }
+        const qs = params.toString();
+        return qs ? `/admin/notifications?${qs}` : '/admin/notifications';
+      },
+      providesTags: ['Notification'],
+    }),
+    markAdminNotificationRead: builder.mutation({
+      query: ({ id, isRead = true }) => ({
+        url: `/admin/notifications/${id}/read`,
+        method: 'PATCH',
+        body: { isRead },
+      }),
+      invalidatesTags: ['Notification'],
     }),
     markAdminNotificationsRead: builder.mutation({
       query: () => ({ url: '/admin/notifications/read-all', method: 'PATCH' }),
+      invalidatesTags: ['Notification'],
     }),
   }),
 });
@@ -307,5 +328,6 @@ export const {
   useCreateAssistedSocialOrderMutation,
   useGetAdminAuditLogsQuery,
   useGetAdminNotificationsQuery,
+  useMarkAdminNotificationReadMutation,
   useMarkAdminNotificationsReadMutation,
 } = adminApi;

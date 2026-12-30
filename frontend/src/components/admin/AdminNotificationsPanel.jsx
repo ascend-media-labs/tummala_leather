@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import {
   useGetAdminNotificationsQuery,
@@ -7,7 +8,7 @@ import {
 
 export default function AdminNotificationsPanel() {
   const [open, setOpen] = useState(false);
-  const { data } = useGetAdminNotificationsQuery();
+  const { data } = useGetAdminNotificationsQuery({ limit: 15 });
   const [markAllRead] = useMarkAdminNotificationsReadMutation();
 
   const notifications = data?.data?.notifications || [];
@@ -56,13 +57,26 @@ export default function AdminNotificationsPanel() {
             ) : (
               <ul className="max-h-72 divide-y divide-beige-200 overflow-y-auto">
                 {notifications.map((n) => (
-                  <li key={n._id} className="py-2.5 text-xs">
+                  <li
+                    key={n._id}
+                    className={`py-2.5 text-xs ${!n.isRead ? 'font-medium' : 'opacity-75'}`}
+                  >
                     <p className="font-semibold text-espresso-900">{n.title}</p>
                     <p className="mt-0.5 text-espresso-700">{n.message}</p>
                   </li>
                 ))}
               </ul>
             )}
+
+            <div className="mt-2 border-t border-beige-200 pt-2 text-center">
+              <Link
+                to="/admin/notifications"
+                onClick={() => setOpen(false)}
+                className="text-xs font-medium text-leather-600 hover:underline"
+              >
+                View Notification Center &amp; Templates →
+              </Link>
+            </div>
           </div>
         </>
       )}

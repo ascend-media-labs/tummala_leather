@@ -80,6 +80,55 @@ const SiteSettings = createMySqlModel({
     },
     taxRateBps: 1800,
     returnWindowDays: 7,
+    notificationConfig: {
+      channels: {
+        newOrder: { email: true, sms: false, whatsapp: true },
+        paymentSuccess: { email: true, sms: false, whatsapp: true },
+        paymentFailed: { email: true, sms: true, whatsapp: false },
+        lowStock: { email: true, sms: false, whatsapp: false },
+        cancellation: { email: true, sms: false, whatsapp: true },
+        returnRefund: { email: true, sms: false, whatsapp: true },
+        customerRegistration: { email: true, sms: false, whatsapp: false },
+      },
+      sms: {
+        enabled: false,
+        provider: 'msg91',
+        senderId: 'TUMMLA',
+        templateId: '',
+      },
+      whatsapp: {
+        enabled: false,
+        provider: 'meta_cloud',
+        businessPhoneNumber: '',
+        phoneNumberId: '',
+      },
+      emailTemplates: {
+        newOrder: {
+          subject: 'Order Confirmed: {{orderNumber}} — Tummala Atelier',
+          body: 'Hi {{customerName}}, thank you for your order {{orderNumber}} of {{amount}}.',
+        },
+        paymentSuccess: {
+          subject: 'Payment Received for {{orderNumber}}',
+          body: 'Hi {{customerName}}, we received your payment of {{amount}} via {{method}}.',
+        },
+        paymentFailed: {
+          subject: 'Payment Failed for {{orderNumber}}',
+          body: 'Hi {{customerName}}, your payment for {{orderNumber}} could not be completed. Please retry.',
+        },
+        cancellation: {
+          subject: 'Order {{orderNumber}} Cancelled',
+          body: 'Hi {{customerName}}, your order {{orderNumber}} has been cancelled.',
+        },
+        returnRefund: {
+          subject: 'Return & Refund Update — {{orderNumber}}',
+          body: 'Hi {{customerName}}, your return/refund request for {{orderNumber}} has been updated.',
+        },
+        welcomeCustomer: {
+          subject: 'Welcome to Tummala Leather Atelier',
+          body: 'Hi {{customerName}}, welcome to Tummala Group. Explore handcrafted full-grain leather goods.',
+        },
+      },
+    },
     maintenanceMode: false,
   },
   extractColumns: (doc) => ({

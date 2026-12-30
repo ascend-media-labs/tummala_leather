@@ -31,6 +31,7 @@ import {
   listAdminReviews,
   listAdminSizeCharts,
   listInventoryMovements,
+  markAdminNotificationRead,
   markAdminNotificationsRead,
   moderateAdminReview,
   reconcileAdminRefunds,
@@ -99,5 +100,6 @@ router.get('/audit-logs', listAdminAuditLogs);
 
 router.get('/notifications', listAdminNotifications);
 router.patch('/notifications/read-all', markAdminNotificationsRead);
+router.patch('/notifications/:id/read', markAdminNotificationRead);
 
 export default router;

@@ -399,6 +399,17 @@ export async function commitOrderPaymentReservations({ orderId, userId }) {
         reason: 'Payment captured & stock reservation committed',
         performedBy: userId,
       });
+
+      const availableAfter = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+      if (availableAfter <= (variant.lowStockThreshold ?? 5)) {
+        await Notification.create({
+          audience: 'admin',
+          type: 'LOW_STOCK_ALERT',
+          title: `Low Stock Alert: ${variant.sku}`,
+          message: `${updatedProduct.name} (${variant.sku}) has ${availableAfter} unit(s) remaining.`,
+          link: '/admin/inventory?stock=low',
+        }).catch(() => {});
+      }
     }
 
     resv.status = 'committed';

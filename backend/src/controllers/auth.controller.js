@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { AuditLog, RefreshSession, User } from '../models/index.js';
+import { AuditLog, Notification, RefreshSession, User } from '../models/index.js';
 import env from '../config/env.js';
 import {
   CSRF_COOKIE_NAME,
@@ -94,6 +94,17 @@ export const register = asyncHandler(async (req, res) => {
   });
 
   await sendVerificationEmail({ to: user.email, name: user.name, token: rawVerifyToken });
+  try {
+    await Notification.create({
+      audience: 'admin',
+      type: 'CUSTOMER_REGISTERED',
+      title: `New Customer: ${user.name}`,
+      message: `${user.email}${user.phone ? ` (${user.phone})` : ''} registered an account.`,
+      link: '/admin/customers',
+    });
+  } catch {
+    // Non-fatal in unit tests where Notification model is not mocked
+  }
   const { accessToken, csrfToken } = await createAuthSession(res, user, req);
 
   return res.status(201).json(

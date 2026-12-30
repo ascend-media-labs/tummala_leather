@@ -94,6 +94,14 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
               });
             }
             await order.save();
+            await Notification.create({
+              audience: 'admin',
+              type: 'PAYMENT_SUCCESS',
+              title: `Payment Captured: ${order.orderNumber}`,
+              message: `₹${Math.round((payment.amountPaise || 0) / 100)} captured via ${payment.method || 'online'} (${razorpayPaymentId}).`,
+              link: '/admin/payments',
+              metadata: { orderId: order._id.toString(), razorpayPaymentId },
+            }).catch(() => {});
           }
         }
       }
@@ -109,6 +117,13 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
           { _id: payment.order, paymentStatus: 'created' },
           { $set: { paymentStatus: 'failed' } }
         );
+        await Notification.create({
+          audience: 'admin',
+          type: 'PAYMENT_FAILED',
+          title: 'Payment Failed',
+          message: `${payment.failureReason} (Ref: ${razorpayOrderId})`,
+          link: '/admin/payments?status=failed',
+        }).catch(() => {});
       }
     }
 
