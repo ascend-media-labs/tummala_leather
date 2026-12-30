@@ -1,3 +1,4 @@
+import AtelierBox from '../../components/customer/AtelierBox.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { lazy, Suspense, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -186,74 +187,11 @@ export default function HomePage() {
             ) : (
               <>
                 <div className="grid items-center gap-6 lg:grid-cols-12">
-                  {/* Left: Atelier Leather Trunk sliding in from the side & opening */}
-                  <motion.div
-                    initial={prefersReduced ? false : { x: -80, opacity: 0 }}
-                    whileInView={{ x: 0, opacity: 1 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex flex-col items-center justify-center lg:col-span-3"
-                  >
-                    <div className="relative flex h-44 w-48 flex-col items-center justify-end">
-                      {/* Warm golden spotlight aura spilling out after the box opens */}
-                      <motion.div
-                        initial={prefersReduced ? false : { opacity: 0, scale: 0.6 }}
-                        whileInView={
-                          prefersReduced
-                            ? { opacity: 1, scale: 1 }
-                            : { opacity: [0, 1, 0.85, 1], scale: [0.6, 1.12, 1.04, 1.1] }
-                        }
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 1.4, delay: 0.25, ease: 'easeOut' }}
-                        className="pointer-events-none absolute -top-4 inset-x-0 mx-auto h-32 w-48 rounded-full bg-[radial-gradient(circle,rgba(255,228,170,0.85)_0%,rgba(226,178,118,0.4)_48%,transparent_75%)] blur-lg"
-                      />
-
-                      {/* Hinged Box Lid opening upward */}
-                      <motion.div
-                        initial={prefersReduced ? false : { rotate: 0, y: 0 }}
-                        whileInView={{ rotate: -28, y: -16, x: -6 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ transformOrigin: 'left bottom' }}
-                        className="relative z-10 h-9 w-40 rounded-t-xl border border-[#E4BD85]/80 bg-gradient-to-b from-[#78513E] to-[#4F3326] shadow-[0_6px_18px_rgba(228,189,133,0.35)]"
-                      >
-                        <div className="mx-auto mt-2 h-1 w-14 rounded-full bg-[#F5DCAA]/90 shadow-[0_0_8px_rgba(245,220,170,0.75)]" />
-                      </motion.div>
-
-                      {/* Highlighted Open Trunk Base */}
-                      <motion.div
-                        initial={
-                          prefersReduced
-                            ? false
-                            : { boxShadow: '0 14px 24px -8px rgba(45,28,18,0.35)' }
-                        }
-                        whileInView={{
-                          boxShadow:
-                            '0 0 34px rgba(235,194,132,0.58), 0 20px 36px -8px rgba(45,28,18,0.5)',
-                        }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.65, delay: 0.35 }}
-                        className="relative z-20 flex h-24 w-40 flex-col items-center justify-center overflow-hidden rounded-b-2xl rounded-t-sm border-2 border-[#E4BD85]/85 bg-gradient-to-br from-[#634131] via-[#4A2F23] to-[#321F17]"
-                      >
-                        {/* Golden inner rim highlight */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#FFE6B8] to-transparent opacity-90"
-                        />
-                        {/* Brass clasps */}
-                        <span className="absolute -top-0.5 left-5 h-3 w-3.5 rounded-sm bg-gradient-to-b from-[#FFE6B5] to-[#C89B5E] shadow-[0_0_8px_rgba(255,230,181,0.8)]" />
-                        <span className="absolute -top-0.5 right-5 h-3 w-3.5 rounded-sm bg-gradient-to-b from-[#FFE6B5] to-[#C89B5E] shadow-[0_0_8px_rgba(255,230,181,0.8)]" />
-                        <span className="font-serif text-xs font-semibold uppercase tracking-[0.26em] text-[#FFE8BD] drop-shadow-[0_0_10px_rgba(255,232,189,0.65)]">
-                          {copy.tummala}
-                        </span>
-                        <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.22em] text-ivory-100/85">
-                          {copy.atelierBox}
-                        </span>
-                      </motion.div>
-                    </div>
-                  </motion.div>
-
-                  {/* Right: Categories emerging out of the box */}
+                  <AtelierBox
+                    brand={copy.tummala}
+                    caption={copy.atelierBox}
+                    replayLabel={copy.replayBox}
+                  />
                   <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:col-span-9 lg:grid-cols-5 lg:gap-6">
                     {(showAllCategories ? categories : categories.slice(0, 5)).map((cat, idx) => (
                       <motion.div
@@ -267,7 +205,7 @@ export default function HomePage() {
                           type: 'spring',
                           stiffness: 165,
                           damping: 18,
-                          delay: prefersReduced ? 0 : 0.25 + idx * 0.08,
+                          delay: prefersReduced ? 0 : showAllCategories ? 0 : 0.8 + idx * 0.1,
                         }}
                       >
                         <Link

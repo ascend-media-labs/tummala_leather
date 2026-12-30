@@ -1,0 +1,149 @@
+﻿.atelier-box {
+  width: min(100%, 17.5rem);
+  border-radius: 1rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atelier-box svg {
+  width: 100%;
+  display: block;
+}
+.atelier-box:disabled {
+  cursor: default;
+}
+.atelier-box .box-cover,
+.atelier-box .box-lid {
+  transform-origin: 140px 118px;
+}
+.atelier-box .box-cover {
+  opacity: 0;
+}
+.atelier-box .box-shine {
+  transform: translateX(340px);
+}
+.atelier-box .box-spark {
+  opacity: 0.7;
+}
+.atelier-box .box-wallet {
+  --launch-x: 55px;
+}
+.atelier-box .box-tag {
+  --launch-x: -55px;
+}
+.atelier-box .box-bag {
+  --launch-x: 0px;
+}
+.atelier-box :is(.box-wallet, .box-tag, .box-bag) {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 3px 3px #401a0e44);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-box
+    svg:not(.opened)
+    :is(.box-light, .box-spark, .box-lid, .box-wallet, .box-tag, .box-bag) {
+    opacity: 0;
+  }
+  .atelier-box svg:not(.opened) .box-cover {
+    opacity: 1;
+  }
+  .atelier-box .opened .box-cover {
+    animation: trunk-cover 0.42s 0.12s ease-in both;
+  }
+  .atelier-box .opened .box-lid {
+    animation: trunk-lid 0.55s 0.51s ease-out both;
+  }
+  .atelier-box .opened .box-light {
+    animation: trunk-glow 1.6s 0.48s ease-out both;
+  }
+  .atelier-box .opened .box-wallet {
+    animation: trunk-rise 0.8s 0.72s both;
+  }
+  .atelier-box .opened .box-tag {
+    animation: trunk-rise 0.85s 0.88s both;
+  }
+  .atelier-box .opened .box-bag {
+    animation: trunk-rise 0.98s 1.04s both;
+  }
+  .atelier-box .opened .box-shine {
+    animation: trunk-shine 1.2s 1.45s ease-in-out both;
+  }
+  .atelier-box .opened .box-spark {
+    animation: trunk-spark 1.35s ease-out both;
+  }
+}
+@keyframes trunk-cover {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-7px);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.05);
+  }
+}
+@keyframes trunk-lid {
+  0% {
+    transform: scaleY(0);
+  }
+  70% {
+    transform: scaleY(1.06);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes trunk-rise {
+  0% {
+    transform: translate(var(--launch-x), 120px) scale(0.76);
+    animation-timing-function: cubic-bezier(0.2, 0.65, 0.32, 1);
+  }
+  66% {
+    transform: translateY(-8px) scale(1.02);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes trunk-glow {
+  0% {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.65;
+    transform: translateY(0);
+  }
+}
+@keyframes trunk-spark {
+  0% {
+    opacity: 0;
+    transform: translateY(55px) scale(0);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.2) rotate(90deg);
+  }
+  100% {
+    opacity: 0.7;
+    transform: translateY(0) scale(0.78) rotate(180deg);
+  }
+}
+@keyframes trunk-shine {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(340px);
+  }
+}
