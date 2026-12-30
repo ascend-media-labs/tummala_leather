@@ -454,6 +454,11 @@ export function createMySqlModel({
       Object.assign(this, merged);
     }
 
+    toObject() {
+      // Keep audit snapshots independent of subsequent edits to nested fields.
+      return structuredClone({ ...this });
+    }
+
     async validate() {
       if (validateDoc) {
         await validateDoc(this);

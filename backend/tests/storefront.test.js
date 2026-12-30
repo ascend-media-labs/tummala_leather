@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
-import { AuditLog, Banner, User } from '../src/models/index.js';
+import * as db from '../src/config/db.js';
+import { AuditLog, User } from '../src/models/index.js';
 import { signAccessToken } from '../src/utils/tokens.js';
 
 afterEach(() => {
@@ -29,7 +30,7 @@ describe('Storefront Home & Admin Banner APIs', () => {
     expect(res.body.success).toBe(false);
   });
 
-  it('enforces admin RBAC on /api/v1/admin/banners and allows admin to create banner', async () => {
+  it('restricts banner access and audits admin create, update and delete operations', async () => {
     const customer = {
       _id: '507f1f77bcf86cd799439011',
       email: 'customer@example.com',
@@ -52,13 +53,11 @@ describe('Storefront Home & Admin Banner APIs', () => {
       .set('Authorization', `Bearer ${customerToken}`);
     expect(denied.status).toBe(403);
 
-    vi.spyOn(User, 'findById').mockResolvedValueOnce(admin);
-    vi.spyOn(Banner, 'create').mockImplementation(async (doc) => ({
-      _id: '507f1f77bcf86cd799439055',
-      ...doc,
-      toObject: () => ({ _id: '507f1f77bcf86cd799439055', ...doc }),
-    }));
-    vi.spyOn(AuditLog, 'create').mockResolvedValue({});
+    vi.spyOn(User, 'findById').mockResolvedValue(admin);
+    // Exercise the real Banner model, including serialization after the insert.
+    const query = vi.fn().mockResolvedValue([[]]);
+    vi.spyOn(db, 'getPool').mockReturnValue({ query });
+    const audit = vi.spyOn(AuditLog, 'create').mockResolvedValue({});
 
     const created = await request(app)
       .post('/api/v1/admin/banners')
@@ -71,6 +70,41 @@ describe('Storefront Home & Admin Banner APIs', () => {
       });
 
     expect(created.status).toBe(201);
-    expect(created.body.data.banner.title).toBe('Pastel Ivory Collection');
+    const banner = created.body.data.banner;
+    expect(banner.title).toBe('Pastel Ivory Collection');
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'BANNER_CREATED',
+        after: expect.objectContaining({ title: banner.title }),
+      })
+    );
+
+    const path = '/api/v1/admin/banners/' + banner._id;
+    query.mockResolvedValueOnce([[{ id: banner._id, data: banner }]]);
+    const updated = await request(app)
+      .patch(path)
+      .set('Authorization', 'Bearer ' + adminToken)
+      .send({ title: 'New collection' })
+      .expect(200);
+    expect(audit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'BANNER_UPDATED',
+        before: expect.objectContaining({ title: banner.title }),
+        after: expect.objectContaining({ title: 'New collection' }),
+      })
+    );
+
+    query.mockResolvedValueOnce([[{ id: banner._id, data: updated.body.data.banner }]]);
+    await request(app)
+      .delete(path)
+      .set('Authorization', 'Bearer ' + adminToken)
+      .expect(200);
+    expect(audit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'BANNER_DELETED',
+        before: expect.objectContaining({ title: 'New collection' }),
+      })
+    );
   });
 });
