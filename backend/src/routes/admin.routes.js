@@ -1,6 +1,7 @@
 import { Router, raw } from 'express';
 import { uploadShowroomImage } from '../controllers/showroomImage.controller.js';
 import { authenticate, authorizeRoles } from '../middleware/auth.js';
+import { ADMIN_ROLES } from '../constants/enums.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import bannerRoutes from './banner.routes.js';
 import couponRoutes from './coupon.routes.js';
@@ -11,7 +12,7 @@ import adminConsoleRoutes from './adminConsole.routes.js';
 
 const router = Router();
 
-router.use(authenticate, authorizeRoles('admin', 'superadmin'));
+router.use(authenticate, authorizeRoles(...ADMIN_ROLES));
 
 router.post('/showroom-images',
   raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }),

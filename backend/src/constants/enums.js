@@ -1,4 +1,14 @@
-export const USER_ROLES = ['customer', 'admin', 'superadmin'];
+export const ADMIN_ROLES = [
+  'superadmin',
+  'admin',
+  'order_manager',
+  'product_manager',
+  'inventory_manager',
+  'finance_manager',
+  'support_manager',
+];
+
+export const USER_ROLES = ['customer', ...ADMIN_ROLES];
 
 export const PRODUCT_STATUSES = ['published', 'inactive', 'draft', 'archived'];
 

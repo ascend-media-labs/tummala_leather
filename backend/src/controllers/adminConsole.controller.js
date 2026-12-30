@@ -1,4 +1,12 @@
 import { PENDING_ORDER_STATUSES } from '../constants/pendingOrderStatuses.js';
+import { ADMIN_ROLES } from '../constants/enums.js';
+import {
+  DEFAULT_ROLE_PERMISSIONS,
+  RBAC_ACTIONS,
+  RBAC_MODULES,
+  ROLE_LABELS,
+} from '../constants/rbacDefaults.js';
+import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import { prepareStorefrontUpdate } from '../utils/storefrontContent.js';
 import ApiError from '../utils/ApiError.js';
@@ -576,12 +584,32 @@ export const createAdminProduct = asyncHandler(async (req, res) => {
 });
 
 export const updateAdminProduct = asyncHandler(async (req, res) => {
+  const before = await Product.findById(req.params.id).lean();
+  if (!before) throw new ApiError(404, 'Product not found');
+
   const product = await Product.findByIdAndUpdate(
     req.params.id,
     { $set: req.body },
     { new: true, runValidators: true }
   );
-  if (!product) throw new ApiError(404, 'Product not found');
+
+  const beforePrice = before.variants?.[0]?.sellingPricePaise;
+  const afterPrice = product.variants?.[0]?.sellingPricePaise;
+  const priceChanged =
+    beforePrice !== undefined && afterPrice !== undefined && beforePrice !== afterPrice;
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: priceChanged ? 'PRODUCT_PRICE_UPDATED' : 'PRODUCT_UPDATED',
+    entityType: 'Product',
+    entityId: product._id.toString(),
+    before: { name: before.name, sellingPricePaise: beforePrice, status: before.status },
+    after: { name: product.name, sellingPricePaise: afterPrice, status: product.status },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
   return res.status(200).json(new ApiResponse(200, { product }, 'Product updated'));
 });
 
@@ -1067,6 +1095,17 @@ export const adjustInventoryStock = asyncHandler(async (req, res) => {
       reason,
       performedBy: req.user._id,
     });
+    await AuditLog.create({
+      actor: req.user._id,
+      actorRole: req.user.role,
+      action: 'STOCK_ADJUSTED',
+      entityType: 'Inventory',
+      entityId: `${product._id}:${variant.sku}`,
+      before: { stock: prev },
+      after: { stock: next, delta: qtyDelta, reason },
+      ipAddress: req.ip,
+      requestId: req.id,
+    }).catch(() => {});
   }
 
   return res.status(200).json(new ApiResponse(200, { sku: variant.sku, stock: next }, 'Stock updated'));
@@ -1878,13 +1917,174 @@ export const listAdminNewsletterSubscribers = asyncHandler(async (_req, res) => 
     .json(new ApiResponse(200, { subscribers }, 'Newsletter subscribers fetched'));
 });
 
-export const listAdminAuditLogs = asyncHandler(async (_req, res) => {
-  const logs = await AuditLog.find()
+export const listAdminAuditLogs = asyncHandler(async (req, res) => {
+  const { q = '', action = '', entityType = '', from = '', to = '' } = req.query;
+  const filter = {};
+  if (action) filter.action = action;
+  if (entityType) filter.entityType = entityType;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      const fDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fDt.setUTCHours(0, 0, 0, 0);
+      filter.createdAt.$gte = fDt;
+    }
+    if (to) {
+      const tDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) tDt.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = tDt;
+    }
+  }
+
+  const allLogs = await AuditLog.find(filter)
     .populate('actor', 'name email role')
     .sort({ createdAt: -1 })
-    .limit(100)
+    .limit(200)
     .lean();
+
+  const qLower = q.trim().toLowerCase();
+  const logs = qLower
+    ? allLogs.filter((l) =>
+        [l.action, l.entityType, l.entityId, l.actor?.email, l.actor?.name, l.actorRole]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(qLower)
+      )
+    : allLogs;
+
   return res.status(200).json(new ApiResponse(200, { logs }, 'Audit logs fetched'));
+});
+
+export const getRolePermissions = asyncHandler(async (_req, res) => {
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const saved = settings?.rolePermissions || {};
+  const rolePermissions = {};
+  for (const role of ADMIN_ROLES) {
+    rolePermissions[role] = {
+      ...(DEFAULT_ROLE_PERMISSIONS[role] || {}),
+      ...(saved[role] || {}),
+    };
+  }
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        roles: ADMIN_ROLES.map((r) => ({ key: r, label: ROLE_LABELS[r] || r })),
+        modules: RBAC_MODULES,
+        actions: RBAC_ACTIONS,
+        rolePermissions,
+      },
+      'Role permissions fetched'
+    )
+  );
+});
+
+export const updateRolePermissions = asyncHandler(async (req, res) => {
+  const { rolePermissions } = req.body;
+  if (!rolePermissions || typeof rolePermissions !== 'object') {
+    throw new ApiError(400, 'rolePermissions object is required');
+  }
+
+  await SiteSettings.findOneAndUpdate(
+    { key: 'default' },
+    { $set: { rolePermissions, key: 'default' } },
+    { upsert: true, new: true }
+  );
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'ROLE_PERMISSIONS_UPDATED',
+    entityType: 'SiteSettings',
+    entityId: 'rolePermissions',
+    after: { rolesUpdated: Object.keys(rolePermissions) },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { rolePermissions }, 'Role permissions saved'));
+});
+
+export const listAdminStaff = asyncHandler(async (_req, res) => {
+  const staff = await User.find({ role: { $in: ADMIN_ROLES } })
+    .select('name email phone role isActive lastLoginAt createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { staff }, 'Staff accounts fetched'));
+});
+
+export const createAdminStaff = asyncHandler(async (req, res) => {
+  const { name, email, password, role = 'order_manager', phone = '' } = req.body;
+  if (!name || !email || !password) {
+    throw new ApiError(400, 'Name, email, and password are required');
+  }
+  if (!ADMIN_ROLES.includes(role)) {
+    throw new ApiError(400, 'Invalid admin role');
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const existing = await User.findOne({ email: normalizedEmail }).lean();
+  if (existing) {
+    throw new ApiError(409, 'An account with this email already exists');
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user = await User.create({
+    name: String(name).trim(),
+    email: normalizedEmail,
+    ...(phone ? { phone: String(phone).trim() } : {}),
+    passwordHash,
+    role,
+    isEmailVerified: true,
+    isActive: true,
+  });
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'STAFF_CREATED',
+    entityType: 'User',
+    entityId: user._id.toString(),
+    after: { email: user.email, role: user.role },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(201).json(
+    new ApiResponse(
+      201,
+      { staff: { _id: user._id, name: user.name, email: user.email, role: user.role, isActive: true } },
+      'Staff account created'
+    )
+  );
+});
+
+export const updateAdminStaffRole = asyncHandler(async (req, res) => {
+  const { role, isActive } = req.body;
+  const user = await User.findById(req.params.id);
+  if (!user) throw new ApiError(404, 'Staff member not found');
+
+  const before = { role: user.role, isActive: user.isActive };
+  if (role) {
+    if (!ADMIN_ROLES.includes(role)) throw new ApiError(400, 'Invalid role');
+    user.role = role;
+  }
+  if (typeof isActive === 'boolean') user.isActive = isActive;
+  await user.save();
+
+  await AuditLog.create({
+    actor: req.user._id,
+    actorRole: req.user.role,
+    action: 'STAFF_ROLE_UPDATED',
+    entityType: 'User',
+    entityId: user._id.toString(),
+    before,
+    after: { role: user.role, isActive: user.isActive },
+    ipAddress: req.ip,
+    requestId: req.id,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { staff: user }, 'Staff role updated'));
 });
 
 export const listAdminNotifications = asyncHandler(async (req, res) => {

@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Tag,
   Truck,
@@ -77,6 +78,7 @@ const SIDEBAR_GROUPS = [
     items: [
       { to: '/admin/notifications', label: 'Notifications', icon: Bell },
       { to: '/admin/settings', label: 'Settings', icon: Settings },
+      { to: '/admin/roles', label: 'Roles & Permissions', icon: ShieldCheck },
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
     ],
   },

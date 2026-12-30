@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authorizeRoles } from '../middleware/auth.js';
 import {
   addAdminCustomerNote,
   adjustInventoryStock,
@@ -9,6 +10,7 @@ import {
   createAdminProduct,
   createAdminRefund,
   createAdminSizeChart,
+  createAdminStaff,
   deleteAdminCategory,
   deleteAdminProduct,
   deleteAdminReview,
@@ -18,6 +20,7 @@ import {
   getAdminCustomerDetails,
   getAdminSalesReports,
   getAdminSettings,
+  getRolePermissions,
   listAdminAuditLogs,
   listAdminCategories,
   listAdminCustomers,
@@ -30,6 +33,7 @@ import {
   listAdminReturns,
   listAdminReviews,
   listAdminSizeCharts,
+  listAdminStaff,
   listInventoryMovements,
   markAdminNotificationRead,
   markAdminNotificationsRead,
@@ -43,6 +47,8 @@ import {
   updateAdminReturnStatus,
   updateAdminSettings,
   updateAdminSizeChart,
+  updateAdminStaffRole,
+  updateRolePermissions,
 } from '../controllers/adminConsole.controller.js';
 
 const router = Router();
@@ -97,6 +103,12 @@ router.get('/privacy-requests', listAdminPrivacyRequests);
 router.patch('/privacy-requests/:id', updateAdminPrivacyRequest);
 
 router.get('/audit-logs', listAdminAuditLogs);
+
+router.get('/roles/permissions', getRolePermissions);
+router.patch('/roles/permissions', authorizeRoles('superadmin'), updateRolePermissions);
+router.get('/staff', authorizeRoles('superadmin'), listAdminStaff);
+router.post('/staff', authorizeRoles('superadmin'), createAdminStaff);
+router.patch('/staff/:id/role', authorizeRoles('superadmin'), updateAdminStaffRole);
 
 router.get('/notifications', listAdminNotifications);
 router.patch('/notifications/read-all', markAdminNotificationsRead);

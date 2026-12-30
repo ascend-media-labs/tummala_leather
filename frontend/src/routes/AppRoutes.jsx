@@ -57,6 +57,7 @@ const AdminCmsPage = lazy(() => import('../pages/admin/AdminCmsPage.jsx'));
 const StorefrontEditor = lazy(() => import('../pages/admin/StorefrontEditor.jsx'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage.jsx'));
 const AdminNotificationsPage = lazy(() => import('../pages/admin/AdminNotificationsPage.jsx'));
+const AdminRolesPage = lazy(() => import('../pages/admin/AdminRolesPage.jsx'));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin/AdminAuditLogsPage.jsx'));
 const SizeGuidePage = lazy(() => import('../pages/customer/SizeGuidePage.jsx'));
 
@@ -144,6 +145,7 @@ export default function AppRoutes() {
             <Route path="cms" element={<AdminCmsPage title="CMS & Storefront Banners" />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="notifications" element={<AdminNotificationsPage />} />
+            <Route path="roles" element={<AdminRolesPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
           </Route>
         </Route>

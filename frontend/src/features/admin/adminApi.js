@@ -252,7 +252,47 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Order', 'Product', 'Analytics'],
     }),
     getAdminAuditLogs: builder.query({
-      query: () => '/admin/audit-logs',
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        if (arg && typeof arg === 'object') {
+          Object.entries(arg).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && String(v).trim() !== '') {
+              params.set(k, String(v).trim());
+            }
+          });
+        }
+        const qs = params.toString();
+        return qs ? `/admin/audit-logs?${qs}` : '/admin/audit-logs';
+      },
+      providesTags: ['AuditLog'],
+    }),
+    getRolePermissions: builder.query({
+      query: () => '/admin/roles/permissions',
+      providesTags: ['AdminSettings'],
+    }),
+    updateRolePermissions: builder.mutation({
+      query: (rolePermissions) => ({
+        url: '/admin/roles/permissions',
+        method: 'PATCH',
+        body: { rolePermissions },
+      }),
+      invalidatesTags: ['AdminSettings', 'AuditLog'],
+    }),
+    getAdminStaff: builder.query({
+      query: () => '/admin/staff',
+      providesTags: ['Staff'],
+    }),
+    createAdminStaff: builder.mutation({
+      query: (body) => ({ url: '/admin/staff', method: 'POST', body }),
+      invalidatesTags: ['Staff', 'AuditLog'],
+    }),
+    updateAdminStaffRole: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/admin/staff/${id}/role`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Staff', 'AuditLog'],
     }),
     getAdminNotifications: builder.query({
       query: (arg = {}) => {
@@ -327,6 +367,11 @@ export const {
   useUpdateAdminPrivacyRequestMutation,
   useCreateAssistedSocialOrderMutation,
   useGetAdminAuditLogsQuery,
+  useGetRolePermissionsQuery,
+  useUpdateRolePermissionsMutation,
+  useGetAdminStaffQuery,
+  useCreateAdminStaffMutation,
+  useUpdateAdminStaffRoleMutation,
   useGetAdminNotificationsQuery,
   useMarkAdminNotificationReadMutation,
   useMarkAdminNotificationsReadMutation,

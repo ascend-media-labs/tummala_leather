@@ -36,7 +36,15 @@ export const selectCurrentUser = (state) => state.auth.user;
 export const selectAccessToken = (state) => state.auth.accessToken;
 export const selectIsAuthenticated = (state) => Boolean(state.auth.user && state.auth.accessToken);
 export const selectIsAdmin = (state) =>
-  ['admin', 'superadmin'].includes(state.auth.user?.role);
+  [
+    'admin',
+    'superadmin',
+    'order_manager',
+    'product_manager',
+    'inventory_manager',
+    'finance_manager',
+    'support_manager',
+  ].includes(state.auth.user?.role);
 export const selectAuthInitialized = (state) => state.auth.isInitialized;
 
 export default authSlice.reducer;
