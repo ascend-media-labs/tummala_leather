@@ -7,6 +7,7 @@ import BrandLogo from '../components/BrandLogo.jsx';
 import Drawer from '../components/common/Drawer.jsx';
 import SearchOverlay from '../components/customer/SearchOverlay.jsx';
 import CartDrawer from '../components/customer/CartDrawer.jsx';
+import StorefrontFooter from '../components/customer/StorefrontFooter.jsx';
 import FloatingWhatsApp from '../components/customer/FloatingWhatsApp.jsx';
 import CookieConsentBanner from '../components/customer/CookieConsentBanner.jsx';
 import { selectCurrentUser, selectIsAuthenticated } from '../features/auth/authSlice.js';
@@ -197,101 +198,7 @@ export default function CustomerLayout() {
       <FloatingWhatsApp />
       <CookieConsentBanner />
 
-      <footer className="border-t border-beige-200 bg-beige-100/70">
-        <div className="storefront-width grid gap-6 py-8 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <BrandLogo />
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-espresso-700">
-              {settings?.footerContent?.description ||
-                'Masterfully handcrafted pastel and classic leather goods designed for modern everyday living across India.'}
-            </p>
-          </div>
-          <div>
-            <h4 className="text-base font-semibold text-espresso-900">Customer Care</h4>
-            <ul className="mt-3 space-y-2 text-sm text-espresso-700">
-              <li>
-                <Link to="/size-guide" className="hover:text-leather-600">
-                  Size Guide
-                </Link>
-              </li>
-              <li>
-                <Link to="/track-order" className="hover:text-leather-600">
-                  Track Order
-                </Link>
-              </li>
-              <li>
-                <Link to="/shipping-policy" className="hover:text-leather-600">
-                  Shipping Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/returns-policy" className="hover:text-leather-600">
-                  Returns & Refunds
-                </Link>
-              </li>
-              <li>
-                <Link to="/cancellation-policy" className="hover:text-leather-600">
-                  Cancellation Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy-policy" className="hover:text-leather-600">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/cookie-policy" className="hover:text-leather-600">
-                  Cookie Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="hover:text-leather-600">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy-center" className="hover:text-leather-600">
-                  Privacy & Consent Center
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-base font-semibold text-espresso-900">Atelier</h4>
-            <ul className="mt-3 space-y-2 text-sm text-espresso-700">
-              <li>
-                <Link to="/faqs" className="hover:text-leather-600">
-                  FAQs
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-leather-600">
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-leather-600">
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <a
-                  href={settings?.socialLinks?.instagramUrl || 'https://instagram.com/tummalagroup'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-leather-600"
-                >
-                  Instagram
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-beige-200 py-4 text-center text-xs text-espresso-700">
-          © {new Date().getFullYear()}{' '}
-          {settings?.footerContent?.copyrightText || 'Tummala Group. All rights reserved.'}
-        </div>
-      </footer>
+      <StorefrontFooter settings={settings} />
     </div>
   );
 }

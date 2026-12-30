@@ -27,7 +27,7 @@ import { Badge, Button, Card, DataTable } from '../../components/common/index.js
 import { useGetAdminOverviewQuery } from '../../features/admin/adminApi.js';
 import { exportToCsv } from '../../utils/exportCsv.js';
 
-const PIE_COLORS = ['#654536', '#A8795C', '#D6B5A5', '#6f8f69', '#b85d4b'];
+const PIE_COLORS = ['#010101', '#ffffff'];
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
@@ -189,14 +189,14 @@ export default function AdminDashboardPage() {
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={overview.salesTrend || []}>
-                <XAxis dataKey="month" stroke="#6c615b" fontSize={11} />
-                <YAxis stroke="#6c615b" fontSize={11} />
-                <Tooltip />
+                <XAxis dataKey="month" stroke="#010101" fontSize={11} />
+                <YAxis stroke="#010101" fontSize={11} />
+                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
                 <Area
                   type="monotone"
                   dataKey="revenueInr"
-                  stroke="#654536"
-                  fill="#E8D5C4"
+                  stroke="#010101"
+                  fill="#ffffff"
                   strokeWidth={2}
                 />
               </AreaChart>
@@ -214,13 +214,15 @@ export default function AdminDashboardPage() {
                   dataKey="count"
                   nameKey="status"
                   outerRadius={80}
-                  label
+                  stroke="#010101"
+                  label={{ fill: "#010101" }}
+                  labelLine={{ stroke: "#010101" }}
                 >
                   {(overview.orderDistribution || []).map((_, idx) => (
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -231,10 +233,10 @@ export default function AdminDashboardPage() {
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={overview.categoryPerformance || []}>
-                <XAxis dataKey="category" stroke="#6c615b" fontSize={11} />
-                <YAxis stroke="#6c615b" fontSize={11} />
-                <Tooltip />
-                <Bar dataKey="products" fill="#A8795C" radius={[6, 6, 0, 0]} />
+                <XAxis dataKey="category" stroke="#010101" fontSize={11} />
+                <YAxis stroke="#010101" fontSize={11} />
+                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Bar dataKey="products" fill="#010101" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -245,10 +247,10 @@ export default function AdminDashboardPage() {
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={overview.topSellingProducts || []}>
-                <XAxis dataKey="name" stroke="#6c615b" fontSize={11} />
-                <YAxis stroke="#6c615b" fontSize={11} />
-                <Tooltip />
-                <Bar dataKey="revenueInr" fill="#654536" radius={[6, 6, 0, 0]} />
+                <XAxis dataKey="name" stroke="#010101" fontSize={11} />
+                <YAxis stroke="#010101" fontSize={11} />
+                <Tooltip cursor={false} itemStyle={{ color: "#010101" }} />
+                <Bar dataKey="revenueInr" fill="#010101" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -21,7 +21,7 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 4, opacity: 1, rotate: -6 } : { y: 58, opacity: 0, rotate: -2 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.08 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="h-16 w-28 rounded-sm border border-[#5B7558]/60 bg-gradient-to-br from-[#9BB897] via-[#83A17F] to-[#6B8867] p-1.5 shadow-lg sm:h-20 sm:w-32"
+            className="h-16 w-28 rounded-sm border border-[#010101]/60 bg-gradient-to-br from-[#010101] via-[#010101] to-[#010101] p-1.5 shadow-lg sm:h-20 sm:w-32"
           >
             <div className="flex h-full w-full items-start justify-between rounded-sm border border-ivory-50/35 px-1.5 py-1">
               <span className="font-serif text-[10px] font-bold text-ivory-50/90">₹500</span>
@@ -34,9 +34,9 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 10, opacity: 1, rotate: 5 } : { y: 58, opacity: 0, rotate: 1 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.16 : 0.04, ease: [0.22, 1, 0.36, 1] }}
-            className="h-14 w-24 rounded-md border border-[#D8B467]/70 bg-gradient-to-br from-[#2E2724] via-[#1C1816] to-[#3B302A] p-2 shadow-xl sm:h-16 sm:w-28"
+            className="h-14 w-24 rounded-md border border-[#ffffff]/70 bg-gradient-to-br from-[#010101] via-[#010101] to-[#010101] p-2 shadow-xl sm:h-16 sm:w-28"
           >
-            <div className="h-2.5 w-4 rounded-[2px] bg-gradient-to-br from-[#E7C983] to-[#B68D3E]" />
+            <div className="h-2.5 w-4 rounded-[2px] bg-gradient-to-br from-[#ffffff] to-[#ffffff]" />
             <div className="mt-4 h-1 w-14 rounded-full bg-ivory-100/35" />
           </motion.div>
 
@@ -44,7 +44,7 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 14, opacity: 1, rotate: 12 } : { y: 58, opacity: 0, rotate: 4 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.22 : 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="-ml-10 h-14 w-24 rounded-md border border-ivory-100/40 bg-gradient-to-br from-[#D8B467] to-[#A68036] p-2 shadow-lg sm:h-16 sm:w-28"
+            className="-ml-10 h-14 w-24 rounded-md border border-ivory-100/40 bg-gradient-to-br from-[#ffffff] to-[#ffffff] p-2 shadow-lg sm:h-16 sm:w-28"
           >
             <div className="h-2.5 w-4 rounded-[2px] bg-ivory-50/60" />
           </motion.div>
@@ -71,10 +71,10 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 12, opacity: 1, rotate: -5 } : { y: 84, opacity: 0, rotate: 0 }}
             transition={{ duration: 0.6, delay: isOpen ? 0.06 : 0.05, ease: [0.22, 1, 0.36, 1] }}
-            className="h-24 w-32 rounded-t-lg border border-white/80 bg-gradient-to-b from-[#ECEEEF] via-[#D8DCE0] to-[#BFC5CA] p-2 shadow-[0_10px_24px_rgba(41,36,33,0.22)] sm:h-28 sm:w-40"
+            className="h-24 w-32 rounded-t-lg border border-white/80 bg-gradient-to-b from-[#ffffff] via-[#ffffff] to-[#ffffff] p-2 shadow-[0_10px_24px_rgba(1,1,1,0.22)] sm:h-28 sm:w-40"
           >
-            <div className="mx-auto mt-1 h-1.5 w-8 rounded-full bg-[#A5ACB3]/70" />
-            <div className="mx-auto mt-6 h-3 w-3 rounded-full bg-[#A5ACB3]/50" />
+            <div className="mx-auto mt-1 h-1.5 w-8 rounded-full bg-[#010101]/70" />
+            <div className="mx-auto mt-6 h-3 w-3 rounded-full bg-[#010101]/50" />
           </motion.div>
 
           {/* Two leather/linen hardcover books beside the laptop */}
@@ -84,8 +84,8 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             transition={{ duration: 0.6, delay: isOpen ? 0.14 : 0, ease: [0.22, 1, 0.36, 1] }}
             className="-ml-10 flex items-end gap-1"
           >
-            <div className="h-20 w-7 rounded-t-sm border-l-2 border-[#D8B467]/60 bg-gradient-to-b from-[#654536] to-[#4A3125] shadow-md sm:h-24 sm:w-8" />
-            <div className="h-18 w-7 rounded-t-sm border-l-2 border-ivory-200/60 bg-gradient-to-b from-[#8F9E8B] to-[#6B7A67] shadow-md sm:h-22 sm:w-8" />
+            <div className="h-20 w-7 rounded-t-sm border-l-2 border-[#ffffff]/60 bg-gradient-to-b from-[#010101] to-[#010101] shadow-md sm:h-24 sm:w-8" />
+            <div className="h-18 w-7 rounded-t-sm border-l-2 border-ivory-200/60 bg-gradient-to-b from-[#010101] to-[#010101] shadow-md sm:h-22 sm:w-8" />
           </motion.div>
         </div>
       </div>
@@ -104,15 +104,15 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 10, opacity: 1, rotate: -6 } : { y: 72, opacity: 0, rotate: 0 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.08 : 0.04, ease: [0.22, 1, 0.36, 1] }}
-            className="h-20 w-24 rounded-t-md border border-[#E8D5C4] bg-gradient-to-b from-[#F5EBE3] to-[#DEC7B4] p-2 shadow-md sm:h-24 sm:w-28"
+            className="h-20 w-24 rounded-t-md border border-[#ffffff] bg-gradient-to-b from-[#ffffff] to-[#ffffff] p-2 shadow-md sm:h-24 sm:w-28"
           >
-            <div className="h-1 w-10 rounded-full bg-[#A8795C]/40" />
+            <div className="h-1 w-10 rounded-full bg-[#ffffff]/40" />
           </motion.div>
           <motion.div
             initial={false}
             animate={isOpen ? { y: 14, opacity: 1, rotate: 8 } : { y: 72, opacity: 0, rotate: 0 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.16 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="-ml-6 h-16 w-14 rounded-t-xl border border-[#D8B467]/60 bg-gradient-to-b from-[#463026] to-[#2B1C16] shadow-md sm:h-20 sm:w-16"
+            className="-ml-6 h-16 w-14 rounded-t-xl border border-[#ffffff]/60 bg-gradient-to-b from-[#010101] to-[#010101] shadow-md sm:h-20 sm:w-16"
           />
         </div>
       </div>
@@ -131,13 +131,13 @@ export default function ProductInsertAnimation({ categorySlug, shapePreset, isOp
             initial={false}
             animate={isOpen ? { y: 12, opacity: 1, rotate: -4 } : { y: 70, opacity: 0, rotate: 0 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.08 : 0.04, ease: [0.22, 1, 0.36, 1] }}
-            className="h-16 w-28 rounded-t-xl border border-ivory-200 bg-gradient-to-b from-[#FAF7F2] via-[#EFE5D8] to-[#DFCEBC] shadow-md sm:h-20 sm:w-36"
+            className="h-16 w-28 rounded-t-xl border border-ivory-200 bg-gradient-to-b from-[#ffffff] via-[#ffffff] to-[#ffffff] shadow-md sm:h-20 sm:w-36"
           />
           <motion.div
             initial={false}
             animate={isOpen ? { y: 14, opacity: 1, rotate: 8 } : { y: 70, opacity: 0, rotate: 2 }}
             transition={{ duration: 0.55, delay: isOpen ? 0.16 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="-ml-6 h-18 w-14 rounded-t-md border border-[#D8B467]/60 bg-gradient-to-b from-[#5A3B2E] to-[#3B251C] shadow-md sm:h-20 sm:w-16"
+            className="-ml-6 h-18 w-14 rounded-t-md border border-[#ffffff]/60 bg-gradient-to-b from-[#010101] to-[#010101] shadow-md sm:h-20 sm:w-16"
           />
         </div>
       </div>

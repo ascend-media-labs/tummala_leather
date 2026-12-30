@@ -1,46 +1,50 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @utility storefront-width {
   @apply mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8;
 }
 
 @theme {
-  --color-ivory-50: #fdfbf8;
-  --color-ivory-100: #faf7f2;
-  --color-ivory-200: #f4ede4;
+  --color-ink: #010101;
+  --color-paper: #ffffff;
+  --color-espresso-600: var(--color-ink);
+  --color-ivory-50: var(--color-paper);
+  --color-ivory-100: var(--color-paper);
+  --color-ivory-200: var(--color-paper);
 
-  --color-beige-100: #f5ebe3;
-  --color-beige-200: #e8d5c4;
-  --color-beige-300: #dcc2ad;
+  --color-beige-100: var(--color-paper);
+  --color-beige-200: var(--color-ink);
+  --color-beige-300: var(--color-ink);
 
-  --color-rose-100: #f6ebe6;
-  --color-rose-300: #d6b5a5;
-  --color-rose-400: #c59b88;
+  --color-rose-100: var(--color-paper);
+  --color-rose-300: var(--color-ink);
+  --color-rose-400: var(--color-ink);
 
-  --color-leather-400: #ba8f74;
-  --color-leather-500: #a8795c;
-  --color-leather-600: #654536;
-  --color-leather-700: #52372b;
-  --color-leather-800: #3d281f;
+  --color-leather-400: var(--color-ink);
+  --color-leather-500: var(--color-ink);
+  --color-leather-600: var(--color-ink);
+  --color-leather-700: var(--color-ink);
+  --color-leather-800: var(--color-ink);
 
-  --color-espresso-700: #6c615b;
-  --color-espresso-800: #463e3a;
-  --color-espresso-900: #292421;
+  --color-espresso-700: var(--color-ink);
+  --color-espresso-800: var(--color-ink);
+  --color-espresso-900: var(--color-ink);
 
-  --color-pastel-sage: #6f8f69;
-  --color-pastel-blush: #d6b5a5;
-  --color-pastel-honey: #c8964e;
-  --color-pastel-terracotta: #b85d4b;
+  --color-pastel-sage: var(--color-ink);
+  --color-pastel-blush: var(--color-ink);
+  --color-pastel-honey: var(--color-paper);
+  --color-pastel-terracotta: var(--color-ink);
 
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
-  --shadow-soft: 0 8px 24px -10px rgba(41, 36, 33, 0.08);
-  --shadow-card: 0 4px 16px -4px rgba(101, 69, 54, 0.12);
+  --shadow-soft: 0 8px 24px -10px rgba(1, 1, 1, 0.08);
+  --shadow-card: 0 4px 16px -4px rgba(1, 1, 1, 0.12);
 }
 
 @layer base {
   html {
+    accent-color: var(--color-ink);
     scroll-behavior: smooth;
   }
 
@@ -59,9 +63,15 @@
     color: var(--color-espresso-900);
   }
 
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
   *:focus-visible {
     outline: 2px solid var(--color-leather-500);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-paper);
   }
 }
 
@@ -76,5 +86,16 @@
 
   .card-pastel {
     @apply rounded-2xl border border-beige-200 bg-ivory-50 shadow-soft;
+  }
+}
+
+@layer base {
+  :is(button, a):hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+  [aria-invalid='true'] {
+    border-style: dashed;
+    border-width: 2px;
   }
 }

@@ -235,7 +235,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
             className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
               activeTab === t.id
                 ? 'bg-espresso-900 text-ivory-50'
-                : 'bg-beige-100 text-espresso-800 hover:bg-beige-200'
+                : 'bg-beige-100 text-espresso-800 hover:ring-1 hover:ring-ink'
             }`}
           >
             {t.label}
@@ -323,7 +323,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             ctaLabel: 'Shop Collection',
                             ctaLink: '/shop',
                             shapePreset: 'handbag',
-                            leatherColor: '#A8795C',
+                            leatherColor: '#ffffff',
                             modelUrl: '',
                             imageUrl: '',
                             sortOrder: prev.items.length + 1,
@@ -492,7 +492,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             <div className="flex items-center gap-2">
                               <input
                                 type="color"
-                                value={item.leatherColor || '#A8795C'}
+                                value={item.leatherColor || '#ffffff'}
                                 onChange={(e) => {
                                   const next = [...hero3dConfig.items];
                                   next[idx] = { ...next[idx], leatherColor: e.target.value };
@@ -503,7 +503,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                               />
                               <input
                                 type="text"
-                                value={item.leatherColor || '#A8795C'}
+                                value={item.leatherColor || '#ffffff'}
                                 onChange={(e) => {
                                   const next = [...hero3dConfig.items];
                                   next[idx] = { ...next[idx], leatherColor: e.target.value };

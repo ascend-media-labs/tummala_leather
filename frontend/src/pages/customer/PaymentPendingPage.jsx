@@ -69,7 +69,7 @@ export default function PaymentPendingPage() {
             email: user?.email,
             contact: order.shippingAddress?.phone,
           },
-          theme: { color: '#654536' },
+          theme: { color: '#010101' },
           handler: async (response) => {
             try {
               await verifyPayment({

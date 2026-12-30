@@ -41,7 +41,7 @@ export default function SearchOverlay({ open, onClose }) {
                   onClose();
                   navigate(`/shop?q=${encodeURIComponent(term)}`);
                 }}
-                className="rounded-full border border-beige-200 bg-beige-100/70 px-3 py-1 text-xs font-medium text-espresso-800 hover:bg-beige-200"
+                className="rounded-full border border-beige-200 bg-beige-100/70 px-3 py-1 text-xs font-medium text-espresso-800 hover:ring-1 hover:ring-ink"
               >
                 {term}
               </button>

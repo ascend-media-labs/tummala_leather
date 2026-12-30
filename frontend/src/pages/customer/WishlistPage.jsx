@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Breadcrumbs, Button, Card } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
@@ -74,26 +75,42 @@ export default function WishlistPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => {
             const prod = item.product;
             const firstVariant = prod?.variants?.[0];
             return (
-              <Card key={prod._id} className="flex flex-col justify-between p-5">
-                <div>
-                  <Link
-                    to={`/product/${prod.slug}`}
-                    className="font-serif text-lg font-semibold text-espresso-900 hover:text-leather-600"
-                  >
+              <Card key={prod._id} className="flex min-w-0 flex-col overflow-hidden">
+                <Link
+                  to={`/product/${prod.slug}`}
+                  className="group block focus-visible:outline-offset-[-3px]"
+                >
+                  <div className="aspect-square overflow-hidden bg-[#f8f6f2]">
+                    <img
+                      src={resolveLeatherImage(prod)}
+                      alt={prod.images?.[0]?.alt || prod.name}
+                      loading="lazy"
+                      decoding="async"
+                      onError={({ currentTarget }) => {
+                        const fallback = resolveLeatherImage({ slug: prod.slug, name: prod.name });
+                        if (currentTarget.getAttribute('src') !== fallback)
+                          currentTarget.src = fallback;
+                      }}
+                      className="h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                    />
+                  </div>
+                  <h2 className="px-4 pt-4 font-serif text-lg font-semibold text-espresso-900">
                     {prod.name}
-                  </Link>
+                  </h2>
+                </Link>
+                <div className="flex-1 px-4">
                   <p className="mt-1 text-xs text-espresso-700">{prod.leatherMaterial}</p>
                   <p className="mt-2 text-sm font-semibold text-espresso-900">
                     {formatInr(firstVariant?.sellingPricePaise)}
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-2">
+                <div className="mt-5 flex items-center gap-2 px-4 pb-4">
                   <Button
                     variant="editorial"
                     size="sm"

@@ -11,24 +11,24 @@ export default function ProductOpenInterior({ categorySlug, shapePreset, reduced
   // 1. WALLET: Opens to reveal stitched card slots with cards + tucked currency notes
   if (key === 'wallet' || categorySlug === 'wallets-cardholders') {
     return (
-      <div className="relative flex w-full max-w-[360px] flex-col items-center justify-center rounded-2xl border border-leather-500/40 bg-gradient-to-br from-[#5A3B2E] via-[#4A3025] to-[#3B251C] p-4 text-ivory-50 shadow-[0_24px_48px_rgba(41,36,33,0.34)] sm:max-w-[420px] sm:p-5">
+      <div className="relative flex w-full max-w-[360px] flex-col items-center justify-center rounded-2xl border border-leather-500/40 bg-gradient-to-br from-[#010101] via-[#010101] to-[#010101] p-4 text-ivory-50 shadow-[0_24px_48px_rgba(1,1,1,0.34)] sm:max-w-[420px] sm:p-5">
         {/* Saddle stitch inner border */}
         <div className="pointer-events-none absolute inset-2 rounded-xl border border-dashed border-ivory-200/30" />
 
         {/* Top Cash / Currency Compartment */}
-        <div className="relative mb-3 w-full overflow-hidden rounded-xl border border-leather-400/30 bg-[#2E1C15]/80 px-3 py-2.5">
-          <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-widest text-beige-200/80">
+        <div className="relative mb-3 w-full overflow-hidden rounded-xl border border-leather-400/30 bg-[#010101]/80 px-3 py-2.5">
+          <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-widest text-ivory-50/80">
             <span className="inline-flex items-center gap-1">
-              <Banknote className="h-3 w-3 text-[#D8B467]" />
+              <Banknote className="h-3 w-3 text-[#ffffff]" />
               Cash Compartment
             </span>
             <span>Full-Length</span>
           </div>
           <div className="relative flex h-10 items-end gap-1.5">
             {[
-              { bg: 'from-[#8BA888] to-[#6E8B6B]', label: '₹500', y: 2, rot: -2 },
-              { bg: 'from-[#C89F7B] to-[#A67C58]', label: '₹200', y: 0, rot: 1 },
-              { bg: 'from-[#B592B8] to-[#8F6D92]', label: '₹500', y: 3, rot: 3 },
+              { bg: 'from-[#010101] to-[#010101]', label: '₹500', y: 2, rot: -2 },
+              { bg: 'from-[#ffffff] to-[#ffffff]', label: '₹200', y: 0, rot: 1 },
+              { bg: 'from-[#ffffff] to-[#010101]', label: '₹500', y: 3, rot: 3 },
             ].map((note, i) => (
               <motion.div
                 key={i}
@@ -47,12 +47,12 @@ export default function ProductOpenInterior({ categorySlug, shapePreset, reduced
         {/* Bottom Bifold Card Slots */}
         <div className="grid w-full grid-cols-2 gap-3">
           {/* Left Wing: 3 Card Slots */}
-          <div className="space-y-1.5 rounded-xl border border-leather-400/25 bg-[#462D23] p-2.5">
-            <p className="text-[9px] uppercase tracking-wider text-beige-200/75">Card Slots</p>
+          <div className="space-y-1.5 rounded-xl border border-leather-400/25 bg-[#010101] p-2.5">
+            <p className="text-[9px] uppercase tracking-wider text-ivory-50/75">Card Slots</p>
             {[
-              { color: 'from-[#2A2624] to-[#171413]', title: 'TUMMALA ELITE', num: '•••• 4821' },
-              { color: 'from-[#D8B467] to-[#A8843B]', title: 'GOLD MEMBER', num: '•••• 9014' },
-              { color: 'from-[#654536] to-[#4A3126]', title: 'ATELIER PASS', num: '•••• 1108' },
+              { color: 'from-[#010101] to-[#010101]', title: 'TUMMALA ELITE', num: '•••• 4821' },
+              { color: 'from-[#ffffff] to-[#ffffff]', title: 'GOLD MEMBER', num: '•••• 9014' },
+              { color: 'from-[#010101] to-[#010101]', title: 'ATELIER PASS', num: '•••• 1108' },
             ].map((card, i) => (
               <motion.div
                 key={card.title}
@@ -68,17 +68,17 @@ export default function ProductOpenInterior({ categorySlug, shapePreset, reduced
           </div>
 
           {/* Right Wing: ID & Quick Access */}
-          <div className="flex flex-col justify-between rounded-xl border border-leather-400/25 bg-[#462D23] p-2.5">
-            <p className="text-[9px] uppercase tracking-wider text-beige-200/75">RFID Shielded</p>
+          <div className="flex flex-col justify-between rounded-xl border border-leather-400/25 bg-[#010101] p-2.5">
+            <p className="text-[9px] uppercase tracking-wider text-ivory-50/75">RFID Shielded</p>
             <motion.div
               initial={reducedMotion ? false : { scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.25, duration: 0.3 }}
               className="my-1.5 flex flex-1 flex-col items-center justify-center rounded-lg border border-ivory-200/20 bg-ivory-100/10 p-2 text-center"
             >
-              <CreditCard className="h-5 w-5 text-[#D8B467]" />
+              <CreditCard className="h-5 w-5 text-[#ffffff]" />
               <span className="mt-1 text-[10px] font-medium text-ivory-100">6–8 Cards</span>
-              <span className="text-[9px] text-beige-200/80">+ Hidden Slip</span>
+              <span className="text-[9px] text-ivory-50/80">+ Hidden Slip</span>
             </motion.div>
           </div>
         </div>
@@ -89,7 +89,7 @@ export default function ProductOpenInterior({ categorySlug, shapePreset, reduced
   // 2. HANDBAG: Unclasped suede interior with pockets & compartments
   if (key === 'handbag' || categorySlug === 'leather-bags') {
     return (
-      <div className="relative flex w-full max-w-[360px] flex-col rounded-2xl border border-leather-500/40 bg-gradient-to-b from-[#EBDCCB] via-[#DFCBB4] to-[#C8A689] p-4 text-espresso-900 shadow-[0_24px_48px_rgba(41,36,33,0.28)] sm:max-w-[400px] sm:p-5">
+      <div className="relative flex w-full max-w-[360px] flex-col rounded-2xl border border-leather-500/40 bg-gradient-to-b from-[#ffffff] via-[#ffffff] to-[#ffffff] p-4 text-espresso-900 shadow-[0_24px_48px_rgba(1,1,1,0.28)] sm:max-w-[400px] sm:p-5">
         <div className="pointer-events-none absolute inset-2 rounded-xl border border-dashed border-leather-600/25" />
         <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-leather-700">
           <span>Suede-Lined Interior</span>
@@ -188,7 +188,7 @@ export default function ProductOpenInterior({ categorySlug, shapePreset, reduced
   const config = presets[key] || presets.backpack;
 
   return (
-    <div className="relative flex w-full max-w-[360px] flex-col rounded-2xl border border-leather-500/40 bg-gradient-to-b from-ivory-50 via-beige-100 to-beige-200/90 p-4 text-espresso-900 shadow-[0_24px_48px_rgba(41,36,33,0.28)] sm:max-w-[400px] sm:p-5">
+    <div className="relative flex w-full max-w-[360px] flex-col rounded-2xl border border-leather-500/40 bg-gradient-to-b from-ivory-50 via-beige-100 to-ivory-50/90 p-4 text-espresso-900 shadow-[0_24px_48px_rgba(1,1,1,0.28)] sm:max-w-[400px] sm:p-5">
       <div className="pointer-events-none absolute inset-2 rounded-xl border border-dashed border-leather-600/20" />
       <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-leather-700">
         <span>{config.title}</span>
