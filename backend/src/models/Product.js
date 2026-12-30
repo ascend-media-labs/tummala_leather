@@ -51,13 +51,30 @@ const Product = createMySqlModel({
       }
     }
   },
-  extractColumns: (doc) => ({
-    slug: doc.slug,
-    category_id: doc.category ? String(doc.category?._id || doc.category) : null,
-    status: doc.status || 'draft',
-    is_featured: doc.isFeatured ? 1 : 0,
-    is_bestseller: doc.isBestseller ? 1 : 0,
-  }),
+  extractColumns: (doc) => {
+    const firstVariant = doc.variants?.[0] || {};
+    const totalStock = (doc.variants || []).reduce(
+      (sum, v) => sum + Math.max(0, Number(v.stock || 0)),
+      0
+    );
+    return {
+      name: doc.name || null,
+      slug: doc.slug,
+      category_id: doc.category ? String(doc.category?._id || doc.category) : null,
+      leather_material: doc.leatherMaterial || null,
+      description: doc.description || null,
+      primary_sku: firstVariant.sku || null,
+      selling_price_paise:
+        typeof firstVariant.sellingPricePaise === 'number' ? firstVariant.sellingPricePaise : null,
+      regular_price_paise:
+        typeof firstVariant.regularPricePaise === 'number' ? firstVariant.regularPricePaise : null,
+      total_stock: totalStock,
+      primary_image_url: doc.images?.[0]?.url || firstVariant.images?.[0]?.url || null,
+      status: doc.status || 'draft',
+      is_featured: doc.isFeatured ? 1 : 0,
+      is_bestseller: doc.isBestseller ? 1 : 0,
+    };
+  },
 });
 
 export default Product;

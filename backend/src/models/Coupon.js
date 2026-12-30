@@ -25,6 +25,19 @@ const Coupon = createMySqlModel({
   },
   extractColumns: (doc) => ({
     code: doc.code,
+    description: doc.description || null,
+    discount_type: doc.discountType || 'percentage',
+    discount_value: typeof doc.discountValue === 'number' ? doc.discountValue : null,
+    min_order_paise:
+      typeof doc.minOrderPaise === 'number'
+        ? doc.minOrderPaise
+        : typeof doc.minPurchasePaise === 'number'
+        ? doc.minPurchasePaise
+        : 0,
+    usage_limit: typeof doc.usageLimit === 'number' ? doc.usageLimit : null,
+    used_count: Number(doc.usedCount ?? doc.usageCount ?? 0),
+    valid_from: doc.validFrom ? new Date(doc.validFrom) : null,
+    valid_until: doc.validUntil ? new Date(doc.validUntil) : null,
     is_active: doc.isActive === false ? 0 : 1,
   }),
 });

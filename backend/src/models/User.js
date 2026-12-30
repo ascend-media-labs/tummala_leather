@@ -24,10 +24,12 @@ const User = createMySqlModel({
     if (doc.phone) doc.phone = String(doc.phone).trim();
   },
   extractColumns: (doc) => ({
+    name: doc.name || null,
     email: doc.email,
     phone: doc.phone || null,
     role: doc.role || 'customer',
     is_active: doc.isActive === false ? 0 : 1,
+    is_verified: doc.isVerified ? 1 : 0,
   }),
 });
 

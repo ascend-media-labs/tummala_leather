@@ -13,7 +13,10 @@ const Category = createMySqlModel({
     if (doc.name) doc.name = String(doc.name).trim();
   },
   extractColumns: (doc) => ({
+    name: doc.name || null,
     slug: doc.slug,
+    description: doc.description || null,
+    image_url: doc.image?.url || doc.imageUrl || null,
     is_active: doc.isActive === false ? 0 : 1,
     sort_order: Number(doc.sortOrder || 0),
   }),

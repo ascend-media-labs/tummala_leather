@@ -11,6 +11,8 @@ const SizeChart = createMySqlModel({
   },
   extractColumns: (doc) => ({
     name: doc.name,
+    unit: doc.unit || 'cm',
+    columns_list: Array.isArray(doc.columns) ? doc.columns.join(', ') : null,
     is_active: doc.isActive === false ? 0 : 1,
   }),
 });
