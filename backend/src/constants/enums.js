@@ -26,6 +26,7 @@ export const ORDER_STATUSES = [
   'cancelled',
   'return_requested',
   'returned',
+  'refund_initiated',
   'refunded',
 ];
 

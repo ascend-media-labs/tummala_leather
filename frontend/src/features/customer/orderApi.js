@@ -78,14 +78,57 @@ export const orderApi = baseApi.injectEndpoints({
         `/orders/track?orderNumber=${encodeURIComponent(orderNumber)}&phone=${encodeURIComponent(phone)}`,
     }),
     getAdminOrders: builder.query({
-      query: (status) => (status ? `/admin/orders?status=${encodeURIComponent(status)}` : '/admin/orders'),
+      query: (arg) => {
+        if (!arg) return '/admin/orders';
+        if (typeof arg === 'string') return `/admin/orders?status=${encodeURIComponent(arg)}`;
+        const qs = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            qs.set(k, String(v).trim());
+          }
+        });
+        const str = qs.toString();
+        return str ? `/admin/orders?${str}` : '/admin/orders';
+      },
       providesTags: ['Order'],
     }),
     updateAdminOrderStatus: builder.mutation({
-      query: ({ id, status, note }) => ({
+      query: ({ id, status, note, notifyCustomer }) => ({
         url: `/admin/orders/${id}/status`,
         method: 'PATCH',
-        body: { status, note },
+        body: { status, note, notifyCustomer },
+      }),
+      invalidatesTags: ['Order'],
+    }),
+    updateAdminOrderTracking: builder.mutation({
+      query: ({ id, courierName, awbCode, trackingUrl }) => ({
+        url: `/admin/orders/${id}/tracking`,
+        method: 'PATCH',
+        body: { courierName, awbCode, trackingUrl },
+      }),
+      invalidatesTags: ['Order'],
+    }),
+    addAdminOrderNote: builder.mutation({
+      query: ({ id, note }) => ({
+        url: `/admin/orders/${id}/notes`,
+        method: 'POST',
+        body: { note },
+      }),
+      invalidatesTags: ['Order'],
+    }),
+    sendAdminOrderNotification: builder.mutation({
+      query: ({ id, status, message }) => ({
+        url: `/admin/orders/${id}/notify`,
+        method: 'POST',
+        body: { status, message },
+      }),
+      invalidatesTags: ['Order'],
+    }),
+    bulkUpdateAdminOrderStatus: builder.mutation({
+      query: ({ orderIds, status, note, notifyCustomer }) => ({
+        url: '/admin/orders/bulk-status',
+        method: 'POST',
+        body: { orderIds, status, note, notifyCustomer },
       }),
       invalidatesTags: ['Order'],
     }),
@@ -200,6 +243,10 @@ export const {
   useLazyTrackOrderPublicQuery,
   useGetAdminOrdersQuery,
   useUpdateAdminOrderStatusMutation,
+  useUpdateAdminOrderTrackingMutation,
+  useAddAdminOrderNoteMutation,
+  useSendAdminOrderNotificationMutation,
+  useBulkUpdateAdminOrderStatusMutation,
   useGetAdminPaymentsQuery,
   useReconcilePaymentsMutation,
   useGetAdminShipmentsQuery,

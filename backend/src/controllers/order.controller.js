@@ -6,6 +6,7 @@ import {
   AuditLog,
   Cart,
   InventoryMovement,
+  Notification,
   Order,
   Payment,
   Product,
@@ -284,20 +285,141 @@ export const trackOrderPublic = asyncHandler(async (req, res) => {
 });
 
 export const listAdminOrders = asyncHandler(async (req, res) => {
-  const { status } = req.query;
-  const filter = status === 'pending' ? { status: { $in: PENDING_ORDER_STATUSES } } : status ? { status } : {};
+  const {
+    status,
+    q = '',
+    paymentStatus = '',
+    paymentMethod = '',
+    from = '',
+    to = '',
+    minAmount = '',
+    maxAmount = '',
+    location = '',
+    shippingStatus = '',
+    product = '',
+    category = '',
+    customer = '',
+  } = req.query;
 
-  const orders = await Order.find(filter)
-    .populate('user', 'name email phone')
-    .sort({ createdAt: -1 })
-    .limit(100)
-    .lean();
+  const filter =
+    status === 'pending'
+      ? { status: { $in: PENDING_ORDER_STATUSES } }
+      : status
+      ? { status }
+      : {};
+
+  if (paymentStatus) filter.paymentStatus = paymentStatus;
+  if (paymentMethod) filter.paymentMethod = paymentMethod;
+
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      const fDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fDt.setUTCHours(0, 0, 0, 0);
+      filter.createdAt.$gte = fDt;
+    }
+    if (to) {
+      const tDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) tDt.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = tDt;
+    }
+  }
+
+  const [rawOrders, shipments, payments, products] = await Promise.all([
+    Order.find(filter)
+      .populate('user', 'name email phone')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean(),
+    Shipment.find().lean(),
+    Payment.find().lean(),
+    category ? Product.find().populate('category', 'name slug').select('_id category').lean() : [],
+  ]);
+
+  const shipmentByOrder = new Map(shipments.map((sh) => [String(sh.order), sh]));
+  const paymentByOrder = new Map(payments.map((pm) => [String(pm.order), pm]));
+  const prodCatMap = new Map(
+    (products || []).map((pr) => [
+      String(pr._id),
+      ((pr.category?.name || '') + ' ' + (pr.category?.slug || '')).toLowerCase(),
+    ])
+  );
+
+  const qLower = q.trim().toLowerCase();
+  const custLower = customer.trim().toLowerCase();
+  const locLower = location.trim().toLowerCase();
+  const prodLower = product.trim().toLowerCase();
+  const catLower = category.trim().toLowerCase();
+  const minPaise = minAmount !== '' ? Number(minAmount) * 100 : null;
+  const maxPaise = maxAmount !== '' ? Number(maxAmount) * 100 : null;
+
+  const orders = rawOrders
+    .map((o) => ({
+      ...o,
+      shipment: shipmentByOrder.get(String(o._id)) || null,
+      payment: paymentByOrder.get(String(o._id)) || null,
+    }))
+    .filter((o) => {
+      if (qLower) {
+        const haystack = [
+          o.orderNumber,
+          o.user?.name,
+          o.user?.email,
+          o.user?.phone,
+          o.shippingAddress?.fullName,
+          o.shippingAddress?.phone,
+          o.customerEmail,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(qLower)) return false;
+      }
+      if (custLower) {
+        const cStr = [o.user?.name, o.user?.email, o.user?.phone, o.shippingAddress?.fullName]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!cStr.includes(custLower)) return false;
+      }
+      if (locLower) {
+        const lStr = [
+          o.shippingAddress?.city,
+          o.shippingAddress?.state,
+          o.shippingAddress?.pincode,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!lStr.includes(locLower)) return false;
+      }
+      if (shippingStatus && o.shipment?.status !== shippingStatus) return false;
+      if (minPaise !== null && !Number.isNaN(minPaise) && (o.pricing?.grandTotalPaise || 0) < minPaise) {
+        return false;
+      }
+      if (maxPaise !== null && !Number.isNaN(maxPaise) && (o.pricing?.grandTotalPaise || 0) > maxPaise) {
+        return false;
+      }
+      if (prodLower) {
+        const hasProd = (o.items || []).some((it) =>
+          ((it.productName || '') + ' ' + (it.variantSku || '')).toLowerCase().includes(prodLower)
+        );
+        if (!hasProd) return false;
+      }
+      if (catLower) {
+        const hasCat = (o.items || []).some((it) =>
+          (prodCatMap.get(String(it.product)) || '').includes(catLower)
+        );
+        if (!hasCat) return false;
+      }
+      return true;
+    });
 
   return res.status(200).json(new ApiResponse(200, { orders }, 'Admin orders fetched'));
 });
 
 export const updateAdminOrderStatus = asyncHandler(async (req, res) => {
-  const { status, note } = req.body;
+  const { status, note, notifyCustomer = false } = req.body;
   const order = await Order.findById(req.params.id);
   if (!order) {
     throw new ApiError(404, 'Order not found');
@@ -305,12 +427,24 @@ export const updateAdminOrderStatus = asyncHandler(async (req, res) => {
 
   const beforeStatus = order.status;
   order.status = status;
+  order.timeline = order.timeline || [];
   order.timeline.push({
     status,
-    note: note || `Status updated to ${status}`,
+    note: note || `Status updated to ${status.replace(/_/g, ' ')}`,
     updatedBy: req.user._id,
+    createdAt: new Date(),
   });
   await order.save();
+
+  if (notifyCustomer && order.user) {
+    await Notification.create({
+      user: order.user,
+      audience: 'customer',
+      type: 'order_status',
+      title: `Order ${order.orderNumber} Update`,
+      message: `Your order status is now ${status.replace(/_/g, ' ')}.${note ? ' ' + note : ''}`,
+    });
+  }
 
   await AuditLog.create({
     actor: req.user._id,
@@ -333,6 +467,194 @@ export const updateAdminOrderStatus = asyncHandler(async (req, res) => {
   }
 
   return res.status(200).json(new ApiResponse(200, { order }, 'Order status updated'));
+});
+
+export const updateAdminOrderTracking = asyncHandler(async (req, res) => {
+  const { courierName = '', awbCode = '', trackingUrl = '' } = req.body;
+  const order = await Order.findById(req.params.id);
+  if (!order) throw new ApiError(404, 'Order not found');
+
+  let shipment = await Shipment.findOne({ order: order._id });
+  if (!shipment) {
+    shipment = await Shipment.create({
+      order: order._id,
+      provider: 'manual',
+      courierName: courierName.trim(),
+      awbCode: awbCode.trim() || undefined,
+      trackingUrl: trackingUrl.trim() || undefined,
+      status: 'in_transit',
+    });
+  } else {
+    shipment.courierName = courierName.trim() || shipment.courierName;
+    if (awbCode.trim()) shipment.awbCode = awbCode.trim();
+    if (trackingUrl.trim()) shipment.trackingUrl = trackingUrl.trim();
+    if (shipment.status === 'pending') shipment.status = 'in_transit';
+    await shipment.save();
+  }
+
+  order.timeline = order.timeline || [];
+  order.timeline.push({
+    status: order.status,
+    note: `Tracking updated: ${courierName || 'Courier'} (${awbCode || 'Pending AWB'})`,
+    updatedBy: req.user._id,
+    createdAt: new Date(),
+  });
+  await order.save();
+
+  return res.status(200).json(new ApiResponse(200, { order, shipment }, 'Tracking details saved'));
+});
+
+export const addAdminOrderNote = asyncHandler(async (req, res) => {
+  const { note } = req.body;
+  if (!note || !String(note).trim()) {
+    throw new ApiError(400, 'Note text is required');
+  }
+  const order = await Order.findById(req.params.id);
+  if (!order) throw new ApiError(404, 'Order not found');
+
+  order.adminNotes = order.adminNotes || [];
+  order.adminNotes.push({
+    note: String(note).trim(),
+    addedBy: req.user.name || req.user.email || 'Admin',
+    createdAt: new Date(),
+  });
+  order.timeline = order.timeline || [];
+  order.timeline.push({
+    status: order.status,
+    note: `Internal note: ${String(note).trim()}`,
+    updatedBy: req.user._id,
+    createdAt: new Date(),
+  });
+  await order.save();
+
+  return res.status(200).json(new ApiResponse(200, { order }, 'Internal note added'));
+});
+
+export const sendAdminOrderNotification = asyncHandler(async (req, res) => {
+  const { title, message } = req.body;
+  const order = await Order.findById(req.params.id);
+  if (!order) throw new ApiError(404, 'Order not found');
+  if (!order.user) throw new ApiError(400, 'Order has no linked customer account');
+
+  const notif = await Notification.create({
+    user: order.user,
+    audience: 'customer',
+    type: 'order_status',
+    title: title || `Update on Order ${order.orderNumber}`,
+    message:
+      message ||
+      `Your Tummala Group order ${order.orderNumber} is currently ${order.status.replace(/_/g, ' ')}.`,
+  });
+
+  order.timeline = order.timeline || [];
+  order.timeline.push({
+    status: order.status,
+    note: `Customer notified: ${notif.title}`,
+    updatedBy: req.user._id,
+    createdAt: new Date(),
+  });
+  await order.save();
+
+  return res.status(200).json(new ApiResponse(200, { notification: notif }, 'Customer notified'));
+});
+
+export const bulkUpdateAdminOrderStatus = asyncHandler(async (req, res) => {
+  const { orderIds = [], status, note = '' } = req.body;
+  if (!Array.isArray(orderIds) || orderIds.length === 0) {
+    throw new ApiError(400, 'Select at least one order');
+  }
+  if (!status) throw new ApiError(400, 'Target status is required');
+
+  let updatedCount = 0;
+  for (const oid of orderIds) {
+    const order = await Order.findById(oid);
+    if (!order) continue;
+    order.status = status;
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      status,
+      note: note || `Bulk status update to ${status.replace(/_/g, ' ')}`,
+      updatedBy: req.user._id,
+      createdAt: new Date(),
+    });
+    await order.save();
+    updatedCount += 1;
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { updatedCount }, `${updatedCount} orders updated`));
+});
+
+export const getAdminOrderInvoice = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).lean();
+  if (!order) throw new ApiError(404, 'Order not found');
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const brandName = settings?.brandName || 'Tummala Group';
+  const gstNumber = settings?.gstNumber || '36AABCT1234F1Z5';
+  const supportEmail = settings?.supportEmail || 'support@tummalagroup.com';
+  const formatInrVal = (p) => `₹${((p || 0) / 100).toFixed(2)}`;
+  const rows = (order.items || [])
+    .map(
+      (i) =>
+        `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${i.productName} (${i.variantSku})</td><td style="padding:8px;border-bottom:1px solid #eee;">${i.quantity}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">${formatInrVal(i.lineTotalPaise)}</td></tr>`
+    )
+    .join('');
+
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${order.orderNumber}</title></head>
+<body style="font-family:Inter,sans-serif;color:#292421;background:#FAF7F2;padding:32px;">
+  <div style="max-width:720px;margin:0 auto;background:#fff;padding:32px;border:1px solid #e8d5c4;">
+    <h1 style="margin:0;font-family:Georgia,serif;">${brandName} — Tax Invoice</h1>
+    <p style="font-size:12px;color:#6c615b;">GSTIN: ${gstNumber} • ${supportEmail}</p>
+    <hr style="border:none;border-top:1px solid #e8d5c4;margin:16px 0;" />
+    <p style="font-size:13px;"><strong>Order:</strong> ${order.orderNumber} | <strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
+    <p style="font-size:13px;"><strong>Billed &amp; Shipped To:</strong> ${order.shippingAddress?.fullName || ''}, ${order.shippingAddress?.line1 || ''}, ${order.shippingAddress?.city || ''}, ${order.shippingAddress?.state || ''} — ${order.shippingAddress?.pincode || ''}</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:13px;">
+      <thead><tr style="background:#FAF7F2;"><th style="text-align:left;padding:8px;">Item</th><th style="text-align:left;padding:8px;">Qty</th><th style="text-align:right;padding:8px;">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:16px;text-align:right;font-size:13px;">
+      <p>Subtotal: ${formatInrVal(order.pricing?.subtotalPaise)}</p>
+      <p>Discount: -${formatInrVal(order.pricing?.discountPaise)}</p>
+      <p>Tax (GST): ${formatInrVal(order.pricing?.taxPaise)}</p>
+      <p>Shipping: ${formatInrVal(order.pricing?.shippingPaise)}</p>
+      <p style="font-size:16px;"><strong>Grand Total: ${formatInrVal(order.pricing?.grandTotalPaise)}</strong></p>
+    </div>
+  </div>
+</body></html>`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(html);
+});
+
+export const getAdminOrderLabel = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).lean();
+  if (!order) throw new ApiError(404, 'Order not found');
+  const shipment = await Shipment.findOne({ order: order._id }).lean();
+  const itemsList = (order.items || [])
+    .map((i) => `${i.productName} (${i.variantSku}) × ${i.quantity}`)
+    .join('<br/>');
+
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Shipping Label ${order.orderNumber}</title></head>
+<body style="font-family:Inter,sans-serif;padding:24px;background:#fff;color:#111;">
+  <div style="max-width:460px;margin:0 auto;border:2px solid #111;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:10px;">
+      <strong>TUMMALA LEATHER ATELIER</strong>
+      <span>${order.paymentMethod === 'cod' ? 'COD' : 'PREPAID'}</span>
+    </div>
+    <p style="margin:12px 0 4px;font-size:12px;color:#555;">SHIP TO:</p>
+    <p style="margin:0;font-size:15px;font-weight:700;">${order.shippingAddress?.fullName || ''}</p>
+    <p style="margin:4px 0;font-size:13px;">${order.shippingAddress?.line1 || ''}<br/>${order.shippingAddress?.city || ''}, ${order.shippingAddress?.state || ''} — <strong>${order.shippingAddress?.pincode || ''}</strong><br/>Ph: ${order.shippingAddress?.phone || ''}</p>
+    <div style="border-top:1px dashed #333;border-bottom:1px dashed #333;padding:10px 0;margin:12px 0;font-size:12px;">
+      <div><strong>Order ID:</strong> ${order.orderNumber}</div>
+      <div><strong>Courier:</strong> ${shipment?.courierName || 'Shiprocket / Standard'}</div>
+      <div><strong>AWB / Tracking:</strong> ${shipment?.awbCode || 'Pending Assignment'}</div>
+    </div>
+    <div style="font-size:12px;"><strong>Contents:</strong><br/>${itemsList}</div>
+    <div style="margin-top:14px;text-align:center;"><button onclick="window.print()" style="padding:8px 16px;background:#111;color:#fff;border:none;cursor:pointer;">Print Label</button></div>
+  </div>
+</body></html>`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(html);
 });
 
 export const createAssistedSocialOrder = asyncHandler(async (req, res) => {
