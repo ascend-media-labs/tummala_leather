@@ -11,6 +11,7 @@ import {
   createAdminSizeChart,
   deleteAdminCategory,
   deleteAdminProduct,
+  deleteAdminReview,
   deleteAdminSizeChart,
   duplicateAdminProduct,
   getAdminAnalyticsOverview,
@@ -86,6 +87,7 @@ router.post('/refunds/reconcile', reconcileAdminRefunds);
 
 router.get('/reviews', listAdminReviews);
 router.patch('/reviews/:id', moderateAdminReview);
+router.delete('/reviews/:id', deleteAdminReview);
 
 router.get('/settings', getAdminSettings);
 router.patch('/settings', updateAdminSettings);

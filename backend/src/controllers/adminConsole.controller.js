@@ -1613,24 +1613,104 @@ export const reconcileAdminRefunds = asyncHandler(async (_req, res) => {
     .json(new ApiResponse(200, { checked: pending.length, reconciledCount }, 'Refunds reconciled'));
 });
 
-export const listAdminReviews = asyncHandler(async (_req, res) => {
-  const reviews = await Review.find()
-    .populate('product', 'name slug')
+export const listAdminReviews = asyncHandler(async (req, res) => {
+  const { status = '', rating = '', verifiedOnly = '', q = '' } = req.query;
+  const filter = {};
+  if (status) filter.status = status;
+  if (rating) filter.rating = Number(rating);
+  if (verifiedOnly === 'true') filter.isVerifiedPurchase = true;
+
+  const allReviews = await Review.find()
+    .populate('product', 'name slug images')
     .populate('user', 'name email')
     .sort({ createdAt: -1 })
     .lean();
-  return res.status(200).json(new ApiResponse(200, { reviews }, 'Reviews fetched'));
+
+  const prodMap = new Map();
+  for (const r of allReviews) {
+    const pId = r.product?._id ? String(r.product._id) : String(r.product || 'unknown');
+    const pName = r.product?.name || 'Product';
+    if (!prodMap.has(pId)) {
+      prodMap.set(pId, {
+        productId: pId,
+        productName: pName,
+        totalReviews: 0,
+        approvedCount: 0,
+        pendingCount: 0,
+        rejectedCount: 0,
+        spamCount: 0,
+        verifiedCount: 0,
+        ratingSum: 0,
+        breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+      });
+    }
+    const pm = prodMap.get(pId);
+    pm.totalReviews += 1;
+    pm.ratingSum += Number(r.rating || 0);
+    const star = Math.min(5, Math.max(1, Math.round(Number(r.rating || 5))));
+    pm.breakdown[star] += 1;
+    if (r.isVerifiedPurchase) pm.verifiedCount += 1;
+    if (r.status === 'approved') pm.approvedCount += 1;
+    else if (r.status === 'pending') pm.pendingCount += 1;
+    else if (r.status === 'rejected') pm.rejectedCount += 1;
+    else if (r.status === 'spam') pm.spamCount += 1;
+  }
+
+  const productAnalytics = [...prodMap.values()]
+    .map((p) => ({
+      ...p,
+      averageRating: p.totalReviews > 0 ? Number((p.ratingSum / p.totalReviews).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => b.totalReviews - a.totalReviews);
+
+  const qLower = q.trim().toLowerCase();
+  const filtered = allReviews.filter((r) => {
+    if (filter.status && r.status !== filter.status) return false;
+    if (filter.rating && Number(r.rating) !== filter.rating) return false;
+    if (filter.isVerifiedPurchase && !r.isVerifiedPurchase) return false;
+    if (qLower) {
+      const hay = [r.product?.name, r.user?.name, r.user?.email, r.title, r.comment]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    return true;
+  });
+
+  const summary = {
+    totalReviews: allReviews.length,
+    approvedCount: allReviews.filter((r) => r.status === 'approved').length,
+    pendingCount: allReviews.filter((r) => r.status === 'pending').length,
+    spamCount: allReviews.filter((r) => r.status === 'spam').length,
+    verifiedCount: allReviews.filter((r) => r.isVerifiedPurchase).length,
+    averageRating:
+      allReviews.length > 0
+        ? Number(
+            (allReviews.reduce((s, r) => s + Number(r.rating || 0), 0) / allReviews.length).toFixed(
+              2
+            )
+          )
+        : 0,
+  };
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { reviews: filtered, productAnalytics, summary }, 'Reviews fetched')
+    );
 });
 
 export const moderateAdminReview = asyncHandler(async (req, res) => {
-  const { status, adminReply } = req.body;
+  const { status, adminReply, moderationReason } = req.body;
   const review = await Review.findById(req.params.id);
   if (!review) throw new ApiError(404, 'Review not found');
 
   if (status) review.status = status;
-  if (adminReply) {
+  if (moderationReason !== undefined) review.moderationReason = String(moderationReason).trim();
+  if (adminReply !== undefined && String(adminReply).trim()) {
     review.adminReply = {
-      message: adminReply,
+      message: String(adminReply).trim(),
       repliedAt: new Date(),
       repliedBy: req.user._id,
     };
@@ -1653,12 +1733,29 @@ export const moderateAdminReview = asyncHandler(async (req, res) => {
     action: 'REVIEW_MODERATED',
     entityType: 'Review',
     entityId: review._id.toString(),
-    after: { status: review.status },
+    after: { status: review.status, hasReply: Boolean(review.adminReply?.message) },
     ipAddress: req.ip,
     requestId: req.id,
   });
 
   return res.status(200).json(new ApiResponse(200, { review }, 'Review updated'));
+});
+
+export const deleteAdminReview = asyncHandler(async (req, res) => {
+  const review = await Review.findByIdAndDelete(req.params.id);
+  if (!review) throw new ApiError(404, 'Review not found');
+
+  const approved = await Review.find({ product: review.product, status: 'approved' })
+    .select('rating')
+    .lean();
+  const ratingsCount = approved.length;
+  const ratingsAverage =
+    ratingsCount > 0
+      ? Number((approved.reduce((sum, r) => sum + r.rating, 0) / ratingsCount).toFixed(2))
+      : 0;
+  await Product.updateOne({ _id: review.product }, { $set: { ratingsAverage, ratingsCount } });
+
+  return res.status(200).json(new ApiResponse(200, null, 'Review deleted'));
 });
 
 export const getAdminSettings = asyncHandler(async (_req, res) => {

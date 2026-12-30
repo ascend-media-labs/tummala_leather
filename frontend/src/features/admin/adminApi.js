@@ -206,12 +206,25 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Return', 'Order'],
     }),
     getAdminReviews: builder.query({
-      query: () => '/admin/reviews',
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
+        const qs = params.toString();
+        return qs ? `/admin/reviews?${qs}` : '/admin/reviews';
+      },
       providesTags: ['Review'],
     }),
     moderateAdminReview: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/reviews/${id}`, method: 'PATCH', body }),
-      invalidatesTags: ['Review'],
+      invalidatesTags: ['Review', 'Product'],
+    }),
+    deleteAdminReview: builder.mutation({
+      query: (id) => ({ url: `/admin/reviews/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Review', 'Product'],
     }),
     getAdminSettings: builder.query({
       query: () => '/admin/settings',
@@ -285,6 +298,7 @@ export const {
   useReconcileAdminRefundsMutation,
   useGetAdminReviewsQuery,
   useModerateAdminReviewMutation,
+  useDeleteAdminReviewMutation,
   useGetAdminSettingsQuery,
   useUpdateAdminSettingsMutation,
   useGetAdminNewsletterQuery,
