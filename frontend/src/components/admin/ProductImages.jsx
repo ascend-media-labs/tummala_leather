@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Trash2, Upload } from 'lucide-react';
 import { useUploadShowroomImageMutation } from '../../features/admin/adminApi.js';
 import { fieldError } from '../../features/customer/useStoreCopy.js';
@@ -65,7 +65,13 @@ function Photo({ photo, index, count, move, remove }) {
   );
 }
 
-export default function ProductImages({ images, onChange, busy, onBusy }) {
+export default function ProductImages({
+  images,
+  onChange,
+  busy,
+  onBusy,
+  fallbackImage = '',
+}) {
   const picker = useRef(null);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
@@ -200,6 +206,45 @@ export default function ProductImages({ images, onChange, busy, onBusy }) {
         <p role="alert" className="text-xs text-red-800">
           {error}
         </p>
+      )}
+      {url.trim() && (
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-stone-300 bg-stone-50 p-2.5">
+          <img
+            src={url.trim()}
+            alt="URL preview"
+            className="h-16 w-16 shrink-0 rounded-lg border border-stone-200 bg-white object-contain p-1"
+            onError={(e) => {
+              e.currentTarget.style.opacity = '0.25';
+            }}
+            onLoad={(e) => {
+              e.currentTarget.style.opacity = '1';
+            }}
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-stone-800">Image URL Preview</p>
+            <p className="truncate text-xs text-stone-600">
+              Click &ldquo;Add URL&rdquo; to attach this photo to the product gallery.
+            </p>
+          </div>
+        </div>
+      )}
+      {images.length === 0 && fallbackImage && (
+        <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-ivory-50/70 p-3">
+          <img
+            src={fallbackImage}
+            alt="Current storefront preview"
+            className="h-20 w-20 shrink-0 rounded-lg border border-stone-200 bg-white object-contain p-1.5"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-espresso-900">
+              Current Storefront Preview
+            </p>
+            <p className="truncate text-xs text-espresso-700">{fallbackImage}</p>
+            <p className="mt-0.5 text-[11px] text-stone-600">
+              Default category photo shown until you upload custom gallery photos.
+            </p>
+          </div>
+        </div>
       )}
       {images.length > 0 && (
         <ol className="grid gap-3 grid-cols-2 md:grid-cols-4">

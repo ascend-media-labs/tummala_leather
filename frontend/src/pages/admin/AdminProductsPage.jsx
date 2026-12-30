@@ -323,6 +323,7 @@ export default function AdminProductsPage() {
           <ProductImages
             key={editingProduct?._id || 'new'}
             images={form.images || []}
+            fallbackImage={editingProduct ? resolveLeatherImage(editingProduct) : ''}
             busy={uploading || creating || updating}
             onBusy={setUploading}
             onChange={(images) => setForm((prev) => ({ ...prev, images }))}
