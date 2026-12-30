@@ -53,7 +53,7 @@ export default function CustomerLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-ivory-100 text-espresso-900">
+    <div className="@container flex min-h-screen flex-col bg-ivory-100 text-espresso-900">
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}

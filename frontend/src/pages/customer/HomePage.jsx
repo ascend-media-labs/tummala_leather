@@ -465,37 +465,50 @@ export default function HomePage() {
 
       {/* 7. Promotional Collection Banners */}
       {copy.showBanners && collectionBanners.length > 0 && (
-        <section className="mt-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            {collectionBanners.map((banner) => (
-              <Link
-                key={banner._id}
-                to={banner.ctaLink || '/shop'}
-                className="group relative overflow-hidden rounded-2xl border border-beige-200 bg-ivory-50 p-8 shadow-soft"
-              >
-                {banner.image?.url && (
+        <section className="mx-[calc(50%-50cqw)] mt-6 grid gap-6">
+          {collectionBanners.map((banner) => (
+            <Link
+              key={banner._id}
+              to={banner.ctaLink || '/shop'}
+              className="group relative isolate block overflow-hidden bg-stone-900 text-white hover:no-underline focus-visible:outline-offset-[-4px]"
+            >
+              {banner.image?.url && (
+                <picture>
+                  {banner.image.mobileUrl && (
+                    <source media="(max-width: 639px)" srcSet={banner.image.mobileUrl} />
+                  )}
                   <img
                     src={banner.image.url}
-                    alt={banner.image.alt || banner.title}
-                    className="mb-5 aspect-[2/1] w-full rounded-lg object-cover"
+                    alt={banner.image.alt || ''}
+                    loading="lazy"
+                    className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center] sm:object-center"
                   />
-                )}
-                <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
+                </picture>
+              )}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-linear-to-r from-black/80 via-black/55 to-black/15 sm:via-black/45 sm:to-transparent"
+              />
+              <div className="storefront-width flex min-h-[clamp(19rem,32vw,34rem)] flex-col items-start justify-center py-10 sm:py-14">
+                <p className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em]">
+                  <span className="h-px w-8 bg-white/80" />
                   {copy.collectionSpotlight}
                 </p>
-                <h3 className="mt-2 text-2xl font-semibold text-espresso-900 group-hover:text-leather-600">
+                <h2 className="mt-4 max-w-[18ch] text-balance break-words text-3xl font-medium leading-[1.12] text-white sm:text-5xl lg:text-6xl">
                   {banner.title}
-                </h3>
+                </h2>
                 {banner.subtitle && (
-                  <p className="mt-2 text-sm text-espresso-700">{banner.subtitle}</p>
+                  <p className="mt-3 max-w-lg break-words text-sm leading-relaxed text-white/95 sm:text-base">
+                    {banner.subtitle}
+                  </p>
                 )}
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-leather-600">
+                <span className="mt-6 inline-flex items-center gap-4 rounded-md bg-white px-6 py-3 text-xs font-semibold uppercase tracking-wider text-stone-950 transition-colors group-hover:bg-stone-200">
                   {banner.ctaLabel || copy.exploreCollection}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
                 </span>
-              </Link>
-            ))}
-          </div>
+              </div>
+            </Link>
+          ))}
         </section>
       )}
 
