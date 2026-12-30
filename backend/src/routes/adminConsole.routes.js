@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   adjustInventoryStock,
+  bulkAdjustInventoryStock,
   bulkImportAdminProducts,
   bulkUpdateAdminProducts,
   createAdminCategory,
@@ -26,6 +27,7 @@ import {
   listAdminReturns,
   listAdminReviews,
   listAdminSizeCharts,
+  listInventoryMovements,
   markAdminNotificationsRead,
   moderateAdminReview,
   reconcileAdminRefunds,
@@ -62,7 +64,9 @@ router.patch('/size-charts/:id', updateAdminSizeChart);
 router.delete('/size-charts/:id', deleteAdminSizeChart);
 
 router.get('/inventory', listAdminInventory);
+router.get('/inventory/movements', listInventoryMovements);
 router.post('/inventory/adjust', adjustInventoryStock);
+router.post('/inventory/bulk-adjust', bulkAdjustInventoryStock);
 
 router.get('/customers', listAdminCustomers);
 router.get('/customers/:id', getAdminCustomerDetails);

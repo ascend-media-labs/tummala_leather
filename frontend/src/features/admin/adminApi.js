@@ -107,11 +107,39 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['SizeChart'],
     }),
     getAdminInventory: builder.query({
-      query: (low) => low ? '/admin/inventory?stock=low' : '/admin/inventory',
+      query: (arg) => {
+        if (!arg) return '/admin/inventory';
+        if (typeof arg === 'boolean') return arg ? '/admin/inventory?stock=low' : '/admin/inventory';
+        const params = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
+        const qs = params.toString();
+        return qs ? `/admin/inventory?${qs}` : '/admin/inventory';
+      },
+      providesTags: ['Product'],
+    }),
+    getAdminInventoryMovements: builder.query({
+      query: (arg = {}) => {
+        const params = new URLSearchParams();
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
+        const qs = params.toString();
+        return qs ? `/admin/inventory/movements?${qs}` : '/admin/inventory/movements';
+      },
       providesTags: ['Product'],
     }),
     adjustInventory: builder.mutation({
       query: (body) => ({ url: '/admin/inventory/adjust', method: 'POST', body }),
+      invalidatesTags: ['Product', 'Analytics'],
+    }),
+    bulkAdjustInventory: builder.mutation({
+      query: (body) => ({ url: '/admin/inventory/bulk-adjust', method: 'POST', body }),
       invalidatesTags: ['Product', 'Analytics'],
     }),
     getAdminCustomers: builder.query({
@@ -209,7 +237,9 @@ export const {
   useUpdateAdminSizeChartMutation,
   useDeleteAdminSizeChartMutation,
   useGetAdminInventoryQuery,
+  useGetAdminInventoryMovementsQuery,
   useAdjustInventoryMutation,
+  useBulkAdjustInventoryMutation,
   useGetAdminCustomersQuery,
   useGetAdminCustomerDetailQuery,
   useGetAdminReturnsQuery,

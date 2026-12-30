@@ -891,33 +891,147 @@ export const deleteAdminSizeChart = asyncHandler(async (req, res) => {
 });
 
 export const listAdminInventory = asyncHandler(async (req, res) => {
-  const lowOnly = req.query.stock === 'low';
-  const products = await Product.find(lowOnly ? {status: {$ne: 'archived'}} : {}).select('name slug status variants').lean();
+  const stockFilter = req.query.stock || '';
+  const lowOnly = stockFilter === 'low';
+  const outOnly = stockFilter === 'out';
+  const qLower = String(req.query.q || '').trim().toLowerCase();
+  const categoryFilter = req.query.category || '';
+
+  const prodFilter = lowOnly || outOnly ? { status: { $ne: 'archived' } } : {};
+  if (categoryFilter) prodFilter.category = categoryFilter;
+
+  const products = await Product.find(prodFilter)
+    .populate('category', 'name slug')
+    .select('name slug status category variants')
+    .lean();
+
   const rows = [];
+  let totalOnHand = 0;
+  let totalReserved = 0;
+  let totalAvailable = 0;
+  let lowStockCount = 0;
+  let outOfStockCount = 0;
+  let totalValuationPaise = 0;
+  let totalRetailValuePaise = 0;
+
   for (const p of products) {
     for (const v of p.variants || []) {
-      const available = Math.max(0, v.stock - v.reservedStock);
-      if (lowOnly && available > (v.lowStockThreshold ?? 5)) continue;
+      const stock = Number(v.stock || 0);
+      const reservedStock = Number(v.reservedStock || 0);
+      const available = Math.max(0, stock - reservedStock);
+      const threshold = Number(v.lowStockThreshold ?? 5);
+      const purchaseCostPaise = Number(v.purchaseCostPaise || 0);
+      const sellingPricePaise = Number(v.sellingPricePaise || 0);
+
+      totalOnHand += stock;
+      totalReserved += reservedStock;
+      totalAvailable += available;
+      if (available === 0) outOfStockCount += 1;
+      else if (available <= threshold) lowStockCount += 1;
+      totalValuationPaise += stock * purchaseCostPaise;
+      totalRetailValuePaise += stock * sellingPricePaise;
+
+      if (lowOnly && (available === 0 || available > threshold)) continue;
+      if (outOnly && available > 0) continue;
+      if (qLower) {
+        const hay = `${p.name || ''} ${v.sku || ''} ${v.color || ''} ${v.size || ''}`.toLowerCase();
+        if (!hay.includes(qLower)) continue;
+      }
+
       rows.push({
         productId: p._id,
         productName: p.name,
+        categoryName: p.category?.name || 'Uncategorized',
+        productStatus: p.status,
         sku: v.sku,
         color: v.color,
         size: v.size,
-        stock: v.stock,
-        reservedStock: v.reservedStock,
+        stock,
+        reservedStock,
         available,
-        lowStockThreshold: v.lowStockThreshold ?? 5,
+        lowStockThreshold: threshold,
+        purchaseCostPaise,
+        sellingPricePaise,
+        stockValuePaise: stock * purchaseCostPaise,
+        retailValuePaise: stock * sellingPricePaise,
+        stockStatus:
+          available === 0 ? 'out_of_stock' : available <= threshold ? 'low_stock' : 'in_stock',
       });
     }
   }
-  return res.status(200).json(new ApiResponse(200, { inventory: rows }, 'Inventory fetched'));
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        inventory: rows,
+        summary: {
+          totalSkus: rows.length,
+          totalOnHand,
+          totalReserved,
+          totalAvailable,
+          lowStockCount,
+          outOfStockCount,
+          totalValuationPaise,
+          totalRetailValuePaise,
+        },
+      },
+      'Inventory fetched'
+    )
+  );
+});
+
+export const listInventoryMovements = asyncHandler(async (req, res) => {
+  const { sku = '', type = '', q = '', from = '', to = '', limit = 100 } = req.query;
+  const filter = {};
+  if (type) filter.type = type;
+  if (sku.trim()) filter.variantSku = sku.trim().toUpperCase();
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      const fDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fDt.setUTCHours(0, 0, 0, 0);
+      filter.createdAt.$gte = fDt;
+    }
+    if (to) {
+      const tDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) tDt.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = tDt;
+    }
+  }
+
+  const movements = await InventoryMovement.find(filter)
+    .populate('product', 'name slug')
+    .sort({ createdAt: -1 })
+    .limit(Math.min(250, Math.max(1, Number(limit) || 100)))
+    .lean();
+
+  const qLower = q.trim().toLowerCase();
+  const filtered = qLower
+    ? movements.filter((m) =>
+        `${m.variantSku || ''} ${m.product?.name || ''} ${m.reason || ''}`
+          .toLowerCase()
+          .includes(qLower)
+      )
+    : movements;
+
+  return res.status(200).json(new ApiResponse(200, { movements: filtered }, 'Inventory movements fetched'));
 });
 
 export const adjustInventoryStock = asyncHandler(async (req, res) => {
-  const { productId, sku, delta, reason = 'Manual admin adjustment' } = req.body;
-  const qtyDelta = Number(delta);
-  if (!productId || !sku || !Number.isInteger(qtyDelta) || qtyDelta === 0) {
+  const {
+    productId,
+    sku,
+    delta,
+    reason = 'Manual admin adjustment',
+    purchaseCostInr,
+    lowStockThreshold,
+  } = req.body;
+  const qtyDelta = Number(delta || 0);
+  const hasCostUpdate = purchaseCostInr !== undefined && purchaseCostInr !== '';
+  const hasThresholdUpdate = lowStockThreshold !== undefined && lowStockThreshold !== '';
+
+  if (!productId || !sku || (!Number.isInteger(qtyDelta) || (qtyDelta === 0 && !hasCostUpdate && !hasThresholdUpdate))) {
     throw new ApiError(400, 'Valid productId, sku, and non-zero integer delta are required');
   }
 
@@ -934,20 +1048,80 @@ export const adjustInventoryStock = asyncHandler(async (req, res) => {
   }
 
   variant.stock = next;
+  if (hasCostUpdate) variant.purchaseCostPaise = Math.max(0, Math.round(Number(purchaseCostInr) * 100));
+  if (hasThresholdUpdate) variant.lowStockThreshold = Math.max(0, Math.round(Number(lowStockThreshold)));
   await product.save();
 
-  await InventoryMovement.create({
-    product: product._id,
-    variantSku: variant.sku,
-    type: qtyDelta > 0 ? 'restock' : 'adjustment',
-    quantityDelta: qtyDelta,
-    previousStock: prev,
-    newStock: next,
-    reason,
-    performedBy: req.user._id,
-  });
+  if (qtyDelta !== 0) {
+    await InventoryMovement.create({
+      product: product._id,
+      variantSku: variant.sku,
+      type: qtyDelta > 0 ? 'restock' : 'adjustment',
+      delta: qtyDelta,
+      quantityDelta: qtyDelta,
+      previousStock: prev,
+      newStock: next,
+      reason,
+      performedBy: req.user._id,
+    });
+  }
 
   return res.status(200).json(new ApiResponse(200, { sku: variant.sku, stock: next }, 'Stock updated'));
+});
+
+export const bulkAdjustInventoryStock = asyncHandler(async (req, res) => {
+  const { items = [], action = 'add', quantity = 0, reason = 'Bulk stock update' } = req.body;
+  const qty = Math.round(Number(quantity));
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new ApiError(400, 'Select at least one SKU');
+  }
+  if (!Number.isFinite(qty) || qty < 0) {
+    throw new ApiError(400, 'Valid non-negative quantity is required');
+  }
+
+  let updatedCount = 0;
+  for (const entry of items) {
+    const product = await Product.findById(entry.productId);
+    if (!product) continue;
+    const variant = product.variants.find((v) => v.sku === String(entry.sku || '').toUpperCase());
+    if (!variant) continue;
+
+    const prev = Number(variant.stock || 0);
+    let next = prev;
+    if (action === 'add') next = prev + qty;
+    else if (action === 'subtract') next = prev - qty;
+    else if (action === 'set') next = qty;
+
+    if (next < (variant.reservedStock || 0)) {
+      throw new ApiError(
+        400,
+        `Cannot set ${variant.sku} stock (${next}) below reserved stock (${variant.reservedStock})`
+      );
+    }
+
+    const delta = next - prev;
+    if (delta === 0) continue;
+
+    variant.stock = next;
+    await product.save();
+
+    await InventoryMovement.create({
+      product: product._id,
+      variantSku: variant.sku,
+      type: delta > 0 ? 'restock' : 'adjustment',
+      delta,
+      quantityDelta: delta,
+      previousStock: prev,
+      newStock: next,
+      reason,
+      performedBy: req.user._id,
+    });
+    updatedCount += 1;
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { updatedCount }, `Updated ${updatedCount} SKU(s)`));
 });
 
 export const listAdminCustomers = asyncHandler(async (req, res) => {
