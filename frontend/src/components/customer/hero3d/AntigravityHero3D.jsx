@@ -439,19 +439,19 @@ function OrbitingStudioImageNode({
         animate={
           isCenter && !reducedMotion
             ? {
-                rotateY: [-16, 16, -16],
-                rotateX: [-3 - pointer.y * 5, 3 - pointer.y * 5, -3 - pointer.y * 5],
-                rotateZ: [-1.5, 1.5, -1.5],
-              }
+              rotateY: [-16, 16, -16],
+              rotateX: [-3 - pointer.y * 5, 3 - pointer.y * 5, -3 - pointer.y * 5],
+              rotateZ: [-1.5, 1.5, -1.5],
+            }
             : { rotateY: 0, rotateX: 0, rotateZ: 0 }
         }
         transition={
           isCenter && !reducedMotion
             ? {
-                rotateY: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-                rotateX: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-                rotateZ: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-              }
+              rotateY: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+              rotateX: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+              rotateZ: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+            }
             : { type: 'spring', stiffness: 120, damping: 18 }
         }
         style={{ transformPerspective: 1000 }}
@@ -483,11 +483,10 @@ function OrbitingStudioImageNode({
                   : { opacity: 1, scale: 1, rotateX: 0, rotateY: 0 }
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${
-                isCenter
+              className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${isCenter
                   ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
                   : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
-              }`}
+                }`}
             />
           ) : null}
         </AnimatePresence>
@@ -1034,15 +1033,23 @@ export default function AntigravityHero3D({ hero3d }) {
                 <p className="mt-1.5 max-w-lg text-xs text-espresso-700 sm:text-sm">
                   {currentItem?.tagline}
                 </p>
-                <div className="mt-3.5 flex flex-wrap items-center gap-3">
-                  <Link to={currentItem?.ctaLink || '/shop'}>
-                    <Button variant="editorial" size="lg">
+                <div className="mt-3.5 flex flex-nowrap items-center gap-2 sm:gap-3">
+                  <Link to={currentItem?.ctaLink || '/shop'} className="min-w-0">
+                    <Button
+                      variant="editorial"
+                      size="lg"
+                      className="whitespace-nowrap !px-3.5 !py-2.5 !text-[11px] sm:!px-6 sm:!py-3 sm:!text-sm"
+                    >
                       {currentItem?.ctaLabel || 'Shop Collection'}
-                      <ArrowUpRight className="h-4 w-4" />
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </Button>
                   </Link>
-                  <Link to="/shop">
-                    <Button variant="secondary" size="lg">
+                  <Link to="/shop" className="shrink-0">
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      className="whitespace-nowrap !px-3.5 !py-2.5 !text-[11px] sm:!px-6 sm:!py-3 sm:!text-sm"
+                    >
                       {copy.exploreAll}
                     </Button>
                   </Link>
@@ -1052,14 +1059,14 @@ export default function AntigravityHero3D({ hero3d }) {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="grid grid-cols-2 divide-beige-300/70 sm:grid-cols-4 sm:divide-x">
-              <div className="flex flex-col items-center px-3 py-1 text-center">
+            <div className="grid grid-cols-4 divide-x divide-beige-300/70">
+              <div className="flex flex-col items-center px-1 py-1 text-center sm:px-3">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.5"
-                  className="h-5 w-5 text-espresso-800"
+                  className="h-4 w-4 text-espresso-800 sm:h-5 sm:w-5"
                   aria-hidden="true"
                 >
                   <path
@@ -1068,19 +1075,19 @@ export default function AntigravityHero3D({ hero3d }) {
                     d="M7 4c1.5 1.5 8.5 1.5 10 0l2 3-2 4 2 6-3 3c-2-1.5-6-1.5-8 0l-3-3 2-6-2-4 2-3z"
                   />
                 </svg>
-                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                <span className="mt-1 text-[9px] font-medium leading-tight text-espresso-800 sm:mt-1.5 sm:text-[11px]">
                   {copy.genuine}
                   <br />
                   {copy.leather}
                 </span>
               </div>
-              <div className="flex flex-col items-center px-3 py-1 text-center">
+              <div className="flex flex-col items-center px-1 py-1 text-center sm:px-3">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.5"
-                  className="h-5 w-5 text-espresso-800"
+                  className="h-4 w-4 text-espresso-800 sm:h-5 sm:w-5"
                   aria-hidden="true"
                 >
                   <path
@@ -1089,23 +1096,23 @@ export default function AntigravityHero3D({ hero3d }) {
                     d="M18 4l-9 9m9-9l-2 5m2-5l-5 2M5 19c2-2 4-1 5-3s0-3 2-5"
                   />
                 </svg>
-                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+                <span className="mt-1 text-[9px] font-medium leading-tight text-espresso-800 sm:mt-1.5 sm:text-[11px]">
                   {copy.hand}
                   <br />
                   {copy.stitched}
                 </span>
               </div>
-              <div className="flex flex-col items-center px-3 py-1 text-center">
-                <ShieldCheck className="h-5 w-5 stroke-[1.5] text-espresso-800" />
-                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+              <div className="flex flex-col items-center px-1 py-1 text-center sm:px-3">
+                <ShieldCheck className="h-4 w-4 stroke-[1.5] text-espresso-800 sm:h-5 sm:w-5" />
+                <span className="mt-1 text-[9px] font-medium leading-tight text-espresso-800 sm:mt-1.5 sm:text-[11px]">
                   {copy.durable}
                   <br />
                   {copy.longLasting}
                 </span>
               </div>
-              <div className="flex flex-col items-center px-3 py-1 text-center">
-                <Leaf className="h-5 w-5 stroke-[1.5] text-espresso-800" />
-                <span className="mt-1.5 text-[11px] font-medium leading-tight text-espresso-800">
+              <div className="flex flex-col items-center px-1 py-1 text-center sm:px-3">
+                <Leaf className="h-4 w-4 stroke-[1.5] text-espresso-800 sm:h-5 sm:w-5" />
+                <span className="mt-1 text-[9px] font-medium leading-tight text-espresso-800 sm:mt-1.5 sm:text-[11px]">
                   {copy.ecoFriendly}
                   <br />
                   {copy.tanning}
@@ -1125,11 +1132,10 @@ export default function AntigravityHero3D({ hero3d }) {
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Focus ${dotItem.categoryName}`}
-                className={`h-2 rounded-full transition-all ${
-                  active
+                className={`h-2 rounded-full transition-all ${active
                     ? 'w-5 bg-[#7A4928]'
                     : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
-                }`}
+                  }`}
               />
             );
           })}
