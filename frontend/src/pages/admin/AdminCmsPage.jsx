@@ -363,9 +363,11 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                 </div>
 
                 <div className="space-y-4">
-                  {hero3dConfig.items.map((item, idx) => {
+                  {[...hero3dConfig.items].reverse().map((item, displayIndex) => {
+                    // Keep edits and saved positions in storefront order.
+                    const idx = hero3dConfig.items.length - 1 - displayIndex;
                     const moveItem = (dir) => {
-                      const target = idx + dir;
+                      const target = idx - dir;
                       if (target < 0 || target >= hero3dConfig.items.length) return;
                       const next = [...hero3dConfig.items];
                       const [moved] = next.splice(idx, 1);
@@ -401,7 +403,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             <button
                               type="button"
                               onClick={() => moveItem(-1)}
-                              disabled={idx === 0}
+                              disabled={displayIndex === 0}
                               aria-label="Move item up"
                               className="rounded-md border border-beige-300 bg-ivory-50 p-1 text-espresso-800 hover:bg-beige-100 disabled:opacity-40"
                             >
@@ -410,7 +412,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                             <button
                               type="button"
                               onClick={() => moveItem(1)}
-                              disabled={idx === hero3dConfig.items.length - 1}
+                              disabled={displayIndex === hero3dConfig.items.length - 1}
                               aria-label="Move item down"
                               className="rounded-md border border-beige-300 bg-ivory-50 p-1 text-espresso-800 hover:bg-beige-100 disabled:opacity-40"
                             >
