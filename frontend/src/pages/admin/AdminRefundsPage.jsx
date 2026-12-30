@@ -1,9 +1,10 @@
+import ActionPage, { useActionPage, usePageDraft } from '../../components/common/ActionPage.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, DataTable, Dialog, Input } from '../../components/common/index.js';
+import { Badge, Button, DataTable, Input } from '../../components/common/index.js';
 import {
   useCreateAdminRefundMutation,
   useGetAdminRefundsQuery,
@@ -19,7 +20,7 @@ function formatInr(paise = 0) {
 }
 
 export default function AdminRefundsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
+  const { action, openPage, back } = useActionPage();
   const [orderId, setOrderId] = useState('');
   const [amountInr, setAmountInr] = useState('');
   const [reason, setReason] = useState('Customer return approved');
@@ -31,6 +32,11 @@ export default function AdminRefundsPage() {
   const [reconcileRefunds, { isLoading: reconciling }] = useReconcileAdminRefundsMutation();
   const refunds = data?.data?.refunds || [];
 
+  usePageDraft(action, null, null, () => {
+    setOrderId('');
+    setAmountInr('');
+    setReason('Customer return approved');
+  });
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
@@ -41,7 +47,7 @@ export default function AdminRefundsPage() {
         idempotencyKey: `rfnd_${orderId}_${Date.now()}`,
       }).unwrap();
       toast.success('Refund processed (Test Mode)');
-      setModalOpen(false);
+      back();
       setOrderId('');
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to process refund');
@@ -51,7 +57,9 @@ export default function AdminRefundsPage() {
   const handleReconcile = async () => {
     try {
       const res = await reconcileRefunds().unwrap();
-      toast.success(`Checked ${res.data.checked} refund(s), reconciled ${res.data.reconciledCount}`);
+      toast.success(
+        `Checked ${res.data.checked} refund(s), reconciled ${res.data.reconciledCount}`
+      );
     } catch {
       toast.error('Reconciliation failed');
     }
@@ -65,7 +73,9 @@ export default function AdminRefundsPage() {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <Badge variant={r.status === 'processed' ? 'sage' : r.status === 'failed' ? 'danger' : 'tan'}>
+        <Badge
+          variant={r.status === 'processed' ? 'sage' : r.status === 'failed' ? 'danger' : 'tan'}
+        >
           {r.status}
         </Badge>
       ),
@@ -77,6 +87,35 @@ export default function AdminRefundsPage() {
     },
   ];
 
+  if (action === 'add')
+    return (
+      <ActionPage onBack={back} title="Issue Test Refund">
+        <form onSubmit={handleCreate} className="space-y-4">
+          <Input
+            label="Order Object ID"
+            value={orderId}
+            onChange={(e) => setOrderId(e.target.value)}
+            required
+          />
+          <Input
+            label="Amount (₹, optional full)"
+            type="number"
+            value={amountInr}
+            onChange={(e) => setAmountInr(e.target.value)}
+          />
+          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => back()}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={processing}>
+              Process Refund
+            </Button>
+          </div>
+        </form>
+      </ActionPage>
+    );
+
   return (
     <div className="space-y-6">
       <SeoHead title="Refunds — Tummala Admin" />
@@ -87,7 +126,7 @@ export default function AdminRefundsPage() {
             <RefreshCw className="h-4 w-4" />
             Reconcile
           </Button>
-          <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+          <Button variant="primary" size="sm" onClick={() => openPage('add')}>
             <Plus className="h-4 w-4" />
             Issue Refund (Test)
           </Button>
@@ -97,22 +136,17 @@ export default function AdminRefundsPage() {
       {filtered && (
         <div className="flex items-center gap-4 text-sm">
           <strong>Processed refunds</strong>
-          <Link to="/admin/refunds" className="underline">Clear filter</Link>
+          <Link to="/admin/refunds" className="underline">
+            Clear filter
+          </Link>
         </div>
       )}
-      <DataTable columns={columns} data={refunds} isLoading={isLoading} emptyTitle="No refunds issued" />
-
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Issue Test Refund">
-        <form onSubmit={handleCreate} className="space-y-4">
-          <Input label="Order Object ID" value={orderId} onChange={(e) => setOrderId(e.target.value)} required />
-          <Input label="Amount (₹, optional full)" type="number" value={amountInr} onChange={(e) => setAmountInr(e.target.value)} />
-          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={processing}>Process Refund</Button>
-          </div>
-        </form>
-      </Dialog>
+      <DataTable
+        columns={columns}
+        data={refunds}
+        isLoading={isLoading}
+        emptyTitle="No refunds issued"
+      />
     </div>
   );
 }

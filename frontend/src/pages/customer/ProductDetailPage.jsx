@@ -1,3 +1,4 @@
+import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -22,7 +23,6 @@ import {
   Breadcrumbs,
   Button,
   Card,
-  Dialog,
   Input,
   ProductCard,
   SkeletonBox,
@@ -319,8 +319,7 @@ export default function ProductDetailPage() {
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [zoomImageUrl, setZoomImageUrl] = useState(null);
-  const [sizeChartOpen, setSizeChartOpen] = useState(false);
+  const { action, id, openPage, back } = useActionPage();
   const [pincode, setPincode] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -547,6 +546,57 @@ export default function ProductDetailPage() {
         )
       : 0;
 
+  const zoomImageUrl = galleryImages[Number(id)]?.url;
+  if (action === 'image' && zoomImageUrl)
+    return (
+      <ActionPage onBack={back} title={product.name}>
+        {zoomImageUrl && (
+          <img
+            src={zoomImageUrl}
+            alt={product.name}
+            className="max-h-[75vh] w-full rounded-xl object-contain"
+          />
+        )}
+      </ActionPage>
+    );
+
+  if (action === 'size-chart' && product.sizeChart)
+    return (
+      <ActionPage
+        onBack={back}
+        title={product.sizeChart?.name || 'Size Chart'}
+        description={product.sizeChart?.measurementNotes}
+      >
+        {product.sizeChart && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-beige-200 bg-beige-100/70">
+                <tr>
+                  {(product.sizeChart.columns || []).map((col) => (
+                    <th key={col} className="px-3 py-2 font-semibold text-espresso-900">
+                      {col} ({product.sizeChart.unit})
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-beige-200">
+                {(product.sizeChart.rows || []).map((row) => (
+                  <tr key={row.label}>
+                    <td className="px-3 py-2 font-medium text-espresso-900">{row.label}</td>
+                    {(row.values || []).map((val, idx) => (
+                      <td key={idx} className="px-3 py-2 text-espresso-700">
+                        {val}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </ActionPage>
+    );
+
   return (
     <div className="py-8">
       <SeoHead
@@ -611,7 +661,7 @@ export default function ProductDetailPage() {
                 <button
                   key={`${img.url}-${idx}`}
                   type="button"
-                  onClick={() => setZoomImageUrl(img.url)}
+                  onClick={() => openPage('image', idx)}
                   className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
                 >
                   <img
@@ -701,7 +751,7 @@ export default function ProductDetailPage() {
                   {product.sizeChart && (
                     <button
                       type="button"
-                      onClick={() => setSizeChartOpen(true)}
+                      onClick={() => openPage('size-chart')}
                       className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
                     >
                       <Ruler className="h-3.5 w-3.5" />
@@ -969,59 +1019,6 @@ export default function ProductDetailPage() {
           </div>
         </section>
       )}
-
-      {/* Image Zoom Lightbox */}
-      <Dialog
-        open={Boolean(zoomImageUrl)}
-        onClose={() => setZoomImageUrl(null)}
-        title={product.name}
-        maxWidth="max-w-3xl"
-      >
-        {zoomImageUrl && (
-          <img
-            src={zoomImageUrl}
-            alt={product.name}
-            className="max-h-[75vh] w-full rounded-xl object-contain"
-          />
-        )}
-      </Dialog>
-
-      {/* Dynamic Size Chart Modal */}
-      <Dialog
-        open={sizeChartOpen}
-        onClose={() => setSizeChartOpen(false)}
-        title={product.sizeChart?.name || 'Size Chart'}
-        description={product.sizeChart?.measurementNotes}
-        maxWidth="max-w-2xl"
-      >
-        {product.sizeChart && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-beige-200 bg-beige-100/70">
-                <tr>
-                  {(product.sizeChart.columns || []).map((col) => (
-                    <th key={col} className="px-3 py-2 font-semibold text-espresso-900">
-                      {col} ({product.sizeChart.unit})
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-beige-200">
-                {(product.sizeChart.rows || []).map((row) => (
-                  <tr key={row.label}>
-                    <td className="px-3 py-2 font-medium text-espresso-900">{row.label}</td>
-                    {(row.values || []).map((val, idx) => (
-                      <td key={idx} className="px-3 py-2 text-espresso-700">
-                        {val}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Dialog>
     </div>
   );
 }

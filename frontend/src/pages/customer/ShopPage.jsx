@@ -1,3 +1,7 @@
+import ActionPage, {
+  useActionPage,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -8,7 +12,6 @@ import SeoHead from '../../components/common/SeoHead.jsx';
 import {
   Breadcrumbs,
   Button,
-  Dialog,
   Drawer,
   Input,
   Pagination,
@@ -58,18 +61,14 @@ export default function ShopPage({ mode = 'shop' }) {
   const { slug: routeCategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [quickPreviewProduct, setQuickPreviewProduct] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
 
   const [selectedSku, setSelectedSku] = useState('');
   const { addProduct, isLoading: adding, pendingId } = useAddProduct();
-  const options = activeVariants(quickPreviewProduct);
-  const chosen = options.find((v) => v.sku === selectedSku);
-  const inStock = options.some(availableUnits);
-
   function openPreview(product) {
     const variants = activeVariants(product);
     setSelectedSku(variants.length === 1 ? variants[0].sku : '');
-    setQuickPreviewProduct(product);
+    openPage('view', product._id);
   }
 
   const navigate = useNavigate();
@@ -99,6 +98,11 @@ export default function ShopPage({ mode = 'shop' }) {
 
   const categories = catData?.data?.categories || [];
   const products = data?.data?.products || [];
+  const quickPreviewProduct = products.find((product) => String(product._id) === id);
+  const options = activeVariants(quickPreviewProduct);
+  const chosen = options.length === 1 ? options[0] : options.find((v) => v.sku === selectedSku);
+  const inStock = options.some(availableUnits);
+
   const pagination = data?.data?.pagination || { page: 1, totalPages: 0, total: 0 };
   const facets = data?.data?.facets || { colors: [], sizes: [] };
 
@@ -337,6 +341,73 @@ export default function ShopPage({ mode = 'shop' }) {
     </div>
   );
 
+  if (action === 'view' && !quickPreviewProduct)
+    return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'view')
+    return (
+      <ActionPage
+        onBack={back}
+        title={quickPreviewProduct?.name}
+        description={quickPreviewProduct?.leatherMaterial}
+      >
+        {quickPreviewProduct && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <img
+              src={resolveLeatherImage(quickPreviewProduct)}
+              alt={quickPreviewProduct.name}
+              className="h-36 w-full rounded-lg bg-ivory-100 object-contain sm:h-72"
+            />
+            <div className="flex flex-col">
+              <p className="text-lg font-semibold">
+                {formatInr(
+                  (chosen || options.find(availableUnits) || options[0])?.sellingPricePaise
+                )}
+              </p>
+              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-espresso-700">
+                {quickPreviewProduct.shortDescription || quickPreviewProduct.description}
+              </p>
+              {options.length > 0 && (
+                <fieldset className="my-4">
+                  <legend className="mb-2 text-xs font-medium">{copy.chooseOption}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {options.map((v) => (
+                      <button
+                        key={v.sku}
+                        type="button"
+                        disabled={!availableUnits(v) || adding}
+                        aria-pressed={selectedSku === v.sku}
+                        onClick={() => setSelectedSku(v.sku)}
+                        className="rounded-md border border-beige-200 px-3 py-2 text-xs aria-pressed:bg-espresso-900 aria-pressed:text-ivory-50 disabled:opacity-40 disabled:line-through"
+                      >
+                        {[v.color, v.size].filter(Boolean).join(' / ') || v.sku}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <Button
+                variant="editorial"
+                className="mt-auto w-full"
+                disabled={!availableUnits(chosen) || adding}
+                onClick={async () => {
+                  if (await addProduct(quickPreviewProduct, chosen)) back();
+                }}
+              >
+                <ShoppingBag size={15} aria-hidden="true" />
+                {!inStock ? copy.soldOut : adding ? copy.adding : copy.addToCart}
+              </Button>
+              <Link
+                to={`/product/${quickPreviewProduct.slug}`}
+                className="mt-3 block text-center text-xs underline underline-offset-4"
+              >
+                {copy.viewFullDetails}
+              </Link>
+            </div>
+          </div>
+        )}
+      </ActionPage>
+    );
+
   return (
     <div className="py-8">
       <SeoHead
@@ -515,73 +586,6 @@ export default function ShopPage({ mode = 'shop' }) {
       >
         {filterSidebarContent}
       </Drawer>
-
-      <Dialog
-        open={Boolean(quickPreviewProduct)}
-        onClose={() => setQuickPreviewProduct(null)}
-        title={quickPreviewProduct?.name}
-        description={quickPreviewProduct?.leatherMaterial}
-        maxWidth="max-w-xl"
-      >
-        {quickPreviewProduct && (
-          <div className="grid max-h-[65svh] gap-5 overflow-y-auto sm:grid-cols-2">
-            <img
-              src={resolveLeatherImage(quickPreviewProduct)}
-              alt={quickPreviewProduct.name}
-              className="h-36 w-full rounded-lg bg-ivory-100 object-contain sm:h-72"
-            />
-            <div className="flex flex-col">
-              <p className="text-lg font-semibold">
-                {formatInr(
-                  (chosen || options.find(availableUnits) || options[0])?.sellingPricePaise
-                )}
-              </p>
-              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-espresso-700">
-                {quickPreviewProduct.shortDescription || quickPreviewProduct.description}
-              </p>
-              {options.length > 0 && (
-                <fieldset className="my-4">
-                  <legend className="mb-2 text-xs font-medium">{copy.chooseOption}</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {options.map((v) => (
-                      <button
-                        key={v.sku}
-                        type="button"
-                        disabled={!availableUnits(v) || adding}
-                        aria-pressed={selectedSku === v.sku}
-                        onClick={() => setSelectedSku(v.sku)}
-                        className="rounded-md border border-beige-200 px-3 py-2 text-xs aria-pressed:bg-espresso-900 aria-pressed:text-ivory-50 disabled:opacity-40 disabled:line-through"
-                      >
-                        {[v.color, v.size].filter(Boolean).join(' / ') || v.sku}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              <Button
-                variant="editorial"
-                className="mt-auto w-full"
-                disabled={!availableUnits(chosen) || adding}
-                onClick={async () => {
-                  if (await addProduct(quickPreviewProduct, chosen))
-                    setQuickPreviewProduct((current) =>
-                      current === quickPreviewProduct ? null : current
-                    );
-                }}
-              >
-                <ShoppingBag size={15} aria-hidden="true" />
-                {!inStock ? copy.soldOut : adding ? copy.adding : copy.addToCart}
-              </Button>
-              <Link
-                to={`/product/${quickPreviewProduct.slug}`}
-                className="mt-3 block text-center text-xs underline underline-offset-4"
-              >
-                {copy.viewFullDetails}
-              </Link>
-            </div>
-          </div>
-        )}
-      </Dialog>
     </div>
   );
 }

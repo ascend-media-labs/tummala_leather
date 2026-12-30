@@ -1,12 +1,12 @@
+import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Check, MapPin, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, Card, Dialog, Input } from '../../components/common/index.js';
+import { Badge, Button, Card, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import {
   useCreateAddressMutation,
@@ -34,7 +34,7 @@ const addressSchema = z.object({
 export default function AccountAddressesPage() {
   const copy = useStoreCopy('AccountAddresses');
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const { action, openPage, back } = useActionPage();
   const { data, isLoading } = useGetAddressesQuery();
   const [createAddress, { isLoading: saving }] = useCreateAddressMutation();
   const [deleteAddress] = useDeleteAddressMutation();
@@ -65,18 +65,42 @@ export default function AccountAddressesPage() {
       await createAddress({ ...values, isDefault: addresses.length === 0 }).unwrap();
       toast.success('Address saved');
       reset();
-      setModalOpen(false);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save address');
     }
   };
+
+  if (action === 'add')
+    return (
+      <ActionPage onBack={back} title={copy.addShippingAddress}>
+        <form onSubmit={handleSubmit(onSave)} className="space-y-4">
+          <Input label={copy.fullName} {...register('fullName')} error={errors.fullName?.message} />
+          <Input label={copy.mobileNumber} {...register('phone')} error={errors.phone?.message} />
+          <Input label={copy.addressLine1} {...register('line1')} error={errors.line1?.message} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Input label={copy.city} {...register('city')} error={errors.city?.message} />
+            <Input label={copy.state} {...register('state')} error={errors.state?.message} />
+            <Input label={copy.pincode} {...register('pincode')} error={errors.pincode?.message} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => back()}>
+              {copy.cancel}
+            </Button>
+            <Button type="submit" variant="primary" isLoading={saving}>
+              {copy.save}
+            </Button>
+          </div>
+        </form>
+      </ActionPage>
+    );
 
   return (
     <div className="space-y-6">
       <SeoHead title="Saved Addresses — Tummala Group" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold text-espresso-900">{copy.savedAddresses}</h2>
-        <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+        <Button variant="primary" size="sm" onClick={() => openPage('add')}>
           <Plus className="h-4 w-4" />
           {copy.addAddress}
         </Button>
@@ -131,27 +155,6 @@ export default function AccountAddressesPage() {
           ))}
         </div>
       )}
-
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title={copy.addShippingAddress}>
-        <form onSubmit={handleSubmit(onSave)} className="space-y-4">
-          <Input label={copy.fullName} {...register('fullName')} error={errors.fullName?.message} />
-          <Input label={copy.mobileNumber} {...register('phone')} error={errors.phone?.message} />
-          <Input label={copy.addressLine1} {...register('line1')} error={errors.line1?.message} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input label={copy.city} {...register('city')} error={errors.city?.message} />
-            <Input label={copy.state} {...register('state')} error={errors.state?.message} />
-            <Input label={copy.pincode} {...register('pincode')} error={errors.pincode?.message} />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              {copy.cancel}
-            </Button>
-            <Button type="submit" variant="primary" isLoading={saving}>
-              {copy.save}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
     </div>
   );
 }

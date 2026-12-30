@@ -1,3 +1,8 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -11,8 +16,7 @@ import {
 } from '../../features/admin/adminApi.js';
 
 export default function AdminSizeChartsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('cm');
@@ -25,20 +29,17 @@ export default function AdminSizeChartsPage() {
 
   const sizeCharts = data?.data?.sizeCharts || [];
 
-  const openCreate = () => {
-    setEditing(null);
+  const editing = action === 'edit' ? sizeCharts.find((item) => String(item._id) === id) : null;
+  const initializeCreate = () => {
     setName('');
     setUnit('cm');
     setColumnsInput('Size, Width, Height');
-    setModalOpen(true);
   };
 
-  const openEdit = (chart) => {
-    setEditing(chart);
+  const initializeEdit = (chart) => {
     setName(chart.name || '');
     setUnit(chart.unit || 'cm');
     setColumnsInput((chart.columns || []).join(', '));
-    setModalOpen(true);
   };
 
   const handleSave = async (e) => {
@@ -46,7 +47,10 @@ export default function AdminSizeChartsPage() {
     const payload = {
       name,
       unit: unit || 'cm',
-      columns: columnsInput.split(',').map((s) => s.trim()).filter(Boolean),
+      columns: columnsInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
       rows: editing?.rows || [{ label: 'Standard', values: ['30', '24'] }],
     };
     try {
@@ -57,8 +61,7 @@ export default function AdminSizeChartsPage() {
         await createChart(payload).unwrap();
         toast.success('Size chart created');
       }
-      setModalOpen(false);
-      setEditing(null);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save size chart');
     }
@@ -76,7 +79,11 @@ export default function AdminSizeChartsPage() {
   };
 
   const columns = [
-    { key: 'name', header: 'Chart Name', render: (r) => <span className="font-semibold">{r.name}</span> },
+    {
+      key: 'name',
+      header: 'Chart Name',
+      render: (r) => <span className="font-semibold">{r.name}</span>,
+    },
     { key: 'unit', header: 'Unit' },
     { key: 'columns', header: 'Columns', render: (r) => (r.columns || []).join(', ') },
     {
@@ -86,7 +93,7 @@ export default function AdminSizeChartsPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => openEdit(r)}
+            onClick={() => openPage('edit', r._id)}
             aria-label={`Edit ${r.name}`}
             className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
           >
@@ -105,39 +112,51 @@ export default function AdminSizeChartsPage() {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <SeoHead title="Size Charts — Tummala Admin" />
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-espresso-900">Size Charts</h1>
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Add Size Chart
-        </Button>
-      </div>
-
-      <DataTable columns={columns} data={sizeCharts} isLoading={isLoading} emptyTitle="No size charts" />
-
-      <Dialog
-        open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditing(null);
-        }}
-        title={editing ? 'Edit Size Chart' : 'Create Size Chart'}
-      >
+  usePageDraft(action, id, editing, (record) =>
+    record ? initializeEdit(record) : initializeCreate()
+  );
+  if (action === 'edit' && !editing) return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'add' || action === 'edit')
+    return (
+      <ActionPage onBack={back} title={editing ? 'Edit Size Chart' : 'Create Size Chart'}>
         <form onSubmit={handleSave} className="space-y-4">
           <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
           <Input label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)} required />
-          <Input label="Columns (comma separated)" value={columnsInput} onChange={(e) => setColumnsInput(e.target.value)} required />
+          <Input
+            label="Columns (comma separated)"
+            value={columnsInput}
+            onChange={(e) => setColumnsInput(e.target.value)}
+            required
+          />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => back()}>
+              Cancel
+            </Button>
             <Button type="submit" variant="primary" isLoading={creating || updating}>
               {editing ? 'Save Changes' : 'Save'}
             </Button>
           </div>
         </form>
-      </Dialog>
+      </ActionPage>
+    );
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Size Charts — Tummala Admin" />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-espresso-900">Size Charts</h1>
+        <Button variant="primary" size="sm" onClick={() => openPage('add')}>
+          <Plus className="h-4 w-4" />
+          Add Size Chart
+        </Button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={sizeCharts}
+        isLoading={isLoading}
+        emptyTitle="No size charts"
+      />
 
       <Dialog
         open={Boolean(deleteTarget)}
@@ -146,8 +165,12 @@ export default function AdminSizeChartsPage() {
         description={`Delete size chart "${deleteTarget?.name}"?`}
       >
         <div className="flex justify-end gap-2 pt-3">
-          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>Delete</Button>
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>
+            Delete
+          </Button>
         </div>
       </Dialog>
     </div>

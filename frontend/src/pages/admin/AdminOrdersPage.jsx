@@ -1,17 +1,14 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import {
-  Badge,
-  Button,
-  DataTable,
-  Dialog,
-  Drawer,
-  Input,
-  SelectDropdown,
-} from '../../components/common/index.js';
+import { Badge, Button, DataTable, Input, SelectDropdown } from '../../components/common/index.js';
 import {
   useCreateOrderShipmentMutation,
   useGetAdminOrdersQuery,
@@ -39,26 +36,26 @@ function formatInr(paise = 0) {
   }).format(paise / 100);
 }
 
+const emptyOrder = {
+  customerEmail: '',
+  channel: 'instagram',
+  channelHandle: '',
+  variantSku: '',
+  quantity: 1,
+  fullName: '',
+  phone: '',
+  line1: '',
+  city: '',
+  state: '',
+  pincode: '',
+  paymentMethod: 'upi',
+};
 export default function AdminOrdersPage() {
   const [params, setParams] = useSearchParams();
   const statusFilter = params.get('status') || '';
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
   const [nextStatus, setNextStatus] = useState('');
-  const [assistedOpen, setAssistedOpen] = useState(false);
-  const [assistedForm, setAssistedForm] = useState({
-    customerEmail: '',
-    channel: 'instagram',
-    channelHandle: '',
-    variantSku: '',
-    quantity: 1,
-    fullName: '',
-    phone: '',
-    line1: '',
-    city: '',
-    state: '',
-    pincode: '',
-    paymentMethod: 'upi',
-  });
+  const [assistedForm, setAssistedForm] = useState(emptyOrder);
 
   const { data, isLoading } = useGetAdminOrdersQuery(statusFilter);
   const [updateOrderStatus, { isLoading: updating }] = useUpdateAdminOrderStatusMutation();
@@ -84,7 +81,7 @@ export default function AdminOrdersPage() {
         paymentMethod: assistedForm.paymentMethod,
       }).unwrap();
       toast.success(`Assisted ${assistedForm.channel} order created`);
-      setAssistedOpen(false);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to create assisted order');
     }
@@ -92,6 +89,7 @@ export default function AdminOrdersPage() {
 
   const orders = data?.data?.orders || [];
 
+  const selectedOrder = orders.find((order) => String(order._id) === id);
   const handleCreateShipment = async () => {
     if (!selectedOrder) return;
     try {
@@ -105,11 +103,11 @@ export default function AdminOrdersPage() {
   const handleUpdateStatus = async () => {
     if (!selectedOrder || !nextStatus) return;
     try {
-      const res = await updateOrderStatus({
+      await updateOrderStatus({
         id: selectedOrder._id,
         status: nextStatus,
       }).unwrap();
-      setSelectedOrder(res.data.order);
+      back();
       toast.success(`Order status updated to ${nextStatus}`);
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to update order');
@@ -150,8 +148,7 @@ export default function AdminOrdersPage() {
           variant="secondary"
           size="sm"
           onClick={() => {
-            setSelectedOrder(row);
-            setNextStatus(row.status);
+            openPage('edit', row._id);
           }}
         >
           Manage
@@ -160,44 +157,16 @@ export default function AdminOrdersPage() {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <SeoHead title="Orders — Tummala Admin" />
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-espresso-900">Orders Management</h1>
-          <p className="mt-1 text-sm text-espresso-700">
-            Track customer orders, verify payments, and update fulfillment stages.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="w-48">
-            <SelectDropdown
-              value={statusFilter}
-              onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
-              options={[ORDER_STATUS_OPTIONS[0], { value: 'pending', label: 'Pending Orders' }, ...ORDER_STATUS_OPTIONS.slice(1)]}
-            />
-          </div>
-          <Button variant="primary" size="sm" onClick={() => setAssistedOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Assisted Social Order
-          </Button>
-        </div>
-      </div>
-
-      <DataTable
-        columns={columns}
-        data={orders}
-        isLoading={isLoading}
-        emptyTitle="No orders found"
-        emptyDescription="Customer orders from Website, Instagram, and WhatsApp will appear here."
-      />
-
-      <Drawer
-        open={Boolean(selectedOrder)}
-        onClose={() => setSelectedOrder(null)}
+  usePageDraft(action, id, selectedOrder, (order) => {
+    if (order) setNextStatus(order.status);
+    else setAssistedForm(emptyOrder);
+  });
+  if (action === 'edit' && !selectedOrder)
+    return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'edit')
+    return (
+      <ActionPage
+        onBack={back}
         title={selectedOrder ? `Order ${selectedOrder.orderNumber}` : 'Order'}
       >
         {selectedOrder && (
@@ -262,10 +231,13 @@ export default function AdminOrdersPage() {
             </div>
           </div>
         )}
-      </Drawer>
-      <Dialog
-        open={assistedOpen}
-        onClose={() => setAssistedOpen(false)}
+      </ActionPage>
+    );
+
+  if (action === 'add')
+    return (
+      <ActionPage
+        onBack={back}
         title="Create Assisted Social Order (Instagram / WhatsApp)"
         description="Enforces live catalog pricing, stock reservation, and payment verification."
       >
@@ -345,7 +317,7 @@ export default function AdminOrdersPage() {
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setAssistedOpen(false)}>
+            <Button variant="secondary" onClick={() => back()}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" isLoading={creatingAssisted}>
@@ -353,7 +325,47 @@ export default function AdminOrdersPage() {
             </Button>
           </div>
         </form>
-      </Dialog>
+      </ActionPage>
+    );
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Orders — Tummala Admin" />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-espresso-900">Orders Management</h1>
+          <p className="mt-1 text-sm text-espresso-700">
+            Track customer orders, verify payments, and update fulfillment stages.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="w-48">
+            <SelectDropdown
+              value={statusFilter}
+              onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
+              options={[
+                ORDER_STATUS_OPTIONS[0],
+                { value: 'pending', label: 'Pending Orders' },
+                ...ORDER_STATUS_OPTIONS.slice(1),
+              ]}
+            />
+          </div>
+          <Button variant="primary" size="sm" onClick={() => openPage('add')}>
+            <Plus className="h-4 w-4" />
+            Assisted Social Order
+          </Button>
+        </div>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={orders}
+        isLoading={isLoading}
+        emptyTitle="No orders found"
+        emptyDescription="Customer orders from Website, Instagram, and WhatsApp will appear here."
+      />
     </div>
   );
 }

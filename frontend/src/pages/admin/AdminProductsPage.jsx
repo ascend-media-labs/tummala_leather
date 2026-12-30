@@ -1,3 +1,9 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
+import { useSearchParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { Download, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -58,12 +64,18 @@ function generateNextSku(allProducts, categories, categoryId) {
 }
 
 export default function AdminProductsPage() {
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [viewTarget, setViewTarget] = useState(null);
+  const [filters, setFilters] = useSearchParams();
+  const q = filters.get('q') || '';
+  const status = filters.get('status') || '';
+  const page = Number(filters.get('page')) || 1;
+  function filter(key, value) {
+    const next = new URLSearchParams(filters);
+    if (key !== 'page') next.delete('page');
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setFilters(next, { replace: true });
+  }
+  const { action, id, openPage, back } = useActionPage();
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -83,7 +95,10 @@ export default function AdminProductsPage() {
   });
 
   const { data, isLoading } = useGetAdminProductsQuery({ q, status, page });
-  const { data: allSkuData } = useGetAdminProductsQuery({ page: 1, limit: 200 });
+  const { data: allSkuData, isLoading: loadingSkus } = useGetAdminProductsQuery({
+    page: 1,
+    limit: 200,
+  });
   const { data: catData } = useGetAdminCategoriesQuery();
   const [createProduct, { isLoading: creating }] = useCreateAdminProductMutation();
   const [updateProduct, { isLoading: updating }] = useUpdateAdminProductMutation();
@@ -97,9 +112,11 @@ export default function AdminProductsPage() {
   const pagination = data?.data?.pagination || { page: 1, totalPages: 1 };
   const categories = catData?.data?.categories || [];
 
-  const openCreateModal = () => {
+  const editingProduct =
+    action === 'edit' ? products.find((item) => String(item._id) === id) : null;
+  const initializeCreate = () => {
     const nextSku = generateNextSku(allProductsForSku, categories, '');
-    setEditingProduct(null);
+
     setSkuTouched(false);
     setForm({
       name: '',
@@ -115,12 +132,11 @@ export default function AdminProductsPage() {
       stock: 10,
       status: 'published',
     });
-    setCreateOpen(true);
   };
 
-  const openEditModal = (product) => {
+  const initializeEdit = (product) => {
     const v = product?.variants?.[0] || {};
-    setEditingProduct(product);
+
     setSkuTouched(true);
     setForm({
       name: product?.name || '',
@@ -136,7 +152,6 @@ export default function AdminProductsPage() {
       stock: v.stock ?? 0,
       status: product?.status || 'published',
     });
-    setCreateOpen(true);
   };
 
   const handleSave = async (e) => {
@@ -174,8 +189,7 @@ export default function AdminProductsPage() {
         await createProduct(payload).unwrap();
         toast.success(`Product created (${finalSku})`);
       }
-      setCreateOpen(false);
-      setEditingProduct(null);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save product');
     }
@@ -234,7 +248,7 @@ export default function AdminProductsPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setViewTarget(row)}
+            onClick={() => openPage('view', row._id)}
             title="View product"
             aria-label={`View ${row.name}`}
             className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
@@ -243,7 +257,7 @@ export default function AdminProductsPage() {
           </button>
           <button
             type="button"
-            onClick={() => openEditModal(row)}
+            onClick={() => openPage('edit', row._id)}
             title="Edit product"
             aria-label={`Edit ${row.name}`}
             className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
@@ -264,85 +278,20 @@ export default function AdminProductsPage() {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <SeoHead title="Products — Tummala Admin" />
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-espresso-900">Products</h1>
-          <p className="mt-1 text-sm text-espresso-700">
-            Manage leather products, variant SKUs, pricing, and publication status.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              exportToCsv('tummala-products.csv', products, [
-                { key: 'name', label: 'Name' },
-                { key: 'slug', label: 'Slug' },
-                { key: 'status', label: 'Status' },
-              ])
-            }
-          >
-            <Download className="h-4 w-4" />
-            Export
-          </Button>
-          <Button variant="primary" size="sm" onClick={openCreateModal}>
-            <Plus className="h-4 w-4" />
-            Add Product
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <div className="w-64">
-          <Input
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search name or SKU..."
-            leftIcon={<Search className="h-4 w-4" />}
-          />
-        </div>
-        <div className="w-44">
-          <SelectDropdown
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-            options={[
-              { value: '', label: 'All Statuses' },
-              { value: 'published', label: 'Published' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'archived', label: 'Archived' },
-            ]}
-          />
-        </div>
-      </div>
-
-      <DataTable
-        columns={columns}
-        data={products}
-        isLoading={isLoading}
-        emptyTitle="No products found"
-        emptyDescription="Add your first leather product to populate the catalog."
-      />
-
-      <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={setPage} />
-
-      <Dialog
-        open={createOpen}
-        onClose={() => {
-          setCreateOpen(false);
-          setEditingProduct(null);
-        }}
+  const preparingSku = action === 'add' && loadingSkus;
+  usePageDraft(preparingSku ? null : action, id, editingProduct, (record) =>
+    record ? initializeEdit(record) : initializeCreate()
+  );
+  if (preparingSku) return <RecordUnavailable loading back={back} />;
+  if (action === 'edit' && !editingProduct)
+    return <RecordUnavailable loading={isLoading} back={back} />;
+  const viewTarget = products.find((item) => String(item._id) === id);
+  if (action === 'view' && !viewTarget)
+    return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'add' || action === 'edit')
+    return (
+      <ActionPage
+        onBack={back}
         title={editingProduct ? 'Edit Leather Product' : 'Add Leather Product'}
       >
         <form onSubmit={handleSave} className="space-y-3">
@@ -421,8 +370,7 @@ export default function AdminProductsPage() {
             <Button
               variant="secondary"
               onClick={() => {
-                setCreateOpen(false);
-                setEditingProduct(null);
+                back();
               }}
             >
               Cancel
@@ -432,13 +380,12 @@ export default function AdminProductsPage() {
             </Button>
           </div>
         </form>
-      </Dialog>
+      </ActionPage>
+    );
 
-      <Dialog
-        open={Boolean(viewTarget)}
-        onClose={() => setViewTarget(null)}
-        title={viewTarget?.name || 'Product Details'}
-      >
+  if (action === 'view')
+    return (
+      <ActionPage onBack={back} title={viewTarget?.name || 'Product Details'}>
         {viewTarget && (
           <div className="space-y-4 text-sm text-espresso-800">
             <div className="flex gap-4">
@@ -487,21 +434,95 @@ export default function AdminProductsPage() {
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    const prod = viewTarget;
-                    setViewTarget(null);
-                    openEditModal(prod);
+                    openPage('edit', viewTarget._id);
                   }}
                 >
                   Edit
                 </Button>
-                <Button variant="primary" size="sm" onClick={() => setViewTarget(null)}>
+                <Button variant="primary" size="sm" onClick={() => back()}>
                   Close
                 </Button>
               </div>
             </div>
           </div>
         )}
-      </Dialog>
+      </ActionPage>
+    );
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Products — Tummala Admin" />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-espresso-900">Products</h1>
+          <p className="mt-1 text-sm text-espresso-700">
+            Manage leather products, variant SKUs, pricing, and publication status.
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              exportToCsv('tummala-products.csv', products, [
+                { key: 'name', label: 'Name' },
+                { key: 'slug', label: 'Slug' },
+                { key: 'status', label: 'Status' },
+              ])
+            }
+          >
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => openPage('add')}>
+            <Plus className="h-4 w-4" />
+            Add Product
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <div className="w-64">
+          <Input
+            value={q}
+            onChange={(e) => {
+              filter('q', e.target.value);
+            }}
+            placeholder="Search name or SKU..."
+            leftIcon={<Search className="h-4 w-4" />}
+          />
+        </div>
+        <div className="w-44">
+          <SelectDropdown
+            value={status}
+            onChange={(e) => {
+              filter('status', e.target.value);
+            }}
+            options={[
+              { value: '', label: 'All Statuses' },
+              { value: 'published', label: 'Published' },
+              { value: 'draft', label: 'Draft' },
+              { value: 'archived', label: 'Archived' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={products}
+        isLoading={isLoading}
+        emptyTitle="No products found"
+        emptyDescription="Add your first leather product to populate the catalog."
+      />
+
+      <Pagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={(n) => filter('page', n)}
+      />
 
       <Dialog
         open={Boolean(deleteTarget)}

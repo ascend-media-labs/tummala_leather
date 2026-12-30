@@ -1,3 +1,8 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { storyFor } from '../../features/customer/atelierContent.js';
 import ShowroomImageField from '../../components/admin/ShowroomImageField.jsx';
 import { Link } from 'react-router-dom';
@@ -10,7 +15,6 @@ import {
   Button,
   Card,
   DataTable,
-  Dialog,
   Input,
   SelectDropdown,
 } from '../../components/common/index.js';
@@ -35,10 +39,10 @@ const TABS = [
 export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [activeTab, setActiveTab] = useState('banners');
-  const [modalOpen, setModalOpen] = useState(false);
+  const { action, id, openPage, back } = useActionPage();
   const [bannerForm, setBannerForm] = useState({});
   const [updateBanner, { isLoading: updatingBanner }] = useUpdateBannerMutation();
-  const openBanner = (banner) => {
+  const initializeBanner = (banner) => {
     setBannerForm({
       id: banner?._id,
       title: banner?.title || '',
@@ -50,7 +54,6 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
       placement: banner?.placement || 'collection',
       sortOrder: banner?.sortOrder ?? 0,
     });
-    setModalOpen(true);
   };
 
   const { data: bannerData, isLoading: loadingBanners } = useGetAdminBannersQuery();
@@ -125,7 +128,7 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
       if (bannerForm.id) await updateBanner({ id: bannerForm.id, ...payload }).unwrap();
       else await createBanner(payload).unwrap();
       toast.success('Banner saved');
-      setModalOpen(false);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save banner');
     }
@@ -159,19 +162,49 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
   };
 
   const bannerColumns = [
-    { key: 'title', header: 'Title', render: (r) => <span className="font-semibold">{r.title}</span> },
-    { key: 'placement', header: 'Placement', render: (r) => <Badge variant="tan">{r.placement}</Badge> },
-    { key: 'isActive', header: 'Active', render: (r) => <Badge variant={r.isActive ? 'sage' : 'danger'}>{r.isActive ? 'Yes' : 'No'}</Badge> },
+    {
+      key: 'title',
+      header: 'Title',
+      render: (r) => <span className="font-semibold">{r.title}</span>,
+    },
+    {
+      key: 'placement',
+      header: 'Placement',
+      render: (r) => <Badge variant="tan">{r.placement}</Badge>,
+    },
+    {
+      key: 'isActive',
+      header: 'Active',
+      render: (r) => (
+        <Badge variant={r.isActive ? 'sage' : 'danger'}>{r.isActive ? 'Yes' : 'No'}</Badge>
+      ),
+    },
     {
       key: 'actions',
       header: 'Actions',
       render: (r) => (
         <div className="flex gap-1.5">
-          <button type="button" onClick={() => openBanner(r)} className="text-xs underline">Edit</button>
-          <button type="button" onClick={() => toggleBanner(r._id)} aria-label="Toggle banner" className="rounded-lg p-1.5 hover:bg-beige-100">
+          <button
+            type="button"
+            onClick={() => openPage('edit', r._id)}
+            className="text-xs underline"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleBanner(r._id)}
+            aria-label="Toggle banner"
+            className="rounded-lg p-1.5 hover:bg-beige-100"
+          >
             <Power className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => deleteBanner(r._id)} aria-label="Delete banner" className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100">
+          <button
+            type="button"
+            onClick={() => deleteBanner(r._id)}
+            aria-label="Delete banner"
+            className="rounded-lg p-1.5 text-pastel-terracotta hover:bg-beige-100"
+          >
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
@@ -179,14 +212,133 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
     },
   ];
 
+  const banner = banners.find((item) => String(item._id) === id);
+  usePageDraft(action, id, banner, initializeBanner);
+  if (action === 'edit' && !banner)
+    return <RecordUnavailable loading={loadingBanners} back={back} />;
+  if (action === 'add' || action === 'edit')
+    return (
+      <ActionPage
+        onBack={back}
+        disabled={uploadingImage || creatingBanner || updatingBanner}
+        title={bannerForm.id ? 'Edit Storefront Banner' : 'Create Storefront Banner'}
+      >
+        <form onSubmit={handleSaveBanner}>
+          <fieldset
+            disabled={uploadingImage || creatingBanner || updatingBanner}
+            className="grid min-w-0 items-start gap-5 p-1 md:grid-cols-2"
+          >
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Input
+                  label="Title"
+                  value={bannerForm.title}
+                  onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
+                  required
+                />
+              </div>
+              <Input
+                label="Button label"
+                value={bannerForm.ctaLabel}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })}
+              />
+              <Input
+                label="Button link"
+                value={bannerForm.ctaLink}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Subtitle"
+                  value={bannerForm.subtitle}
+                  onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
+                />
+              </div>
+              <Input
+                label="Display order"
+                type="number"
+                value={bannerForm.sortOrder}
+                onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })}
+              />
+
+              <SelectDropdown
+                label="Placement"
+                value={bannerForm.placement}
+                onChange={(e) => setBannerForm({ ...bannerForm, placement: e.target.value })}
+                options={[
+                  { value: 'hero', label: 'Hero' },
+                  { value: 'collection', label: 'Collection' },
+                  { value: 'promo_strip', label: 'Promo Strip' },
+                ]}
+              />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <ShowroomImageField
+                label="Banner image URL"
+                maxWidth={bannerForm.placement === 'promo_strip' ? undefined : 1920}
+                required
+                value={bannerForm.imageUrl}
+                onBusy={setUploadingImage}
+                onChange={(url) => setBannerForm((prev) => ({ ...prev, imageUrl: url }))}
+              />
+              {bannerForm.placement !== 'promo_strip' && (
+                <>
+                  <p className="text-xs leading-5 text-stone-600">
+                    Use 1920 x 700 px for every desktop slide (JPG, sRGB, 72 dpi, under 500 KB).
+                    Keep key details in the centre 1600 x 600 px, clear of the arrows and dots.
+                  </p>
+                  <ShowroomImageField
+                    label="Mobile image URL (optional, 1080 x 1350 px)"
+                    maxWidth={1080}
+                    value={bannerForm.image?.mobileUrl}
+                    onBusy={setUploadingImage}
+                    onChange={(mobileUrl) =>
+                      setBannerForm((prev) => ({ ...prev, image: { ...prev.image, mobileUrl } }))
+                    }
+                  />
+                  <p className="text-xs text-stone-600">
+                    Leave blank to use the desktop image on mobile.
+                  </p>
+                </>
+              )}
+              {bannerForm.placement !== 'collection' && (
+                <p className="text-xs text-stone-600">
+                  Enable hero banners and promo strips in Storefront Editor under Homepage.
+                </p>
+              )}
+            </div>
+          </fieldset>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              disabled={uploadingImage || creatingBanner || updatingBanner}
+              onClick={() => back()}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={uploadingImage}
+              isLoading={creatingBanner || updatingBanner}
+            >
+              Save Banner
+            </Button>
+          </div>
+        </form>
+      </ActionPage>
+    );
+
   return (
     <div className="space-y-6">
       <SeoHead title={`${title} — Tummala Admin`} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold text-espresso-900">{title}</h1>
-        <Link to="/admin/storefront" className="text-sm underline">Open Storefront Editor</Link>
+        <Link to="/admin/storefront" className="text-sm underline">
+          Open Storefront Editor
+        </Link>
         {activeTab === 'banners' && (
-          <Button variant="primary" size="sm" onClick={() => openBanner()}>
+          <Button variant="primary" size="sm" onClick={() => openPage('add')}>
             <Plus className="h-4 w-4" />
             Add Banner
           </Button>
@@ -212,7 +364,12 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
       </div>
 
       {activeTab === 'banners' && (
-        <DataTable columns={bannerColumns} data={banners} isLoading={loadingBanners} emptyTitle="No banners configured" />
+        <DataTable
+          columns={bannerColumns}
+          data={banners}
+          isLoading={loadingBanners}
+          emptyTitle="No banners configured"
+        />
       )}
 
       {(activeTab === 'site' || activeTab === 'hero3d') && (
@@ -226,7 +383,8 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
                       3D Antigravity Hero Showroom
                     </p>
                     <p className="text-xs text-espresso-700">
-                      Provide a .glb/.gltf URL for true 360° 3D models, or paste an image URL or upload a photo below. Save CMS changes to publish.
+                      Provide a .glb/.gltf URL for true 360° 3D models, or paste an image URL or
+                      upload a photo below. Save CMS changes to publish.
                     </p>
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
@@ -500,10 +658,14 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
                                 label={key === 'imageUrl' ? 'Fallback image' : 'Open-state image'}
                                 value={item[key] || ''}
                                 onBusy={setUploadingImage}
-                                onChange={(url) => setHero3dConfig(prev => ({
-                                  ...prev,
-                                  items: prev.items.map((entry, i) => i === idx ? { ...entry, [key]: url } : entry),
-                                }))}
+                                onChange={(url) =>
+                                  setHero3dConfig((prev) => ({
+                                    ...prev,
+                                    items: prev.items.map((entry, i) =>
+                                      i === idx ? { ...entry, [key]: url } : entry
+                                    ),
+                                  }))
+                                }
                               />
                             ))}
                           </div>
@@ -516,138 +678,84 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
             )}
             {activeTab === 'site' && (
               <>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cms.announcementActive} onChange={e=>setCms({...cms,announcementActive:e.target.checked})}/> Show announcement bar</label>
-                <Input label="Announcement Link" value={cms.announcementLink} onChange={e=>setCms({...cms,announcementLink:e.target.value})} />
-                <Input label="Announcement Bar Text" value={cms.announcementText} onChange={(e) => setCms({ ...cms, announcementText: e.target.value })} />
-                <Input label="Logo URL (optional override)" value={cms.logoUrl} onChange={(e) => setCms({ ...cms, logoUrl: e.target.value })} />
-                <Input label="About Us Image URL" value={cms.aboutImage} onChange={(e) => setCms({ ...cms, aboutImage: e.target.value })} />
-                <Input label="About Us Heading" value={cms.aboutHeading} onChange={(e) => setCms({ ...cms, aboutHeading: e.target.value })} />
-                <label className="block text-sm">About Us Story<textarea rows={8} className="mt-1 w-full rounded-lg border p-3" value={cms.aboutStory} onChange={(e) => setCms({ ...cms, aboutStory: e.target.value })} /></label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={cms.announcementActive}
+                    onChange={(e) => setCms({ ...cms, announcementActive: e.target.checked })}
+                  />{' '}
+                  Show announcement bar
+                </label>
+                <Input
+                  label="Announcement Link"
+                  value={cms.announcementLink}
+                  onChange={(e) => setCms({ ...cms, announcementLink: e.target.value })}
+                />
+                <Input
+                  label="Announcement Bar Text"
+                  value={cms.announcementText}
+                  onChange={(e) => setCms({ ...cms, announcementText: e.target.value })}
+                />
+                <Input
+                  label="Logo URL (optional override)"
+                  value={cms.logoUrl}
+                  onChange={(e) => setCms({ ...cms, logoUrl: e.target.value })}
+                />
+                <Input
+                  label="About Us Image URL"
+                  value={cms.aboutImage}
+                  onChange={(e) => setCms({ ...cms, aboutImage: e.target.value })}
+                />
+                <Input
+                  label="About Us Heading"
+                  value={cms.aboutHeading}
+                  onChange={(e) => setCms({ ...cms, aboutHeading: e.target.value })}
+                />
+                <label className="block text-sm">
+                  About Us Story
+                  <textarea
+                    rows={8}
+                    className="mt-1 w-full rounded-lg border p-3"
+                    value={cms.aboutStory}
+                    onChange={(e) => setCms({ ...cms, aboutStory: e.target.value })}
+                  />
+                </label>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Contact Email" value={cms.contactEmail} onChange={(e) => setCms({ ...cms, contactEmail: e.target.value })} />
-                  <Input label="Contact Phone" value={cms.contactPhone} onChange={(e) => setCms({ ...cms, contactPhone: e.target.value })} />
+                  <Input
+                    label="Contact Email"
+                    value={cms.contactEmail}
+                    onChange={(e) => setCms({ ...cms, contactEmail: e.target.value })}
+                  />
+                  <Input
+                    label="Contact Phone"
+                    value={cms.contactPhone}
+                    onChange={(e) => setCms({ ...cms, contactPhone: e.target.value })}
+                  />
                 </div>
-                <Input label="Business Hours" value={cms.hours} onChange={(e) => setCms({ ...cms, hours: e.target.value })} />
-                <Input label="Contact Address" value={cms.contactAddress} onChange={(e) => setCms({ ...cms, contactAddress: e.target.value })} />
+                <Input
+                  label="Business Hours"
+                  value={cms.hours}
+                  onChange={(e) => setCms({ ...cms, hours: e.target.value })}
+                />
+                <Input
+                  label="Contact Address"
+                  value={cms.contactAddress}
+                  onChange={(e) => setCms({ ...cms, contactAddress: e.target.value })}
+                />
               </>
             )}
 
-
-            <Button type="submit" variant="primary" disabled={uploadingImage} isLoading={savingSettings}>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={uploadingImage}
+              isLoading={savingSettings}
+            >
               Save CMS Changes
             </Button>
           </form>
         </Card>
       )}
-
-      <Dialog
-        maxWidth="max-w-4xl"
-        open={modalOpen}
-        onClose={() => {
-          if (!uploadingImage && !creatingBanner && !updatingBanner) setModalOpen(false);
-        }}
-        title={bannerForm.id ? 'Edit Storefront Banner' : 'Create Storefront Banner'}
-      >
-        <form onSubmit={handleSaveBanner}>
-          <fieldset
-            disabled={uploadingImage || creatingBanner || updatingBanner}
-            className="grid max-h-[calc(100svh-13rem)] min-w-0 items-start gap-5 overflow-y-auto p-1 md:grid-cols-2"
-          >
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Input
-                  label="Title"
-                  value={bannerForm.title}
-                  onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
-                  required
-                />
-              </div>
-              <Input
-                label="Button label"
-                value={bannerForm.ctaLabel}
-                onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })}
-              />
-              <Input
-                label="Button link"
-                value={bannerForm.ctaLink}
-                onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })}
-              />
-              <div className="sm:col-span-2">
-                <Input
-                  label="Subtitle"
-                  value={bannerForm.subtitle}
-                  onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })}
-                />
-              </div>
-              <Input
-                label="Display order"
-                type="number"
-                value={bannerForm.sortOrder}
-                onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })}
-              />
-
-              <SelectDropdown
-                label="Placement"
-                value={bannerForm.placement}
-                onChange={(e) => setBannerForm({ ...bannerForm, placement: e.target.value })}
-                options={[
-                  { value: 'hero', label: 'Hero' },
-                  { value: 'collection', label: 'Collection' },
-                  { value: 'promo_strip', label: 'Promo Strip' },
-                ]}
-              />
-            </div>
-            <div className="min-w-0 space-y-2">
-              <ShowroomImageField
-                label="Banner image URL"
-                maxWidth={bannerForm.placement === 'promo_strip' ? undefined : 1920}
-                required
-                value={bannerForm.imageUrl}
-                onBusy={setUploadingImage}
-                onChange={(url) => setBannerForm((prev) => ({ ...prev, imageUrl: url }))}
-              />
-              {bannerForm.placement !== 'promo_strip' && (
-                <>
-                  <p className="text-xs leading-5 text-stone-600">
-                    Use 1920 x 700 px for every desktop slide (JPG, sRGB, 72 dpi, under 500 KB).
-                    Keep key details in the centre 1600 x 600 px, clear of the arrows and dots.
-                  </p>
-                  <ShowroomImageField
-                    label="Mobile image URL (optional, 1080 x 1350 px)"
-                    maxWidth={1080}
-                    value={bannerForm.image?.mobileUrl}
-                    onBusy={setUploadingImage}
-                    onChange={(mobileUrl) => setBannerForm(prev => ({ ...prev, image: { ...prev.image, mobileUrl } }))}
-                  />
-                  <p className="text-xs text-stone-600">Leave blank to use the desktop image on mobile.</p>
-                </>
-              )}
-              {bannerForm.placement !== 'collection' && (
-                <p className="text-xs text-stone-600">
-                  Enable hero banners and promo strips in Storefront Editor under Homepage.
-                </p>
-              )}
-            </div>
-          </fieldset>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              disabled={uploadingImage || creatingBanner || updatingBanner}
-              onClick={() => setModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={uploadingImage}
-              isLoading={creatingBanner || updatingBanner}
-            >
-              Save Banner
-            </Button>
-          </div>
-        </form>
-      </Dialog>
     </div>
   );
 }

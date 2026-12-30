@@ -1,3 +1,4 @@
+import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -5,7 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Breadcrumbs, Button, Card, Dialog, Input } from '../../components/common/index.js';
+import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { selectAccessToken } from '../../features/auth/authSlice.js';
 import {
@@ -45,7 +46,7 @@ export default function OrderDetailPage() {
   const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
   const [createReturn, { isLoading: submittingReturn }] = useCreateReturnRequestMutation();
 
-  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const { action, openPage, back } = useActionPage();
   const [returnReason, setReturnReason] = useState('');
   const [returnDescription, setReturnDescription] = useState('');
   const [evidenceUrl, setEvidenceUrl] = useState('');
@@ -105,7 +106,7 @@ export default function OrderDetailPage() {
         ...(evidenceUrl.trim() ? { evidenceImages: [{ url: evidenceUrl.trim() }] } : {}),
       }).unwrap();
       toast.success('Return request submitted');
-      setReturnModalOpen(false);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to submit return request');
     }
@@ -128,6 +129,69 @@ export default function OrderDetailPage() {
   const canCancel = ['pending_payment', 'confirmed', 'processing'].includes(order.status);
   const canReturn = order.status === 'delivered';
   const activeStep = getStepIndex(order.status);
+
+  if (action === 'add' && canReturn)
+    return (
+      <ActionPage onBack={back} title={`Request Return — ${order.orderNumber}`}>
+        <form onSubmit={handleSubmitReturn} className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-beige-200 p-3 text-xs">
+            <p className="font-semibold text-espresso-900">
+              {copy.selectItemsQuantityOptionalPartialReturn}
+            </p>
+            {order.items.map((item) => (
+              <div key={item.variantSku} className="flex items-center justify-between gap-2">
+                <span>
+                  {item.productName} ({item.variantSku}
+                  {copy.max} {item.quantity}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={item.quantity}
+                  value={selectedSkus[item.variantSku] ?? item.quantity}
+                  onChange={(e) =>
+                    setSelectedSkus((prev) => ({
+                      ...prev,
+                      [item.variantSku]: Math.min(
+                        item.quantity,
+                        Math.max(0, Number(e.target.value))
+                      ),
+                    }))
+                  }
+                  className="w-16 rounded-lg border border-beige-300 px-2 py-1 text-center"
+                />
+              </div>
+            ))}
+          </div>
+          <Input
+            label={copy.reasonForReturn}
+            value={returnReason}
+            onChange={(e) => setReturnReason(e.target.value)}
+            placeholder={copy.sizeIssueDamagedItemEtc}
+          />
+          <Input
+            label={copy.commentsOptional}
+            value={returnDescription}
+            onChange={(e) => setReturnDescription(e.target.value)}
+            placeholder={copy.describeTheIssue}
+          />
+          <Input
+            label={copy.evidenceImageUrlOptional}
+            value={evidenceUrl}
+            onChange={(e) => setEvidenceUrl(e.target.value)}
+            placeholder={copy.https}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => back()}>
+              {copy.cancel}
+            </Button>
+            <Button type="submit" variant="primary" isLoading={submittingReturn}>
+              {copy.submitReturnRequest}
+            </Button>
+          </div>
+        </form>
+      </ActionPage>
+    );
 
   return (
     <div className="space-y-6 py-8">
@@ -171,7 +235,7 @@ export default function OrderDetailPage() {
             {copy.invoice}
           </Button>
           {canReturn && (
-            <Button variant="primary" size="sm" onClick={() => setReturnModalOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => openPage('add')}>
               <RotateCcw className="h-4 w-4" />
               {copy.requestReturn}
             </Button>
@@ -318,70 +382,6 @@ export default function OrderDetailPage() {
           ))}
         </ul>
       </Card>
-
-      <Dialog
-        open={returnModalOpen}
-        onClose={() => setReturnModalOpen(false)}
-        title={`Request Return — ${order.orderNumber}`}
-      >
-        <form onSubmit={handleSubmitReturn} className="space-y-4">
-          <div className="space-y-2 rounded-xl border border-beige-200 p-3 text-xs">
-            <p className="font-semibold text-espresso-900">
-              {copy.selectItemsQuantityOptionalPartialReturn}
-            </p>
-            {order.items.map((item) => (
-              <div key={item.variantSku} className="flex items-center justify-between gap-2">
-                <span>
-                  {item.productName} ({item.variantSku}
-                  {copy.max} {item.quantity}
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={item.quantity}
-                  value={selectedSkus[item.variantSku] ?? item.quantity}
-                  onChange={(e) =>
-                    setSelectedSkus((prev) => ({
-                      ...prev,
-                      [item.variantSku]: Math.min(
-                        item.quantity,
-                        Math.max(0, Number(e.target.value))
-                      ),
-                    }))
-                  }
-                  className="w-16 rounded-lg border border-beige-300 px-2 py-1 text-center"
-                />
-              </div>
-            ))}
-          </div>
-          <Input
-            label={copy.reasonForReturn}
-            value={returnReason}
-            onChange={(e) => setReturnReason(e.target.value)}
-            placeholder={copy.sizeIssueDamagedItemEtc}
-          />
-          <Input
-            label={copy.commentsOptional}
-            value={returnDescription}
-            onChange={(e) => setReturnDescription(e.target.value)}
-            placeholder={copy.describeTheIssue}
-          />
-          <Input
-            label={copy.evidenceImageUrlOptional}
-            value={evidenceUrl}
-            onChange={(e) => setEvidenceUrl(e.target.value)}
-            placeholder={copy.https}
-          />
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setReturnModalOpen(false)}>
-              {copy.cancel}
-            </Button>
-            <Button type="submit" variant="primary" isLoading={submittingReturn}>
-              {copy.submitReturnRequest}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
     </div>
   );
 }

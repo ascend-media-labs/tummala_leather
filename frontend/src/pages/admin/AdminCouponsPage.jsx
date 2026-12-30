@@ -1,3 +1,8 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,8 +49,7 @@ const defaultCouponValues = () => ({
 });
 
 export default function AdminCouponsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingCoupon, setEditingCoupon] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const { data, isLoading } = useGetAdminCouponsQuery();
@@ -66,26 +70,25 @@ export default function AdminCouponsPage() {
     defaultValues: defaultCouponValues(),
   });
 
-  const openCreateModal = () => {
-    setEditingCoupon(null);
+  const editingCoupon = action === 'edit' ? coupons.find((item) => String(item._id) === id) : null;
+  const initializeCreate = () => {
     reset(defaultCouponValues());
-    setModalOpen(true);
   };
 
-  const openEditModal = (row) => {
-    setEditingCoupon(row);
+  const initializeEdit = (row) => {
     reset({
       code: row.code || '',
       description: row.description || '',
       discountType: row.discountType || 'percentage',
       discountValue:
-        row.discountType === 'flat' ? Math.round((row.discountValue || 0) / 100) : row.discountValue,
+        row.discountType === 'flat'
+          ? Math.round((row.discountValue || 0) / 100)
+          : row.discountValue,
       minOrderInr: Math.round((row.minOrderPaise || 0) / 100),
       usageLimit: row.usageLimit ? String(row.usageLimit) : '',
       validFrom: row.validFrom ? new Date(row.validFrom).toISOString().slice(0, 10) : '',
       validUntil: row.validUntil ? new Date(row.validUntil).toISOString().slice(0, 10) : '',
     });
-    setModalOpen(true);
   };
 
   const onSave = async (values) => {
@@ -111,8 +114,8 @@ export default function AdminCouponsPage() {
         toast.success('Coupon created');
       }
       reset(defaultCouponValues());
-      setEditingCoupon(null);
-      setModalOpen(false);
+
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to save coupon');
     }
@@ -173,7 +176,7 @@ export default function AdminCouponsPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => openEditModal(row)}
+            onClick={() => openPage('edit', row._id)}
             aria-label={`Edit ${row.code}`}
             className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
           >
@@ -200,40 +203,14 @@ export default function AdminCouponsPage() {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <SeoHead title="Coupons — Tummala Admin" />
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-espresso-900">Coupons &amp; Discounts</h1>
-          <p className="mt-1 text-sm text-espresso-700">
-            Manage promotional codes, minimum order rules, and redemption limits.
-          </p>
-        </div>
-        <Button variant="primary" onClick={openCreateModal}>
-          <Plus className="h-4 w-4" />
-          Create Coupon
-        </Button>
-      </div>
-
-      <DataTable
-        columns={columns}
-        data={coupons}
-        isLoading={isLoading}
-        emptyTitle="No coupons created yet"
-        emptyDescription="Create percentage or fixed INR discount codes for customers."
-      />
-
-      <Dialog
-        open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingCoupon(null);
-        }}
-        title={editingCoupon ? 'Edit Promo Coupon' : 'Create Promo Coupon'}
-        maxWidth="max-w-lg"
-      >
+  usePageDraft(action, id, editingCoupon, (record) =>
+    record ? initializeEdit(record) : initializeCreate()
+  );
+  if (action === 'edit' && !editingCoupon)
+    return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'add' || action === 'edit')
+    return (
+      <ActionPage onBack={back} title={editingCoupon ? 'Edit Promo Coupon' : 'Create Promo Coupon'}>
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <Input
             label="Coupon Code"
@@ -267,7 +244,7 @@ export default function AdminCouponsPage() {
             <Input label="Valid Until" type="date" {...register('validUntil')} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button variant="secondary" onClick={() => back()}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" isLoading={creating || updating}>
@@ -275,7 +252,33 @@ export default function AdminCouponsPage() {
             </Button>
           </div>
         </form>
-      </Dialog>
+      </ActionPage>
+    );
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Coupons — Tummala Admin" />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-espresso-900">Coupons &amp; Discounts</h1>
+          <p className="mt-1 text-sm text-espresso-700">
+            Manage promotional codes, minimum order rules, and redemption limits.
+          </p>
+        </div>
+        <Button variant="primary" onClick={() => openPage('add')}>
+          <Plus className="h-4 w-4" />
+          Create Coupon
+        </Button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={coupons}
+        isLoading={isLoading}
+        emptyTitle="No coupons created yet"
+        emptyDescription="Create percentage or fixed INR discount codes for customers."
+      />
 
       <Dialog
         open={Boolean(deleteTarget)}
@@ -284,8 +287,12 @@ export default function AdminCouponsPage() {
         description={`Delete coupon "${deleteTarget?.code}"?`}
       >
         <div className="flex justify-end gap-2 pt-3">
-          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>Delete</Button>
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>
+            Delete
+          </Button>
         </div>
       </Dialog>
     </div>

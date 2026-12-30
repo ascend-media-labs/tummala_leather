@@ -1,3 +1,8 @@
+import ActionPage, {
+  useActionPage,
+  usePageDraft,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useState } from 'react';
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -11,8 +16,7 @@ import {
 } from '../../features/admin/adminApi.js';
 
 export default function AdminCategoriesPage() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -25,20 +29,17 @@ export default function AdminCategoriesPage() {
 
   const categories = data?.data?.categories || [];
 
-  const openCreate = () => {
-    setEditing(null);
+  const editing = action === 'edit' ? categories.find((item) => String(item._id) === id) : null;
+  const initializeCreate = () => {
     setName('');
     setDescription('');
     setIsActive(true);
-    setModalOpen(true);
   };
 
-  const openEdit = (cat) => {
-    setEditing(cat);
+  const initializeEdit = (cat) => {
     setName(cat.name || '');
     setDescription(cat.description || '');
     setIsActive(cat.isActive !== false);
-    setModalOpen(true);
   };
 
   const handleSave = async (e) => {
@@ -57,8 +58,7 @@ export default function AdminCategoriesPage() {
         await createCategory(payload).unwrap();
         toast.success('Category created');
       }
-      setModalOpen(false);
-      setEditing(null);
+      back();
     } catch (err) {
       toast.error(err?.data?.message || 'Failed to save category');
     }
@@ -90,7 +90,9 @@ export default function AdminCategoriesPage() {
     {
       key: 'isActive',
       header: 'Status',
-      render: (r) => <Badge variant={r.isActive ? 'sage' : 'danger'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+      render: (r) => (
+        <Badge variant={r.isActive ? 'sage' : 'danger'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>
+      ),
     },
     {
       key: 'actions',
@@ -99,7 +101,7 @@ export default function AdminCategoriesPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => openEdit(r)}
+            onClick={() => openPage('edit', r._id)}
             aria-label={`Edit ${r.name}`}
             className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
           >
@@ -126,30 +128,25 @@ export default function AdminCategoriesPage() {
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <SeoHead title="Categories — Tummala Admin" />
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-espresso-900">Categories</h1>
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Add Category
-        </Button>
-      </div>
-
-      <DataTable columns={columns} data={categories} isLoading={isLoading} emptyTitle="No categories" />
-
-      <Dialog
-        open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditing(null);
-        }}
-        title={editing ? 'Edit Category' : 'Create Category'}
-      >
+  usePageDraft(action, id, editing, (record) =>
+    record ? initializeEdit(record) : initializeCreate()
+  );
+  if (action === 'edit' && !editing) return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'add' || action === 'edit')
+    return (
+      <ActionPage onBack={back} title={editing ? 'Edit Category' : 'Create Category'}>
         <form onSubmit={handleSave} className="space-y-4">
-          <Input label="Category Name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <Input label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Input
+            label="Category Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+          <Input
+            label="Description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
           <label className="flex items-center gap-2 text-sm text-espresso-800">
             <input
               type="checkbox"
@@ -160,13 +157,34 @@ export default function AdminCategoriesPage() {
             Active in storefront
           </label>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => back()}>
+              Cancel
+            </Button>
             <Button type="submit" variant="primary" isLoading={creating || updating}>
               {editing ? 'Save Changes' : 'Create'}
             </Button>
           </div>
         </form>
-      </Dialog>
+      </ActionPage>
+    );
+
+  return (
+    <div className="space-y-6">
+      <SeoHead title="Categories — Tummala Admin" />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-espresso-900">Categories</h1>
+        <Button variant="primary" size="sm" onClick={() => openPage('add')}>
+          <Plus className="h-4 w-4" />
+          Add Category
+        </Button>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={categories}
+        isLoading={isLoading}
+        emptyTitle="No categories"
+      />
 
       <Dialog
         open={Boolean(deleteTarget)}
@@ -175,8 +193,12 @@ export default function AdminCategoriesPage() {
         description={`Delete category "${deleteTarget?.name}"?`}
       >
         <div className="flex justify-end gap-2 pt-3">
-          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>Delete</Button>
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>
+            Delete
+          </Button>
         </div>
       </Dialog>
     </div>

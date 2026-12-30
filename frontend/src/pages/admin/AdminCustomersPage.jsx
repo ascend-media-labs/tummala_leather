@@ -1,20 +1,25 @@
+import ActionPage, {
+  useActionPage,
+  RecordUnavailable,
+} from '../../components/common/ActionPage.jsx';
 import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, DataTable, Drawer, Input, Pagination } from '../../components/common/index.js';
+import { Badge, Button, DataTable, Input, Pagination } from '../../components/common/index.js';
 import {
   useGetAdminCustomerDetailQuery,
   useGetAdminCustomersQuery,
 } from '../../features/admin/adminApi.js';
 import { exportToCsv } from '../../utils/exportCsv.js';
 
-function CustomerOrdersDrawer({ customerId, onClose }) {
+function CustomerOrdersPage({ customerId, onClose }) {
   const { data, isLoading } = useGetAdminCustomerDetailQuery(customerId, { skip: !customerId });
   const customer = data?.data?.customer;
+  if (!isLoading && !customer) return <RecordUnavailable back={onClose} />;
   const orders = data?.data?.orders || [];
 
   return (
-    <Drawer open={Boolean(customerId)} onClose={onClose} title={customer?.name || 'Customer'}>
+    <ActionPage onBack={onClose} title={customer?.name || 'Customer'}>
       {isLoading ? (
         <p className="text-sm text-espresso-700">Loading customer history...</p>
       ) : (
@@ -29,7 +34,10 @@ function CustomerOrdersDrawer({ customerId, onClose }) {
             </p>
             <ul className="space-y-2">
               {orders.map((o) => (
-                <li key={o._id} className="flex justify-between rounded-xl border border-beige-200 p-3">
+                <li
+                  key={o._id}
+                  className="flex justify-between rounded-xl border border-beige-200 p-3"
+                >
                   <span>{o.orderNumber}</span>
                   <Badge variant="tan">{o.status}</Badge>
                 </li>
@@ -38,14 +46,14 @@ function CustomerOrdersDrawer({ customerId, onClose }) {
           </div>
         </div>
       )}
-    </Drawer>
+    </ActionPage>
   );
 }
 
 export default function AdminCustomersPage() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(null);
+  const { action, id, openPage, back } = useActionPage();
 
   const { data, isLoading } = useGetAdminCustomersQuery({ q, page });
   const customers = data?.data?.customers || [];
@@ -58,19 +66,24 @@ export default function AdminCustomersPage() {
     {
       key: 'verified',
       header: 'Verified',
-      render: (r) => <Badge variant={r.isEmailVerified ? 'sage' : 'default'}>{r.isEmailVerified ? 'Yes' : 'Pending'}</Badge>,
+      render: (r) => (
+        <Badge variant={r.isEmailVerified ? 'sage' : 'default'}>
+          {r.isEmailVerified ? 'Yes' : 'Pending'}
+        </Badge>
+      ),
     },
     {
       key: 'actions',
       header: 'History',
       render: (r) => (
-        <Button variant="secondary" size="sm" onClick={() => setSelectedId(r._id)}>
+        <Button variant="secondary" size="sm" onClick={() => openPage('view', r._id)}>
           View Orders
         </Button>
       ),
     },
   ];
 
+  if (action === 'view' && id) return <CustomerOrdersPage customerId={id} onClose={back} />;
   return (
     <div className="space-y-6">
       <SeoHead title="Customers — Tummala Admin" />
@@ -79,11 +92,13 @@ export default function AdminCustomersPage() {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => exportToCsv('tummala-customers.csv', customers, [
-            { key: 'name', label: 'Name' },
-            { key: 'email', label: 'Email' },
-            { key: 'phone', label: 'Phone' },
-          ])}
+          onClick={() =>
+            exportToCsv('tummala-customers.csv', customers, [
+              { key: 'name', label: 'Name' },
+              { key: 'email', label: 'Email' },
+              { key: 'phone', label: 'Phone' },
+            ])
+          }
         >
           <Download className="h-4 w-4" />
           Export CSV
@@ -102,9 +117,17 @@ export default function AdminCustomersPage() {
         />
       </div>
 
-      <DataTable columns={columns} data={customers} isLoading={isLoading} emptyTitle="No customers yet" />
-      <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={setPage} />
-      <CustomerOrdersDrawer customerId={selectedId} onClose={() => setSelectedId(null)} />
+      <DataTable
+        columns={columns}
+        data={customers}
+        isLoading={isLoading}
+        emptyTitle="No customers yet"
+      />
+      <Pagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
