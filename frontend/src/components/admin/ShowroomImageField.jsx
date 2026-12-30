@@ -1,3 +1,4 @@
+import { prepareBannerImage } from './prepareBannerImage.js';
 ﻿import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Upload, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -12,6 +13,7 @@ export default function ShowroomImageField({
   onChange,
   onBusy,
   required = false,
+  maxWidth,
 }) {
   const id = useId();
   const urlInput = useRef(null);
@@ -24,8 +26,8 @@ export default function ShowroomImageField({
   const invalid = value && fieldError('imageUrl', value, '');
 
   useEffect(() => {
-    const failed = required && value && failedUrl === value;
-    const waiting = required && value && value !== loadedUrl;
+    const failed = (required || maxWidth) && value && failedUrl === value;
+    const waiting = (required || maxWidth) && value && value !== loadedUrl;
     urlInput.current.setCustomValidity(
       invalid ||
         (failed
@@ -34,7 +36,7 @@ export default function ShowroomImageField({
             ? 'Wait for the preview to load.'
             : '')
     );
-  }, [invalid, failedUrl, loadedUrl, value, required]);
+  }, [invalid, failedUrl, loadedUrl, value, required, maxWidth]);
 
   function change(url) {
     setFailedUrl('');
@@ -58,7 +60,7 @@ export default function ShowroomImageField({
       const preview = new Image();
       preview.src = local;
       await preview.decode();
-      const url = await upload(file).unwrap();
+      const url = await upload(maxWidth ? await prepareBannerImage(preview, maxWidth) : file).unwrap();
       change(url);
       toast.success('Image uploaded. Save to publish.');
     } catch (err) {

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { storyFor } from '../../features/customer/atelierContent.js';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Breadcrumbs, Card } from '../../components/common/index.js';
@@ -32,10 +34,13 @@ export default function AboutPage() {
                 className="mt-5 max-h-96 w-full rounded-xl object-cover"
               />
             )}
-            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-espresso-700 sm:text-base">
-              {about?.story ||
-                'Tummala Group crafts timeless, pastel-inspired full-grain leather bags, wallets, and belts.'}
+            <p className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-espresso-700 sm:text-base">
+              {storyFor(about)}
             </p>
+            <div className="mt-6 flex flex-wrap gap-5 text-sm font-medium underline underline-offset-4">
+              <Link to="/shop">{copy.shopCollection}</Link>
+              <Link to="/contact">{copy.askTeam}</Link>
+            </div>
           </>
         )}
       </Card>

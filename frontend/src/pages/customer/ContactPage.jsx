@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Breadcrumbs, Card } from '../../components/common/index.js';
@@ -8,6 +9,8 @@ export default function ContactPage() {
 
   const { data, isLoading } = useGetPublicCmsQuery();
   const contact = data?.data?.contactInfo;
+  const email = contact?.email || 'support@tummalagroup.com';
+  const whatsApp = data?.data?.socialLinks?.whatsappNumber?.replace(/\D/g, '');
 
   return (
     <div className="py-10">
@@ -16,6 +19,8 @@ export default function ContactPage() {
 
       <Card className="mt-6 p-8 sm:p-10">
         <h1 className="text-3xl font-semibold text-espresso-900">{copy.contactAtelier}</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-espresso-700">{copy.productAdvice}</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-espresso-700">{copy.orderSupport}</p>
         {isLoading ? (
           <p className="mt-4 text-sm text-espresso-700">{copy.loadingContactDetails}</p>
         ) : (
@@ -25,15 +30,26 @@ export default function ContactPage() {
                 {copy.email}
               </p>
               <p className="mt-1 text-espresso-900">
-                {contact?.email || 'support@tummalagroup.com'}
+                <a className="break-all underline" href={`mailto:${email}`}>
+                  {email}
+                </a>
               </p>
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
-                {copy.phone}
-              </p>
-              <p className="mt-1 text-espresso-900">{contact?.phone || 'Available via WhatsApp'}</p>
-            </div>
+            {(contact?.phone || whatsApp) && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider">{copy.phone}</p>
+                {contact?.phone && (
+                  <a className="mt-1 block underline" href={`tel:${contact.phone}`}>
+                    {contact.phone}
+                  </a>
+                )}
+                {whatsApp && (
+                  <a className="mt-1 block underline" href={`https://wa.me/${whatsApp}`}>
+                    WhatsApp
+                  </a>
+                )}
+              </div>
+            )}
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
                 {copy.location}
@@ -50,6 +66,11 @@ export default function ContactPage() {
             </div>
           </div>
         )}
+        <div className="mt-7 flex flex-wrap gap-5 border-t border-beige-200 pt-5 text-sm underline underline-offset-4">
+          <Link to="/track-order">{copy.trackOrder}</Link>
+          <Link to="/returns-policy">{copy.returns}</Link>
+          <Link to="/faqs">{copy.faqs}</Link>
+        </div>
       </Card>
     </div>
   );

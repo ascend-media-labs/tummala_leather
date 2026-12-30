@@ -1,3 +1,4 @@
+import { policyFor, policies } from '../../features/customer/atelierContent.js';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import SeoHead from '../../components/common/SeoHead.jsx';
@@ -9,7 +10,9 @@ export default function PolicyPage({ policyKey = 'returnPolicy' }) {
 
   const { data, isLoading } = useGetPublicCmsQuery();
   const title = copy[policyKey] || 'Policy';
-  const content = data?.data?.legalPolicies?.[policyKey];
+  const saved = data?.data?.legalPolicies?.[policyKey];
+  const content = policyFor(policyKey, saved);
+  const isDefault = !saved?.trim() || saved.trim().startsWith('[Placeholder');
   const versions = (data?.data?.legalPolicyVersions || []).filter((v) => v.policyKey === policyKey);
   const latestVersion = versions.length > 0 ? versions[versions.length - 1] : null;
 
@@ -32,7 +35,7 @@ export default function PolicyPage({ policyKey = 'returnPolicy' }) {
       <Card className="mt-6 p-8 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-semibold text-espresso-900">{title}</h1>
-          {latestVersion && (
+          {!isDefault && latestVersion && (
             <Badge variant="tan">
               v{latestVersion.version} {copy.updated}{' '}
               {new Date(latestVersion.updatedAt).toLocaleDateString('en-IN')}
@@ -40,24 +43,33 @@ export default function PolicyPage({ policyKey = 'returnPolicy' }) {
           )}
         </div>
 
-        <div className="mt-4 rounded-xl border border-beige-200 bg-ivory-100 p-3 text-xs text-espresso-700">
-          {copy.notePlaceholdersSuchAsBusinessRegistration}
-        </div>
-
         {isLoading ? (
           <p className="mt-4 text-sm text-espresso-700">{copy.loadingPolicy}</p>
         ) : (
-          <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-espresso-700">
-            {content || 'Policy details can be configured via Admin CMS.'}
-          </p>
+          <div className="mt-6 max-w-3xl space-y-6 text-sm leading-7 text-espresso-700 sm:text-base">
+            {content.split(/\n\s*\n/).map((paragraph, index) => {
+              const [heading, ...lines] = paragraph.split('\n');
+              return content === policies[policyKey] ? (
+                <section key={index}>
+                  <h2 className="mb-1 text-xl font-semibold">{heading}</h2>
+                  <p>{lines.join(' ')}</p>
+                </section>
+              ) : (
+                <p key={index} className="whitespace-pre-line">
+                  {paragraph}
+                </p>
+              );
+            })}
+          </div>
         )}
 
-        <div className="mt-8 border-t border-beige-200 pt-5 text-xs text-espresso-700">
-          {copy.needToManageYourConsentOr}{' '}
-          <Link to="/privacy-center" className="font-medium text-leather-600 underline">
-            {copy.visitThePrivacyConsentCenter}
-          </Link>
-          .
+        <div className="mt-8 flex flex-wrap gap-5 border-t border-beige-200 pt-5 text-sm font-medium underline underline-offset-4">
+          <Link to="/contact">{copy.contactUs}</Link>
+          {['cookiePolicy', 'privacyPolicy'].includes(policyKey) ? (
+            <Link to="/privacy-center">{copy.visitThePrivacyConsentCenter}</Link>
+          ) : (
+            <Link to="/track-order">{copy.trackOrder}</Link>
+          )}
         </div>
       </Card>
     </div>

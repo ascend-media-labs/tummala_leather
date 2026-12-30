@@ -202,7 +202,9 @@
     "home": "Home",
     "aboutUs": "About Us",
     "loadingStory": "Loading story...",
-    "ourHeritage": "Our Heritage"
+    "ourHeritage": "Our Heritage",
+    "shopCollection": "Explore the collection",
+    "askTeam": "Ask our team"
   },
   "AccountAddresses": {
     "savedAddresses": "Saved Addresses",
@@ -329,7 +331,12 @@
     "email": "Email",
     "phone": "Phone",
     "location": "Location",
-    "hours": "Hours"
+    "hours": "Hours",
+    "productAdvice": "Looking for a bag that fits your laptop, the right belt size or advice on caring for leather? Send us the product name or link and tell us what you need.",
+    "orderSupport": "For an order, delivery or return, include your order number and a brief description. Please leave out passwords, one-time codes and card details.",
+    "trackOrder": "Track an order",
+    "returns": "Returns & refunds",
+    "faqs": "Frequently asked questions"
   },
   "Faq": {
     "home": "Home",
@@ -517,10 +524,10 @@
     "cookiePolicy": "Cookie Policy",
     "home": "Home",
     "updated": "• Updated",
-    "notePlaceholdersSuchAsBusinessRegistration": "Note: Placeholders (such as business registration, GSTIN, grievance contact, and committed timelines) are configurable in Admin CMS and should be reviewed against applicable Indian legal requirements before publication.",
     "loadingPolicy": "Loading policy...",
-    "needToManageYourConsentOr": "Need to manage your consent or submit a data privacy request?",
-    "visitThePrivacyConsentCenter": "Visit the Privacy & Consent Center"
+    "visitThePrivacyConsentCenter": "Visit the Privacy & Consent Center",
+    "contactUs": "Contact us",
+    "trackOrder": "Track an order"
   },
   "PrivacyCenter": {
     "home": "Home",

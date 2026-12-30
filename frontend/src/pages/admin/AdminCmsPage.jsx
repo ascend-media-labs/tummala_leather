@@ -1,3 +1,4 @@
+import { storyFor, policyFor, policies } from '../../features/customer/atelierContent.js';
 import ShowroomImageField from '../../components/admin/ShowroomImageField.jsx';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -116,7 +117,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       announcementActive: s.announcementBar?.isActive !== false,
       logoUrl: s.logo?.url || '',
       aboutHeading: s.aboutUs?.heading || '',
-      aboutStory: s.aboutUs?.story || '',
+      aboutStory: storyFor(s.aboutUs),
       aboutImage: s.aboutUs?.imageUrl || '',
       hours: s.contactInfo?.hours || '',
       contactEmail: s.contactInfo?.email || '',
@@ -126,12 +127,12 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
       whatsappNumber: s.socialLinks?.whatsappNumber || '',
       footerDescription: s.footerContent?.description || '',
       copyrightText: s.footerContent?.copyrightText || '',
-      privacyPolicy: s.legalPolicies?.privacyPolicy || '',
-      termsOfService: s.legalPolicies?.termsOfService || '',
-      shippingPolicy: s.legalPolicies?.shippingPolicy || '',
-      returnPolicy: s.legalPolicies?.returnPolicy || '',
-      cancellationPolicy: s.legalPolicies?.cancellationPolicy || '',
-      cookiePolicy: s.legalPolicies?.cookiePolicy || '',
+      privacyPolicy: policyFor('privacyPolicy', s.legalPolicies?.privacyPolicy),
+      termsOfService: policyFor('termsOfService', s.legalPolicies?.termsOfService),
+      shippingPolicy: policyFor('shippingPolicy', s.legalPolicies?.shippingPolicy),
+      returnPolicy: policyFor('returnPolicy', s.legalPolicies?.returnPolicy),
+      cancellationPolicy: policyFor('cancellationPolicy', s.legalPolicies?.cancellationPolicy),
+      cookiePolicy: policyFor('cookiePolicy', s.legalPolicies?.cookiePolicy),
       policyVersionNote: '',
     });
     if (s.hero3d) {
@@ -197,15 +198,10 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
           description: cms.footerDescription,
           copyrightText: cms.copyrightText,
         },
-        legalPolicies: {
-          privacyPolicy: cms.privacyPolicy,
-          termsOfService: cms.termsOfService,
-          shippingPolicy: cms.shippingPolicy,
-          returnPolicy: cms.returnPolicy,
-          cancellationPolicy: cms.cancellationPolicy,
-          cookiePolicy: cms.cookiePolicy,
-        },
-        policyVersionNote: cms.policyVersionNote || 'Updated via Admin CMS',
+        ...(activeTab === 'legal' && {
+          legalPolicies: Object.fromEntries(Object.keys(policies).map(key => [key, cms[key]])),
+          policyVersionNote: cms.policyVersionNote || 'Updated via Admin CMS',
+        }),
         hero3d: hero3dConfig,
       }).unwrap();
       refetchSettings();
@@ -579,7 +575,7 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
                 <Input label="Logo URL (optional override)" value={cms.logoUrl} onChange={(e) => setCms({ ...cms, logoUrl: e.target.value })} />
                 <Input label="About Us Image URL" value={cms.aboutImage} onChange={(e) => setCms({ ...cms, aboutImage: e.target.value })} />
                 <Input label="About Us Heading" value={cms.aboutHeading} onChange={(e) => setCms({ ...cms, aboutHeading: e.target.value })} />
-                <Input label="About Us Story" value={cms.aboutStory} onChange={(e) => setCms({ ...cms, aboutStory: e.target.value })} />
+                <label className="block text-sm">About Us Story<textarea rows={8} className="mt-1 w-full rounded-lg border p-3" value={cms.aboutStory} onChange={(e) => setCms({ ...cms, aboutStory: e.target.value })} /></label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input label="Contact Email" value={cms.contactEmail} onChange={(e) => setCms({ ...cms, contactEmail: e.target.value })} />
                   <Input label="Contact Phone" value={cms.contactPhone} onChange={(e) => setCms({ ...cms, contactPhone: e.target.value })} />
@@ -600,12 +596,12 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
               <>
                 <Input label="Footer Description" value={cms.footerDescription} onChange={(e) => setCms({ ...cms, footerDescription: e.target.value })} />
                 <Input label="Copyright Text" value={cms.copyrightText} onChange={(e) => setCms({ ...cms, copyrightText: e.target.value })} />
-                <Input label="Privacy Policy" value={cms.privacyPolicy} onChange={(e) => setCms({ ...cms, privacyPolicy: e.target.value })} />
-                <Input label="Terms and Conditions" value={cms.termsOfService} onChange={(e) => setCms({ ...cms, termsOfService: e.target.value })} />
-                <Input label="Shipping Policy" value={cms.shippingPolicy} onChange={(e) => setCms({ ...cms, shippingPolicy: e.target.value })} />
-                <Input label="Return and Refund Policy" value={cms.returnPolicy} onChange={(e) => setCms({ ...cms, returnPolicy: e.target.value })} />
-                <Input label="Cancellation Policy" value={cms.cancellationPolicy} onChange={(e) => setCms({ ...cms, cancellationPolicy: e.target.value })} />
-                <Input label="Cookie Policy" value={cms.cookiePolicy} onChange={(e) => setCms({ ...cms, cookiePolicy: e.target.value })} />
+                {Object.keys(policies).map(key => (
+                  <label key={key} className="block text-sm font-medium">
+                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, c=>c.toUpperCase())}
+                    <textarea rows={8} className="mt-1 w-full rounded-lg border p-3 font-normal" value={cms[key]} onChange={e=>setCms({...cms,[key]:e.target.value})} />
+                  </label>
+                ))}
                 <Input
                   label="Version Change Note"
                   value={cms.policyVersionNote}
@@ -766,11 +762,28 @@ export default function AdminCmsPage({ title = 'CMS & Social Commerce' }) {
             <div className="min-w-0 space-y-2">
               <ShowroomImageField
                 label="Banner image URL"
+                maxWidth={bannerForm.placement === 'promo_strip' ? undefined : 1920}
                 required
                 value={bannerForm.imageUrl}
                 onBusy={setUploadingImage}
                 onChange={(url) => setBannerForm((prev) => ({ ...prev, imageUrl: url }))}
               />
+              {bannerForm.placement !== 'promo_strip' && (
+                <>
+                  <p className="text-xs leading-5 text-stone-600">
+                    Use 1920 x 700 px for every desktop slide (JPG, sRGB, 72 dpi, under 500 KB).
+                    Keep key details in the centre 1600 x 600 px, clear of the arrows and dots.
+                  </p>
+                  <ShowroomImageField
+                    label="Mobile image URL (optional, 1080 x 1350 px)"
+                    maxWidth={1080}
+                    value={bannerForm.image?.mobileUrl}
+                    onBusy={setUploadingImage}
+                    onChange={(mobileUrl) => setBannerForm(prev => ({ ...prev, image: { ...prev.image, mobileUrl } }))}
+                  />
+                  <p className="text-xs text-stone-600">Leave blank to use the desktop image on mobile.</p>
+                </>
+              )}
               {bannerForm.placement !== 'collection' && (
                 <p className="text-xs text-stone-600">
                   Enable hero banners and promo strips in Storefront Editor under Homepage.
