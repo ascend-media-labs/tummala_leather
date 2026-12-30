@@ -341,7 +341,10 @@ export const applyCartCoupon = asyncHandler(async (req, res) => {
   }
 
   const current = await revalidateAndSummarizeCart(cart);
-  await validateCouponForItems(code, current.items, current.summary.subtotalPaise);
+  await validateCouponForItems(code, current.items, current.summary.subtotalPaise, {
+    userId: req.user?._id,
+    userEmail: req.user?.email,
+  });
 
   cart.appliedCouponCode = code;
   await cart.save();

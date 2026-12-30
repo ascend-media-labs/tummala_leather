@@ -1,5 +1,5 @@
 import { Cart, Product, SiteSettings } from '../models/index.js';
-import { validateCouponForItems } from './coupon.service.js';
+import { findBestAutomaticCoupon, validateCouponForItems } from './coupon.service.js';
 
 const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 199900;
 const DEFAULT_SHIPPING_FEE_PAISE = 9900;
@@ -92,12 +92,16 @@ export async function revalidateAndSummarizeCart(cartDoc) {
   const subtotalPaise = validItems.reduce((sum, i) => sum + i.lineTotalPaise, 0);
 
   let discountPaise = 0;
+  let freeShippingFromCoupon = false;
   let appliedCouponCode = cartDoc.appliedCouponCode || null;
 
   if (appliedCouponCode && validItems.length > 0) {
     try {
-      const couponRes = await validateCouponForItems(appliedCouponCode, validItems, subtotalPaise);
+      const couponRes = await validateCouponForItems(appliedCouponCode, validItems, subtotalPaise, {
+        userId: cartDoc.user,
+      });
       discountPaise = couponRes.discountPaise;
+      freeShippingFromCoupon = Boolean(couponRes.freeShipping);
     } catch (err) {
       appliedCouponCode = null;
       notices.push(err.message);
@@ -112,6 +116,15 @@ export async function revalidateAndSummarizeCart(cartDoc) {
       cartDoc.appliedCouponCode = null;
       await cartDoc.save();
     }
+  } else if (!appliedCouponCode && validItems.length > 0) {
+    const autoRes = await findBestAutomaticCoupon(validItems, subtotalPaise, {
+      userId: cartDoc.user,
+    });
+    if (autoRes) {
+      appliedCouponCode = autoRes.coupon.code;
+      discountPaise = autoRes.discountPaise;
+      freeShippingFromCoupon = Boolean(autoRes.freeShipping);
+    }
   }
 
   const settings = await SiteSettings.findOne({ key: 'default' }).lean();
@@ -121,7 +134,11 @@ export async function revalidateAndSummarizeCart(cartDoc) {
 
   const netSubtotal = Math.max(0, subtotalPaise - discountPaise);
   const shippingFeePaise =
-    validItems.length === 0 ? 0 : netSubtotal >= freeThreshold ? 0 : defaultFee;
+    validItems.length === 0 || freeShippingFromCoupon
+      ? 0
+      : netSubtotal >= freeThreshold
+      ? 0
+      : defaultFee;
 
   const grandTotalPaise = netSubtotal + shippingFeePaise;
   const itemCount = validItems.reduce((sum, i) => sum + i.quantity, 0);
