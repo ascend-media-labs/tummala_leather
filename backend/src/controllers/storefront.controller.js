@@ -1,3 +1,5 @@
+import { sendMail } from '../services/email.service.js';
+import { contactEmail } from '../validators/storefront.validator.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -150,4 +152,28 @@ export const getPublicCmsContent = asyncHandler(async (_req, res) => {
       'CMS content fetched'
     )
   );
+});
+
+export const sendContactMessage = asyncHandler(async (req, res) => {
+  if (!isDbReady()) throw new ApiError(503, 'Contact service unavailable.');
+  const settings = await SiteSettings.findOne({ key: 'default' }).lean();
+  const recipient = contactEmail.safeParse(
+    settings?.contactInfo?.email || 'support@tummalagroup.com'
+  );
+  if (!recipient.success) throw new ApiError(503, 'Contact service unavailable.');
+  const { name, email, phone, subject, message } = req.body;
+  const result = await sendMail({
+    to: recipient.data,
+    replyTo: email,
+    subject: 'Website enquiry - ' + subject,
+    text: [
+      'Name: ' + name,
+      'Email: ' + email,
+      'Phone: ' + (phone || 'Not provided'),
+      '',
+      message,
+    ].join('\n'),
+  }).catch(() => null);
+  if (!result?.delivered) throw new ApiError(503, 'Message could not be sent.');
+  return res.status(200).json(new ApiResponse(200, {}, 'Message sent.'));
 });

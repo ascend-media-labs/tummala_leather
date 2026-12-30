@@ -10,6 +10,9 @@ export const storefrontApi = baseApi.injectEndpoints({
       query: () => '/storefront/cms',
       providesTags: ['Storefront'],
     }),
+    sendContactMessage: builder.mutation({
+      query: (body) => ({ url: '/storefront/contact', method: 'POST', body }),
+    }),
     subscribeNewsletter: builder.mutation({
       query: (body) => ({
         url: '/storefront/newsletter',
@@ -75,6 +78,7 @@ export const storefrontApi = baseApi.injectEndpoints({
 export const {
   useGetHomepageDataQuery,
   useGetPublicCmsQuery,
+  useSendContactMessageMutation,
   useSubscribeNewsletterMutation,
   useGetAdminBannersQuery,
   useCreateBannerMutation,

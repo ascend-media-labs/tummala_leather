@@ -41,3 +41,32 @@ export const newsletterSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
   source: z.string().trim().max(40).optional(),
 });
+
+export const contactEmail = z.string().trim().email().max(254);
+export const contactSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter your name.')
+    .max(100)
+    .regex(/^[^\r\n]+$/),
+  email: contactEmail,
+  phone: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^\+?[0-9 ()-]+$/)
+    .refine(
+      (value) => /^[0-9]{7,15}$/.test(value.replace(/\D/g, '')),
+      'Enter a valid phone number.'
+    )
+    .optional()
+    .or(z.literal('')),
+  subject: z
+    .string()
+    .trim()
+    .min(1, 'Enter a subject.')
+    .max(120)
+    .regex(/^[^\r\n]+$/),
+  message: z.string().trim().min(1, 'Enter your message.').max(2000),
+});

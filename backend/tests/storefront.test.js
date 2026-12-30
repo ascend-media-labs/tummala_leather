@@ -1,8 +1,9 @@
+import * as mail from '../src/services/email.service.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import * as db from '../src/config/db.js';
-import { AuditLog, User } from '../src/models/index.js';
+import { AuditLog, SiteSettings, User } from '../src/models/index.js';
 import { signAccessToken } from '../src/utils/tokens.js';
 
 afterEach(() => {
@@ -106,5 +107,46 @@ describe('Storefront Home & Admin Banner APIs', () => {
         before: expect.objectContaining({ title: 'New collection' }),
       })
     );
+  });
+});
+
+describe('Storefront contact form', () => {
+  const body = {
+    name: 'Test Buyer',
+    email: 'buyer@example.com',
+    subject: 'Belt size',
+    message: 'Can you help me choose a belt?',
+  };
+  const submit = (payload) => request(app).post('/api/v1/storefront/contact').send(payload);
+  function setup() {
+    vi.spyOn(db, 'isDbReady').mockReturnValue(true);
+    vi.spyOn(SiteSettings, 'findOne').mockReturnValue({
+      lean: async () => ({ contactInfo: { email: 'shop@example.com' } }),
+    });
+    return vi.spyOn(mail, 'sendMail').mockResolvedValue({ delivered: true });
+  }
+  it('sends plain text to the configured shop with a customer reply address', async () => {
+    const send = setup();
+    expect((await submit({ ...body, to: 'other@example.com' })).status).toBe(200);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'shop@example.com',
+        replyTo: body.email,
+        text: expect.stringContaining(body.message),
+      })
+    );
+  });
+  it('rejects empty messages and invalid phone numbers', async () => {
+    const send = setup();
+    expect((await submit({ ...body, message: '  ' })).status).toBe(400);
+    expect((await submit({ ...body, phone: '123' })).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('reports missing or failed SMTP instead of claiming success', async () => {
+    setup()
+      .mockResolvedValueOnce({ delivered: false })
+      .mockRejectedValueOnce(new Error('SMTP failed'));
+    expect((await submit(body)).status).toBe(503);
+    expect((await submit(body)).status).toBe(503);
   });
 });

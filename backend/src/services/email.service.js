@@ -22,7 +22,7 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendMail({ to, subject, html, text }) {
+export async function sendMail({ to, subject, html, text, replyTo }) {
   const mailer = getTransporter();
   if (!mailer) {
     if (env.nodeEnv !== 'test') {
@@ -33,6 +33,7 @@ export async function sendMail({ to, subject, html, text }) {
 
   const info = await mailer.sendMail({
     from: env.smtp.from,
+    replyTo,
     to,
     subject,
     text,
