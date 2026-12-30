@@ -2,13 +2,21 @@ import CartItemImage from './CartItemImage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Trash2 } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Drawer from '../common/Drawer.jsx';
 import Button from '../common/Button.jsx';
 import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
-import { removeGuestItem, selectGuestCartItems } from '../../features/customer/guestCartSlice.js';
-import { useGetCartQuery, useRemoveFromCartMutation } from '../../features/customer/catalogApi.js';
+import {
+  removeGuestItem,
+  selectGuestCartItems,
+  updateGuestItemQty,
+} from '../../features/customer/guestCartSlice.js';
+import {
+  useGetCartQuery,
+  useRemoveFromCartMutation,
+  useUpdateCartQuantityMutation,
+} from '../../features/customer/catalogApi.js';
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
@@ -25,6 +33,7 @@ export default function CartDrawer({ open, onClose }) {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const guestItems = useSelector(selectGuestCartItems);
   const { data } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const [updateCartQuantity] = useUpdateCartQuantityMutation();
   const [removeFromCart] = useRemoveFromCartMutation();
 
   const items = isAuthenticated ? data?.data?.items || [] : guestItems;
@@ -32,6 +41,22 @@ export default function CartDrawer({ open, onClose }) {
     ? data?.data?.summary?.subtotalPaise || 0
     : guestItems.reduce((sum, i) => sum + (i.unitPricePaise || 0) * i.quantity, 0);
   const count = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  const handleQtyChange = async (sku, nextQty) => {
+    if (nextQty < 1) {
+      await handleRemove(sku);
+      return;
+    }
+    if (!isAuthenticated) {
+      dispatch(updateGuestItemQty({ variantSku: sku, quantity: nextQty }));
+      return;
+    }
+    try {
+      await updateCartQuantity({ variantSku: sku, quantity: nextQty }).unwrap();
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update quantity');
+    }
+  };
 
   const handleRemove = async (sku) => {
     if (!isAuthenticated) {
@@ -97,11 +122,34 @@ export default function CartDrawer({ open, onClose }) {
                   {item.product?.name || item.productName || item.variantSku}
                 </Link>
                 <p className="mt-0.5 text-xs text-espresso-700">
-                  {copy.sku} {item.variantSku} {copy.qty} {item.quantity}
+                  {copy.sku} {item.variantSku}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-espresso-900">
-                  {formatInr((item.unitPricePaise || 0) * item.quantity)}
-                </p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center rounded-full border border-beige-300 bg-ivory-50">
+                    <button
+                      type="button"
+                      onClick={() => handleQtyChange(item.variantSku, item.quantity - 1)}
+                      aria-label={`Decrease ${item.variantSku} quantity`}
+                      className="px-2 py-1 text-espresso-800 transition-colors hover:text-leather-600"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="min-w-[20px] text-center text-xs font-semibold text-espresso-900">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleQtyChange(item.variantSku, item.quantity + 1)}
+                      aria-label={`Increase ${item.variantSku} quantity`}
+                      className="px-2 py-1 text-espresso-800 transition-colors hover:text-leather-600"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold text-espresso-900">
+                    {formatInr((item.unitPricePaise || 0) * item.quantity)}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
