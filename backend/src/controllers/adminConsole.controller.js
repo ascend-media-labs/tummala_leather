@@ -25,6 +25,52 @@ import {
   User,
 } from '../models/index.js';
 
+function getIsoWeekKey(dateInput) {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return 'unknown';
+  const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function buildSalesSeries(orders, keyFn, limitCount) {
+  const buckets = new Map();
+  for (const ord of orders) {
+    const dt = new Date(ord.createdAt);
+    if (Number.isNaN(dt.getTime())) continue;
+    const key = keyFn(dt);
+    const cur = buckets.get(key) || { label: key, revenuePaise: 0, discountsPaise: 0, orders: 0 };
+    cur.revenuePaise += Number(ord.pricing?.grandTotalPaise || 0);
+    cur.discountsPaise += Number(ord.pricing?.discountPaise || 0);
+    cur.orders += 1;
+    buckets.set(key, cur);
+  }
+  const sorted = Array.from(buckets.values())
+    .sort((a, b) => a.label.localeCompare(b.label))
+    .slice(-limitCount);
+
+  return sorted.map((b, idx) => {
+    const revenueInr = Math.round(b.revenuePaise / 100);
+    const discountsInr = Math.round(b.discountsPaise / 100);
+    const profitInr = Math.max(0, Math.round((revenueInr - discountsInr) * 0.35));
+    const prevRev = idx > 0 ? Math.round(sorted[idx - 1].revenuePaise / 100) : 0;
+    const growthPct =
+      idx === 0 ? 0 : prevRev > 0 ? Math.round(((revenueInr - prevRev) / prevRev) * 100) : revenueInr > 0 ? 100 : 0;
+    return {
+      label: b.label,
+      month: b.label,
+      revenueInr,
+      discountsInr,
+      profitInr,
+      orders: b.orders,
+      growthPct,
+    };
+  });
+}
+
 export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
   if (!isDbReady()) {
     return res.status(200).json(
@@ -60,9 +106,12 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
             refundsCount: 0,
           },
           salesTrend: [],
+          salesByPeriod: { daily: [], weekly: [], monthly: [], yearly: [] },
           categoryPerformance: [],
           topSellingCategories: [],
           orderDistribution: [],
+          paymentMethodDistribution: [],
+          customerGrowth: [],
           topSellingProducts: [],
           lowStockProducts: [],
           outOfStockProducts: [],
@@ -85,6 +134,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     capturedPaymentsAgg,
     successfulPaymentsCount,
     failedPaymentsCount,
+    allPayments,
     refundsAgg,
     totalOrders,
     pendingOrders,
@@ -95,7 +145,6 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     allCustomers,
     returnRequestsCount,
     refundsCount,
-    salesTrendAgg,
     orderDistAgg,
     topProductsAgg,
     allOrdersForStats,
@@ -108,6 +157,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     ]),
     Payment.countDocuments({ status: 'captured', ...dateFilter }),
     Payment.countDocuments({ status: 'failed', ...dateFilter }),
+    Payment.find(dateFilter).select('method status amountPaise').lean(),
     Refund.aggregate([
       { $match: { status: 'processed', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$amountPaise' } } },
@@ -121,19 +171,6 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     User.find({ role: 'customer' }).select('_id createdAt').lean(),
     ReturnRequest.countDocuments(dateFilter),
     Refund.countDocuments({ ...dateFilter, status: 'processed' }),
-    Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' }, ...dateFilter } },
-      {
-        $group: {
-          _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
-          revenuePaise: { $sum: '$pricing.grandTotalPaise' },
-          discountsPaise: { $sum: '$pricing.discountPaise' },
-          orders: { $sum: 1 },
-        },
-      },
-      { $sort: { _id: 1 } },
-      { $limit: 12 },
-    ]),
     Order.aggregate([
       { $match: dateFilter },
       { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -153,7 +190,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
       { $limit: 5 },
     ]),
     Order.find({ status: { $ne: 'cancelled' }, ...dateFilter })
-      .select('user items pricing createdAt')
+      .select('user items pricing paymentMethod createdAt')
       .lean(),
     Product.find({ status: { $ne: 'archived' } })
       .populate('category', 'name')
@@ -229,29 +266,65 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
 
   let returningCustomersCount = 0;
   let newCustomersCount = 0;
+  const customerMonthlyBuckets = new Map();
   for (const c of allCustomers) {
     const cnt = customerOrderCounts.get(String(c._id)) || 0;
     if (cnt >= 2) returningCustomersCount += 1;
     else newCustomersCount += 1;
+
+    const dt = new Date(c.createdAt || Date.now());
+    if (!Number.isNaN(dt.getTime())) {
+      const mKey = dt.toISOString().slice(0, 7);
+      customerMonthlyBuckets.set(mKey, (customerMonthlyBuckets.get(mKey) || 0) + 1);
+    }
   }
+
+  let runningCustTotal = 0;
+  const customerGrowth = Array.from(customerMonthlyBuckets.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-12)
+    .map(([month, newCust]) => {
+      runningCustTotal += newCust;
+      return { month, newCustomers: newCust, totalCustomers: runningCustTotal };
+    });
+
+  // Payment method distribution (from captured/created Payment records, fallback to Order.paymentMethod)
+  const paymentMethodMap = new Map();
+  if (allPayments.length > 0) {
+    for (const pay of allPayments) {
+      const label = (pay.method || 'UPI / Card').toUpperCase();
+      const cur = paymentMethodMap.get(label) || { method: label, count: 0, amountPaise: 0 };
+      cur.count += 1;
+      cur.amountPaise += Number(pay.amountPaise || 0);
+      paymentMethodMap.set(label, cur);
+    }
+  } else {
+    for (const ord of allOrdersForStats) {
+      const label = (ord.paymentMethod || 'Online').toUpperCase();
+      const cur = paymentMethodMap.get(label) || { method: label, count: 0, amountPaise: 0 };
+      cur.count += 1;
+      cur.amountPaise += Number(ord.pricing?.grandTotalPaise || 0);
+      paymentMethodMap.set(label, cur);
+    }
+  }
+  const paymentMethodDistribution = Array.from(paymentMethodMap.values()).map((pm) => ({
+    method: pm.method,
+    count: pm.count,
+    amountInr: Math.round(pm.amountPaise / 100),
+  }));
 
   const grossRevenuePaise = Math.max(totalCapturedRevenuePaise, grossOrderRevenuePaise);
   const estimatedProfitPaise = Math.max(0, Math.round(netRevenuePaise * 0.35));
   const averageOrderValuePaise =
     totalOrders > 0 ? Math.round(grossRevenuePaise / totalOrders) : 0;
 
-  const trendMapped = salesTrendAgg.map((s) => {
-    const revInr = Math.round((s.revenuePaise || 0) / 100);
-    const discInr = Math.round((s.discountsPaise || 0) / 100);
-    const profitInr = Math.max(0, Math.round((revInr - discInr) * 0.35));
-    return {
-      month: s._id,
-      revenueInr: revInr,
-      discountsInr: discInr,
-      profitInr,
-      orders: s.orders,
-    };
-  });
+  const salesByPeriod = {
+    daily: buildSalesSeries(allOrdersForStats, (dt) => dt.toISOString().slice(0, 10), 14),
+    weekly: buildSalesSeries(allOrdersForStats, (dt) => getIsoWeekKey(dt), 12),
+    monthly: buildSalesSeries(allOrdersForStats, (dt) => dt.toISOString().slice(0, 7), 12),
+    yearly: buildSalesSeries(allOrdersForStats, (dt) => String(dt.getUTCFullYear()), 6),
+  };
+  const trendMapped = salesByPeriod.monthly;
 
   let salesGrowthPct = 0;
   if (trendMapped.length >= 2) {
@@ -302,6 +375,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
           refundsCount,
         },
         salesTrend: trendMapped,
+        salesByPeriod,
         categoryPerformance: Array.from(categoryCounts.entries()).map(([category, count]) => ({
           category,
           products: count,
@@ -311,6 +385,8 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
           status: d._id,
           count: d.count,
         })),
+        paymentMethodDistribution,
+        customerGrowth,
         topSellingProducts: topProductsAgg.map((p) => ({
           name: p.name,
           unitsSold: p.unitsSold,

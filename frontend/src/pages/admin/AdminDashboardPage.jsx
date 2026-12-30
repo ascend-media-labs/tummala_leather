@@ -8,6 +8,8 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -52,10 +54,13 @@ function formatInr(paise = 0) {
 export default function AdminDashboardPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [period, setPeriod] = useState('monthly');
 
   const { data, isLoading } = useGetAdminOverviewQuery({ from, to });
   const overview = data?.data || {};
   const kpis = overview.kpis || {};
+  const activeSalesSeries =
+    overview.salesByPeriod?.[period] || overview.salesTrend || [];
 
   const primaryCards = [
     {
@@ -305,21 +310,44 @@ export default function AdminDashboardPage() {
 
       {/* Interactive Charts Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
+        {/* 1. Daily / Weekly / Monthly / Yearly Sales + Revenue & Profit Analysis */}
         <Card className="p-6 lg:col-span-7">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-espresso-900">
-              Revenue &amp; Profit Analysis (INR)
-            </h2>
-            <Badge variant={kpis.salesGrowthPct >= 0 ? 'sage' : 'danger'}>
-              {kpis.salesGrowthPct >= 0 ? '+' : ''}
-              {kpis.salesGrowthPct ?? 0}% Growth
-            </Badge>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-espresso-900">
+                Sales, Revenue &amp; Profit Analysis (INR)
+              </h2>
+              <p className="text-xs text-espresso-600">
+                Switch between Daily, Weekly, Monthly, and Yearly sales performance.
+              </p>
+            </div>
+            <div className="flex items-center gap-1 rounded-full border border-beige-200 bg-beige-100/70 p-1">
+              {[
+                { key: 'daily', label: 'Daily' },
+                { key: 'weekly', label: 'Weekly' },
+                { key: 'monthly', label: 'Monthly' },
+                { key: 'yearly', label: 'Yearly' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setPeriod(tab.key)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    period === tab.key
+                      ? 'bg-espresso-900 text-ivory-50'
+                      : 'text-espresso-700 hover:text-espresso-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={overview.salesTrend || []}>
+              <AreaChart data={activeSalesSeries}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
-                <XAxis dataKey="month" stroke="#3D281F" fontSize={11} />
+                <XAxis dataKey="label" stroke="#3D281F" fontSize={11} />
                 <YAxis stroke="#3D281F" fontSize={11} />
                 <Tooltip />
                 <Legend />
@@ -344,16 +372,46 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
 
+        {/* 2. Revenue Growth % Chart */}
         <Card className="p-6 lg:col-span-5">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Order Distribution</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-espresso-900">Revenue Growth (%)</h2>
+            <Badge variant={kpis.salesGrowthPct >= 0 ? 'sage' : 'danger'}>
+              {kpis.salesGrowthPct >= 0 ? '+' : ''}
+              {kpis.salesGrowthPct ?? 0}% Latest
+            </Badge>
+          </div>
           <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={activeSalesSeries}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
+                <XAxis dataKey="label" stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} unit="%" />
+                <Tooltip />
+                <Line
+                  type="monotone"
+                  dataKey="growthPct"
+                  name="Growth (%)"
+                  stroke="#7A4928"
+                  strokeWidth={2.5}
+                  dot={{ r: 3, fill: '#3D281F' }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 3. Order Status Distribution */}
+        <Card className="p-6 lg:col-span-4">
+          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Order Status Distribution</h2>
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={overview.orderDistribution || []}
                   dataKey="count"
                   nameKey="status"
-                  outerRadius={82}
+                  outerRadius={76}
                   stroke="#FAF7F2"
                   label={({ name, value }) => `${String(name).replace(/_/g, ' ')}: ${value}`}
                 >
@@ -367,10 +425,61 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
 
+        {/* 4. Payment Method Distribution */}
+        <Card className="p-6 lg:col-span-4">
+          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
+            Payment Method Distribution
+          </h2>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={overview.paymentMethodDistribution || []}
+                  dataKey="count"
+                  nameKey="method"
+                  innerRadius={38}
+                  outerRadius={76}
+                  stroke="#FAF7F2"
+                  label={({ method, count }) => `${method}: ${count}`}
+                >
+                  {(overview.paymentMethodDistribution || []).map((_, idx) => (
+                    <Cell key={idx} fill={PIE_COLORS[(idx + 2) % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 5. Customer Growth Chart */}
+        <Card className="p-6 lg:col-span-4">
+          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Customer Growth</h2>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={overview.customerGrowth || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
+                <XAxis dataKey="month" stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="totalCustomers"
+                  name="Total Customers"
+                  stroke="#3D281F"
+                  fill="#D6B5A5"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 6. Category-wise Sales */}
         <Card className="p-6 lg:col-span-6">
           <h2 className="mb-4 text-lg font-semibold text-espresso-900">
             {(overview.topSellingCategories || []).length > 0
-              ? 'Top-Selling Categories (₹)'
+              ? 'Category-wise Sales (₹)'
               : 'Category Catalog Breakdown'}
           </h2>
           <div className="h-56 w-full">
@@ -390,6 +499,7 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
 
+        {/* 7. Best-Selling Products */}
         <Card className="p-6 lg:col-span-6">
           <h2 className="mb-4 text-lg font-semibold text-espresso-900">
             Best-Selling Products (₹)
