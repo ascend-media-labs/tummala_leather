@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@utility storefront-width {
+  @apply mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8;
+}
+
 @theme {
   --color-ivory-50: #fdfbf8;
   --color-ivory-100: #faf7f2;

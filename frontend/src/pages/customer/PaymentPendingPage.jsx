@@ -39,7 +39,7 @@ export default function PaymentPendingPage() {
 
   if (isError || !order) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16">
+      <div className="py-16">
         <ErrorState title="Order not found" onRetry={refetch} />
       </div>
     );
@@ -118,7 +118,7 @@ export default function PaymentPendingPage() {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+    <div className="py-14">
       <SeoHead title={`Complete Payment ${order.orderNumber} — Tummala Group`} />
       <Card className="p-8 text-center">
         <Clock className="mx-auto h-12 w-12 text-leather-500" />

@@ -153,7 +153,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
     : '/shop?category=leather-belts';
 
   return (
-    <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="mt-6">
       <div className="overflow-hidden border border-beige-200 bg-ivory-50">
         {/* 1. Top Dark Leather Editorial Banner with Seamlessly Blended Leather Swatches */}
         <div className="relative flex min-h-[200px] items-center overflow-hidden border-b border-beige-200 bg-gradient-to-r from-[#5D4133] via-[#6E4D3C] to-[#563A2D] px-6 py-6 sm:min-h-[225px] sm:px-12">
@@ -190,7 +190,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
         </div>
 
         {/* 2. Interactive Collection Index + Portrait Preview */}
-        <div className="grid items-center gap-6 px-6 py-6 sm:px-12 lg:grid-cols-12 lg:py-8">
+        <div className="grid items-center gap-6 px-6 sm:px-12 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-6">
             {EDITORIAL_COLLECTIONS.map((item, idx) => {
               const isSelected = idx === activeIdx;
@@ -228,7 +228,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
               to={active.to}
               className="group relative block w-full max-w-[380px] overflow-hidden bg-ivory-50"
             >
-              <div className="aspect-[4/5] w-full overflow-hidden">
+              <div className="mx-auto aspect-square w-full max-w-[332px] overflow-hidden">
                 <AnimatePresence mode="wait">
                   <motion.img
                     key={active.id}
@@ -238,7 +238,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={prefersReduced ? undefined : { opacity: 0 }}
                     transition={{ duration: 0.35 }}
-                    className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                   />
                 </AnimatePresence>
               </div>

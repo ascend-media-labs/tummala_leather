@@ -7,7 +7,7 @@ export default function AboutPage() {
   const about = data?.data?.aboutUs;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead title="About Us — Tummala Group" />
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About Us' }]} />
 

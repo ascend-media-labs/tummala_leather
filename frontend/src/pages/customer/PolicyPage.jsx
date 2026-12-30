@@ -22,7 +22,7 @@ export default function PolicyPage({ policyKey = 'returnPolicy' }) {
   const latestVersion = versions.length > 0 ? versions[versions.length - 1] : null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead
         title={`${title} — Tummala Group`}
         description={`${title} for Tummala Group leather goods store.`}

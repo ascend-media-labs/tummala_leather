@@ -549,7 +549,7 @@ export default function ProductDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="py-10">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
             <SkeletonBox className="aspect-[4/5]" />
@@ -567,7 +567,7 @@ export default function ProductDetailPage() {
 
   if (isError || !product) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16">
+      <div className="py-16">
         <ErrorState
           title="Product not found"
           message="This piece may be unavailable or the backend is offline."
@@ -587,7 +587,7 @@ export default function ProductDetailPage() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="py-8">
       <SeoHead
         title={product.seo?.metaTitle || `${product.name} — Tummala Group`}
         description={product.seo?.metaDescription || product.shortDescription || product.description}

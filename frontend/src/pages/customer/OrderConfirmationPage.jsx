@@ -32,14 +32,14 @@ export default function OrderConfirmationPage() {
 
   if (isError || !order) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16">
+      <div className="py-16">
         <ErrorState title="Order not found" onRetry={refetch} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+    <div className="py-14">
       <SeoHead title={`Order Confirmed ${order.orderNumber} — Tummala Group`} noindex />
       <Card className="p-8 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-pastel-sage" />

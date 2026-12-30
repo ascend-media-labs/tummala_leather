@@ -7,7 +7,7 @@ export default function PaymentFailedPage() {
   const { id } = useParams();
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+    <div className="py-14">
       <SeoHead title="Payment Failed — Tummala Group" />
       <Card className="p-8 text-center">
         <AlertCircle className="mx-auto h-12 w-12 text-pastel-terracotta" />

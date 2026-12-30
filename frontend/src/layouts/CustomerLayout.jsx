@@ -54,15 +54,17 @@ export default function CustomerLayout() {
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}
-          className="block border-b border-beige-200 bg-espresso-900 px-4 py-1.5 text-center text-[11px] font-medium tracking-wider text-ivory-50"
+          className="block border-b border-beige-200 bg-espresso-900 py-1.5 text-center text-[11px] font-medium tracking-wider text-ivory-50"
         >
-          {settings?.announcementBar?.text ||
-            'TIMELESS ARTISTRY IN LEATHER • PAN-INDIA SHIPPING • UPI & CARD PAYMENTS'}
+          <span className="storefront-width block">
+            {settings?.announcementBar?.text ||
+              'TIMELESS ARTISTRY IN LEATHER • PAN-INDIA SHIPPING • UPI & CARD PAYMENTS'}
+          </span>
         </Link>
       )}
 
       <header className="sticky top-0 z-40 border-b border-beige-200 bg-ivory-50/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <div className="storefront-width flex items-center justify-between gap-2 py-3 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
@@ -188,7 +190,7 @@ export default function CustomerLayout() {
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
-      <main className="flex-1">
+      <main className="storefront-width flex-1">
         <Outlet />
       </main>
 
@@ -196,7 +198,7 @@ export default function CustomerLayout() {
       <CookieConsentBanner />
 
       <footer className="border-t border-beige-200 bg-beige-100/70">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-4 lg:px-8">
+        <div className="storefront-width grid gap-6 py-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <BrandLogo />
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-espresso-700">

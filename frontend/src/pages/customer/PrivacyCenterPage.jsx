@@ -76,7 +76,7 @@ export default function PrivacyCenterPage() {
   const myRequests = myRequestsData?.data?.requests || [];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead
         title="Privacy & Consent Center — Tummala Group"
         description="Manage cookie preferences, marketing consent, and data privacy requests."

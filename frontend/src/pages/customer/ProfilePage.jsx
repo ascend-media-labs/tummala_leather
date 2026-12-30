@@ -70,7 +70,7 @@ export default function ProfilePage() {
   const sessions = sessionsData?.data?.sessions || [];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="space-y-8 py-10">
       <SeoHead title="My Account — Tummala Group" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>

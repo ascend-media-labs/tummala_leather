@@ -108,7 +108,7 @@ export default function HomePage() {
       )}
 
       {isError && (
-        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+        <div className="pt-4">
           <ErrorState
             title="Unable to load storefront catalog"
             message="Please check that the backend API is running."
@@ -118,7 +118,7 @@ export default function HomePage() {
       )}
 
       {/* 2. Shop by Category — Luxury Trunk Slides In & Categories Emerge */}
-      <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+      <section className="pt-4">
         <div className="overflow-hidden rounded-3xl bg-ivory-50/95 px-6 py-6 shadow-soft sm:px-10 sm:py-7">
           <div className="mb-5 text-left">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
@@ -318,7 +318,7 @@ export default function HomePage() {
       />
 
       {/* 6. Leather Craftsmanship Storytelling */}
-      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mt-6">
         <div className="grid overflow-hidden border border-beige-200 bg-beige-100/60 lg:grid-cols-12">
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-6">
             <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
@@ -416,7 +416,7 @@ export default function HomePage() {
 
       {/* 7. Promotional Collection Banners */}
       {collectionBanners.length > 0 && (
-        <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="mt-6">
           <div className="grid gap-6 md:grid-cols-2">
             {collectionBanners.map((banner) => (
               <Link
@@ -444,7 +444,7 @@ export default function HomePage() {
       )}
 
       {/* 8. Brand Benefits */}
-      <section className="mx-auto mt-6 grid max-w-7xl gap-4 px-4 sm:grid-cols-3 sm:px-6 lg:px-8">
+      <section className="mt-6 grid gap-4 sm:grid-cols-3">
         {[
           {
             icon: Sparkles,
@@ -476,7 +476,7 @@ export default function HomePage() {
       </section>
 
       {/* 9. Customer Reviews (Real DB-Backed Only) */}
-      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mt-6">
         <div className="mb-4 border-b border-beige-200 pb-3">
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             Verified Voices
@@ -514,7 +514,7 @@ export default function HomePage() {
       </section>
 
       {/* 10. Instagram Showcase */}
-      <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mt-6">
         <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-6 text-left shadow-soft">
           <Instagram className="h-6 w-6 text-leather-600" />
           <h2 className="mt-3 text-2xl font-semibold text-espresso-900">
@@ -562,7 +562,7 @@ export default function HomePage() {
       </section>
 
       {/* 11. Newsletter Subscription */}
-      <section className="mx-auto mt-6 max-w-3xl px-4 text-left sm:px-6">
+      <section className="mt-6 text-left">
         <Card className="bg-beige-100/60 p-6 sm:p-8">
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             Join the Atelier

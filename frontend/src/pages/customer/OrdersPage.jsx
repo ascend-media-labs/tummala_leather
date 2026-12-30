@@ -17,7 +17,7 @@ export default function OrdersPage() {
   const orders = data?.data?.orders || [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="py-8">
       <SeoHead title="My Orders — Tummala Group" />
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'My Orders' }]} />
 

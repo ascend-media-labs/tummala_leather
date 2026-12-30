@@ -42,7 +42,7 @@ export default function AccountLayout() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="py-8">
       <SeoHead title="My Account — Tummala Group" noindex />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-beige-200 pb-5">
         <div>

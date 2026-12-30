@@ -943,7 +943,7 @@ export default function AntigravityHero3D({ hero3d }) {
       />
 
       {/* Top Editorial Bar */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-8">
+      <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3 pt-4">
         <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
           <Sparkles className="h-3.5 w-3.5" />
           Zero-Gravity Leather Showroom
@@ -974,7 +974,7 @@ export default function AntigravityHero3D({ hero3d }) {
         onPointerDown={() => {
           if (!useStudioImageOrbital) setDragging(true);
         }}
-        className="relative z-0 mx-auto flex min-h-0 w-full max-w-7xl flex-1 items-center justify-center touch-pan-y"
+        className="relative z-0 flex min-h-0 w-full flex-1 items-center justify-center touch-pan-y"
       >
         {webglSupported && !useStudioImageOrbital ? (
           <div className="h-[280px] w-full sm:h-[330px] lg:h-full lg:max-h-[380px]">
@@ -1016,7 +1016,7 @@ export default function AntigravityHero3D({ hero3d }) {
       </div>
 
       {/* Bottom Typography & Interactive Category Rail */}
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-5 sm:px-8">
+      <div className="relative z-10 w-full pb-5">
         <div className="grid items-end gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">

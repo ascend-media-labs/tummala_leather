@@ -36,7 +36,7 @@ export default function SignatureCollectionsSection() {
   const prefersReduced = useReducedMotion();
 
   return (
-    <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="mt-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4 text-left">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">

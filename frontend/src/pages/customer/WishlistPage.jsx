@@ -48,7 +48,7 @@ export default function WishlistPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="py-8">
       <SeoHead title="My Wishlist — Tummala Group" />
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Wishlist' }]} />
 

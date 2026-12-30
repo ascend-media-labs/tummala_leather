@@ -314,7 +314,7 @@ export default function ShopPage({ mode = 'shop' }) {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="py-8">
       <SeoHead
         title={`${pageTitle} — Tummala Group`}
         description={`Browse ${pageTitle} — handcrafted leather bags, wallets, and accessories by Tummala Group.`}

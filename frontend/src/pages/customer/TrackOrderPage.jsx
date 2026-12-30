@@ -18,7 +18,7 @@ export default function TrackOrderPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead title="Track Your Order — Tummala Group" />
       <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Track Order' }]} />
 

@@ -17,7 +17,7 @@ export default function ProductGridSection({
   const prefersReduced = useReducedMotion();
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+    <section className="pt-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">

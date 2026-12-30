@@ -29,7 +29,7 @@ export default function FaqPage() {
   const faqs = Array.isArray(cmsFaqs) && cmsFaqs.length > 0 ? cmsFaqs : DEFAULT_FAQS;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead
         title="Frequently Asked Questions — Tummala Group"
         description="Answers to common questions about Tummala Group leather products, orders, shipping, and returns."

@@ -122,7 +122,7 @@ export default function OrderDetailPage() {
 
   if (isError || !order) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
+      <div className="py-16">
         <ErrorState title="Order not found" onRetry={refetch} />
       </div>
     );
@@ -133,7 +133,7 @@ export default function OrderDetailPage() {
   const activeStep = getStepIndex(order.status);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="space-y-6 py-8">
       <SeoHead title={`Order ${order.orderNumber} — Tummala Group`} />
       <Breadcrumbs
         items={[

@@ -8,7 +8,7 @@ export default function SizeGuidePage() {
   const charts = data?.data?.sizeCharts || [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="py-10">
       <SeoHead
         title="Size Guide — Tummala Group"
         description="Official size charts and measurement guides for Tummala Group leather bags, belts, wallets, and accessories."
