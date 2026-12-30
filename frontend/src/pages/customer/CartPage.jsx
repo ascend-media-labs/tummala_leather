@@ -1,3 +1,4 @@
+import CartItemImage from '../../components/customer/CartItemImage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -161,11 +162,12 @@ export default function CartPage() {
               const slug = item.product?.slug || item.productSlug || '';
               const sku = item.variantSku;
               return (
-                <Card key={sku} className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <Card key={sku} className="flex flex-wrap items-center gap-3 p-3 sm:gap-4 sm:p-5">
+                  <CartItemImage item={item} />
                   <div className="min-w-0 flex-1">
                     <Link
                       to={`/product/${slug}`}
-                      className="font-serif text-lg font-semibold text-espresso-900 hover:text-leather-600"
+                      className="break-words font-serif text-lg font-semibold text-espresso-900 hover:text-leather-600"
                     >
                       {name}
                     </Link>
@@ -179,7 +181,7 @@ export default function CartPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-4">
                     <div className="inline-flex items-center rounded-xl border border-beige-200 bg-ivory-50">
                       <button
                         type="button"

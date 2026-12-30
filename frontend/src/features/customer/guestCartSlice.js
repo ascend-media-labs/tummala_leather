@@ -29,12 +29,20 @@ const guestCartSlice = createSlice({
   },
   reducers: {
     addGuestItem: (state, action) => {
-      const { productId, variantSku, quantity = 1, productName, productSlug, unitPricePaise } =
-        action.payload;
+      const {
+        productId,
+        variantSku,
+        quantity = 1,
+        productName,
+        productSlug,
+        imageUrl,
+        unitPricePaise,
+      } = action.payload;
       const sku = String(variantSku).toUpperCase();
       const existing = state.items.find((i) => i.variantSku === sku);
       if (existing) {
         existing.quantity += quantity;
+        if (imageUrl) existing.imageUrl = imageUrl;
         if (unitPricePaise !== undefined) existing.unitPricePaise = unitPricePaise;
       } else {
         state.items.push({
@@ -43,6 +51,7 @@ const guestCartSlice = createSlice({
           quantity,
           productName,
           productSlug,
+          imageUrl,
           unitPricePaise: unitPricePaise || 0,
         });
       }

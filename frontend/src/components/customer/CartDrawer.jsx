@@ -1,3 +1,4 @@
+import CartItemImage from './CartItemImage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -86,6 +87,7 @@ export default function CartDrawer({ open, onClose }) {
         <ul className="divide-y divide-beige-200">
           {items.map((item) => (
             <li key={item.variantSku} className="flex items-start justify-between gap-3 py-4">
+              <CartItemImage item={item} compact onClose={onClose} />
               <div className="min-w-0 flex-1">
                 <Link
                   to={`/product/${item.product?.slug || item.productSlug || ''}`}

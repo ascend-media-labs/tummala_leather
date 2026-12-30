@@ -41,6 +41,11 @@ export function useAddProduct() {
         addGuestItem({
           ...line,
           productName: product.name,
+          imageUrl:
+            variant.images?.[0]?.url ||
+            product.images?.[0]?.url ||
+            product.image?.url ||
+            product.imageUrl,
           productSlug: product.slug,
           unitPricePaise: variant.sellingPricePaise,
         })
