@@ -51,10 +51,75 @@ function formatInr(paise = 0) {
   }).format((paise || 0) / 100);
 }
 
+function toYmd(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getPresetRange(preset) {
+  const now = new Date();
+  const today = toYmd(now);
+  if (preset === 'today') return { from: today, to: today, period: 'daily' };
+  if (preset === 'yesterday') {
+    const y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    const yStr = toYmd(y);
+    return { from: yStr, to: yStr, period: 'daily' };
+  }
+  if (preset === 'last7') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 6);
+    return { from: toYmd(d), to: today, period: 'daily' };
+  }
+  if (preset === 'last30') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 29);
+    return { from: toYmd(d), to: today, period: 'daily' };
+  }
+  if (preset === 'thisMonth') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    return { from: toYmd(start), to: today, period: 'daily' };
+  }
+  if (preset === 'lastMonth') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from: toYmd(start), to: toYmd(end), period: 'daily' };
+  }
+  if (preset === 'thisYear') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    return { from: toYmd(start), to: today, period: 'monthly' };
+  }
+  return { from: '', to: '', period: 'monthly' };
+}
+
+const GLOBAL_FILTERS = [
+  { key: 'all', label: 'All Time' },
+  { key: 'today', label: 'Today' },
+  { key: 'yesterday', label: 'Yesterday' },
+  { key: 'last7', label: 'Last 7 Days' },
+  { key: 'last30', label: 'Last 30 Days' },
+  { key: 'thisMonth', label: 'This Month' },
+  { key: 'lastMonth', label: 'Last Month' },
+  { key: 'thisYear', label: 'This Year' },
+  { key: 'custom', label: 'Custom Date Range' },
+];
+
 export default function AdminDashboardPage() {
+  const [datePreset, setDatePreset] = useState('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [period, setPeriod] = useState('monthly');
+
+  const applyPreset = (key) => {
+    setDatePreset(key);
+    if (key === 'custom') return;
+    const range = getPresetRange(key);
+    setFrom(range.from);
+    setTo(range.to);
+    setPeriod(range.period);
+  };
 
   const { data, isLoading } = useGetAdminOverviewQuery({ from, to });
   const overview = data?.data || {};
@@ -205,25 +270,57 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            aria-label="From date"
-            className="rounded-xl border border-beige-200 bg-ivory-50 px-3 py-1.5 text-xs"
-          />
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            aria-label="To date"
-            className="rounded-xl border border-beige-200 bg-ivory-50 px-3 py-1.5 text-xs"
-          />
           <Button variant="secondary" size="sm" onClick={handleExportRecent}>
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </Button>
         </div>
+      </div>
+
+      {/* Global Date Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-beige-200 bg-ivory-50 p-3 shadow-soft">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {GLOBAL_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => applyPreset(f.key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                datePreset === f.key
+                  ? 'bg-espresso-900 text-ivory-50'
+                  : 'bg-beige-100/70 text-espresso-700 hover:bg-beige-200/70 hover:text-espresso-900'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {(datePreset === 'custom' || from || to) && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setDatePreset('custom');
+                setFrom(e.target.value);
+              }}
+              aria-label="From date"
+              className="rounded-xl border border-beige-200 bg-white px-3 py-1.5 text-xs text-espresso-900"
+            />
+            <span className="text-xs text-espresso-600">to</span>
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setDatePreset('custom');
+                setTo(e.target.value);
+              }}
+              aria-label="To date"
+              className="rounded-xl border border-beige-200 bg-white px-3 py-1.5 text-xs text-espresso-900"
+            />
+          </div>
+        )}
       </div>
 
       {/* Primary Revenue, Sales, Orders, Customers, Products, Profit & Discount Cards */}

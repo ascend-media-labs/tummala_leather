@@ -126,8 +126,16 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
   const dateFilter = {};
   if (from || to) {
     dateFilter.createdAt = {};
-    if (from) dateFilter.createdAt.$gte = new Date(from);
-    if (to) dateFilter.createdAt.$lte = new Date(to);
+    if (from) {
+      const fromDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fromDt.setUTCHours(0, 0, 0, 0);
+      dateFilter.createdAt.$gte = fromDt;
+    }
+    if (to) {
+      const toDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) toDt.setUTCHours(23, 59, 59, 999);
+      dateFilter.createdAt.$lte = toDt;
+    }
   }
 
   const [
@@ -168,7 +176,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     Order.countDocuments({ status: 'shipped', ...dateFilter }),
     Order.countDocuments({ status: 'delivered', ...dateFilter }),
     Order.countDocuments({ status: 'cancelled', ...dateFilter }),
-    User.find({ role: 'customer' }).select('_id createdAt').lean(),
+    User.find({ role: 'customer', ...dateFilter }).select('_id createdAt').lean(),
     ReturnRequest.countDocuments(dateFilter),
     Refund.countDocuments({ ...dateFilter, status: 'processed' }),
     Order.aggregate([
