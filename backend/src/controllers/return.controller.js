@@ -29,7 +29,16 @@ export const listMyReturns = asyncHandler(async (req, res) => {
 });
 
 export const createReturnRequest = asyncHandler(async (req, res) => {
-  const { orderId, type = 'return', reason, description, items, evidenceImages = [] } = req.body;
+  const {
+    orderId,
+    type = 'return',
+    reason,
+    description,
+    items,
+    evidenceImages = [],
+    exchangeProductId = null,
+    exchangeVariantSku = '',
+  } = req.body;
   if (!orderId || !reason) {
     throw new ApiError(400, 'orderId and reason are required');
   }
@@ -118,6 +127,8 @@ export const createReturnRequest = asyncHandler(async (req, res) => {
     reason,
     description,
     evidenceImages: normalizedImages,
+    exchangeProductId,
+    exchangeVariantSku: exchangeVariantSku ? String(exchangeVariantSku).trim().toUpperCase() : '',
     status: 'requested',
   });
 

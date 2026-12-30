@@ -1,7 +1,7 @@
 import ActionPage, { useActionPage, usePageDraft } from '../../components/common/ActionPage.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Download, Plus, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, DataTable, Input } from '../../components/common/index.js';
@@ -10,6 +10,7 @@ import {
   useGetAdminRefundsQuery,
   useReconcileAdminRefundsMutation,
 } from '../../features/admin/adminApi.js';
+import { exportToCsv, exportToExcel } from '../../utils/exportCsv.js';
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
@@ -121,7 +122,24 @@ export default function AdminRefundsPage() {
       <SeoHead title="Refunds — Tummala Admin" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold text-espresso-900">Refunds</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => exportToCsv('tummala-refunds.csv', refunds)}
+            disabled={!refunds.length}
+          >
+            <Download className="h-4 w-4" />
+            CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => exportToExcel('tummala-refunds.xls', refunds)}
+            disabled={!refunds.length}
+          >
+            Excel
+          </Button>
           <Button variant="secondary" size="sm" isLoading={reconciling} onClick={handleReconcile}>
             <RefreshCw className="h-4 w-4" />
             Reconcile

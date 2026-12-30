@@ -1341,34 +1341,79 @@ export const addAdminCustomerNote = asyncHandler(async (req, res) => {
   return res.status(201).json(new ApiResponse(201, { customer }, 'Customer note added'));
 });
 
-export const listAdminReturns = asyncHandler(async (_req, res) => {
-  const returns = await ReturnRequest.find()
-    .populate('order', 'orderNumber pricing')
-    .populate('user', 'name email')
+export const listAdminReturns = asyncHandler(async (req, res) => {
+  const { status = '', type = '', q = '' } = req.query;
+  const filter = {};
+  if (status) filter.status = status;
+  if (type) filter.type = type;
+
+  const returns = await ReturnRequest.find(filter)
+    .populate('order', 'orderNumber pricing items shippingAddress')
+    .populate('user', 'name email phone')
     .sort({ createdAt: -1 })
     .lean();
-  return res.status(200).json(new ApiResponse(200, { returns }, 'Return requests fetched'));
+
+  const qLower = q.trim().toLowerCase();
+  const filtered = qLower
+    ? returns.filter((r) =>
+        [
+          r.returnNumber,
+          r.order?.orderNumber,
+          r.user?.name,
+          r.user?.email,
+          r.reason,
+          r.reverseAwbCode,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(qLower)
+      )
+    : returns;
+
+  return res.status(200).json(new ApiResponse(200, { returns: filtered }, 'Return requests fetched'));
 });
 
 export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
-  const { status, adminNotes, qcPassed } = req.body;
+  const {
+    status,
+    adminNotes,
+    qcPassed,
+    inspectionNotes,
+    exchangeProductId,
+    exchangeVariantSku,
+    pickupCourier,
+    pickupTrackingId,
+    notifyCustomer = true,
+  } = req.body;
   const ret = await ReturnRequest.findById(req.params.id);
   if (!ret) throw new ApiError(404, 'Return request not found');
 
   const beforeStatus = ret.status;
-  ret.status = status;
+  if (status) ret.status = status;
   if (adminNotes !== undefined) ret.adminNotes = adminNotes;
+  if (inspectionNotes !== undefined) ret.inspectionNotes = inspectionNotes;
+  if (typeof qcPassed === 'boolean') ret.qcPassed = qcPassed;
+  if (exchangeProductId !== undefined) ret.exchangeProductId = exchangeProductId;
+  if (exchangeVariantSku !== undefined) {
+    ret.exchangeVariantSku = String(exchangeVariantSku).trim().toUpperCase();
+  }
+  if (pickupCourier !== undefined) ret.pickupCourier = String(pickupCourier).trim();
+  if (pickupTrackingId !== undefined) ret.reverseAwbCode = String(pickupTrackingId).trim();
   ret.reviewedBy = req.user._id;
   ret.reviewedAt = new Date();
 
   const order = await Order.findById(ret.order);
 
   if (status === 'pickup_scheduled' && order) {
-    await createShiprocketReversePickup({ order, returnRequest: ret });
+    const pickupRes = await createShiprocketReversePickup({ order, returnRequest: ret });
+    if (pickupRes?.awbCode && !ret.reverseAwbCode) {
+      ret.reverseAwbCode = pickupRes.awbCode;
+    }
   }
 
   // Restock returned items ONLY after successful quality inspection
-  if (status === 'inspected' && qcPassed === true && order) {
+  if (status === 'inspected' && qcPassed === true && order && !ret.stockRestored) {
     for (const item of ret.items || []) {
       const orderItem = order.items.find((i) => i.variantSku === item.variantSku);
       if (!orderItem) continue;
@@ -1383,6 +1428,7 @@ export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
           product: orderItem.product,
           variantSku: item.variantSku,
           type: 'return',
+          delta: item.quantity,
           quantityDelta: item.quantity,
           previousStock: variant.stock - item.quantity,
           newStock: variant.stock,
@@ -1393,6 +1439,7 @@ export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
         });
       }
     }
+    ret.stockRestored = true;
   }
 
   await ret.save();
@@ -1409,19 +1456,23 @@ export const updateAdminReturnStatus = asyncHandler(async (req, res) => {
     entityType: 'ReturnRequest',
     entityId: ret._id.toString(),
     before: { status: beforeStatus },
-    after: { status, qcPassed: Boolean(qcPassed) },
+    after: { status: ret.status, qcPassed: Boolean(qcPassed) },
     ipAddress: req.ip,
     requestId: req.id,
   });
 
-  await Notification.create({
-    user: ret.user,
-    audience: 'customer',
-    type: 'RETURN_STATUS_UPDATED',
-    title: `Return ${ret.returnNumber}: ${status.replace(/_/g, ' ')}`,
-    message: adminNotes || `Your return request status is now "${status.replace(/_/g, ' ')}".`,
-    link: '/account/returns',
-  });
+  if (notifyCustomer && ret.user) {
+    await Notification.create({
+      user: ret.user,
+      audience: 'customer',
+      type: 'RETURN_STATUS_UPDATED',
+      title: `Return ${ret.returnNumber}: ${String(ret.status).replace(/_/g, ' ')}`,
+      message:
+        adminNotes ||
+        `Your ${ret.type || 'return'} request status is now "${String(ret.status).replace(/_/g, ' ')}".`,
+      link: '/account/returns',
+    });
+  }
 
   return res.status(200).json(new ApiResponse(200, { returnRequest: ret }, 'Return status updated'));
 });
