@@ -81,6 +81,7 @@ export default function AdminProductsPage() {
   const [uploading, setUploading] = useState(false);
   const [skuTouched, setSkuTouched] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [previewProduct, setPreviewProduct] = useState(null);
 
   const [form, setForm] = useState({
     name: '',
@@ -219,9 +220,24 @@ export default function AdminProductsPage() {
       key: 'name',
       header: 'Product',
       render: (row) => (
-        <div>
-          <p className="font-semibold text-espresso-900">{row.name}</p>
-          <p className="text-xs text-espresso-700">{row.category?.name || 'Uncategorized'}</p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setPreviewProduct(row)}
+            title="Preview image"
+            className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-beige-200 bg-ivory-50 p-1 transition-transform hover:scale-105"
+          >
+            <img
+              src={resolveLeatherImage(row)}
+              alt={row.name}
+              loading="lazy"
+              className="h-full w-full object-contain"
+            />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-espresso-900">{row.name}</p>
+            <p className="text-xs text-espresso-700">{row.category?.name || 'Uncategorized'}</p>
+          </div>
         </div>
       ),
     },
@@ -551,6 +567,49 @@ export default function AdminProductsPage() {
         totalPages={pagination.totalPages}
         onPageChange={(n) => filter('page', n)}
       />
+
+      <Dialog
+        open={Boolean(previewProduct)}
+        onClose={() => setPreviewProduct(null)}
+        title={previewProduct?.name || 'Image Preview'}
+      >
+        {previewProduct && (
+          <div className="space-y-4">
+            <div className="flex aspect-square max-h-80 w-full items-center justify-center overflow-hidden rounded-2xl border border-beige-200 bg-ivory-50 p-4">
+              <img
+                src={resolveLeatherImage(previewProduct)}
+                alt={previewProduct.name}
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="flex items-center justify-between text-xs text-espresso-700">
+              <span>
+                {previewProduct.category?.name || 'Uncategorized'} •{' '}
+                {previewProduct.variants?.[0]?.sku || '—'}
+              </span>
+              <span className="text-sm font-semibold text-espresso-900">
+                {formatInr(previewProduct.variants?.[0]?.sellingPricePaise)}
+              </span>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const prodId = previewProduct._id;
+                  setPreviewProduct(null);
+                  openPage('view', prodId);
+                }}
+              >
+                Full Details
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => setPreviewProduct(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
 
       <Dialog
         open={Boolean(deleteTarget)}
