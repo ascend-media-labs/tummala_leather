@@ -43,8 +43,8 @@
 .style-hero {
   display: grid;
   align-items: center;
-  min-height: min(41vw, 680px);
-  padding-block: clamp(24px, 2.6vw, 50px);
+  min-height: min(31vw, 470px);
+  padding-block: clamp(16px, 1.55vw, 24px);
 }
 .style-intro {
   width: 48%;
@@ -67,16 +67,16 @@
   max-width: 7em;
 }
 .style-intro h2 {
-  font-size: clamp(38px, 5.75vw, 84px);
+  font-size: clamp(38px, 4.5vw, 68px);
   line-height: 1.01;
-  margin: 0.29em 0;
+  margin: 0.21em 0;
 }
 .style-intro em {
   color: var(--saddle);
   font-weight: 500;
 }
 .style-intro h2 + p {
-  font-size: clamp(14px, 1.46vw, 22px);
+  font-size: clamp(14px, 1.28vw, 19px);
   line-height: 1.4;
   max-width: 37ch;
   text-wrap: balance;
@@ -90,11 +90,11 @@
   border-radius: 100px;
   background: linear-gradient(110deg, #70300f, #91451b);
   color: white;
-  font-size: clamp(14px, 1.28vw, 19px);
+  font-size: clamp(14px, 1.17vw, 17px);
   font-weight: 550;
   line-height: 1.2;
   padding: 0.8em 1.5em;
-  margin-top: 1.4em;
+  margin-top: 1em;
   min-height: 40px;
 }
 .style-btn svg {
@@ -112,7 +112,7 @@
 }
 .style-tabs {
   width: 60%;
-  margin: clamp(18px, 2vw, 32px) 0 0 -1.5%;
+  margin: clamp(12px, 1.15vw, 18px) 0 0 -1.5%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
@@ -124,10 +124,10 @@
   justify-content: center;
   text-align: center;
   gap: 0.45em;
-  font-size: clamp(12px, 1.23vw, 18px);
+  font-size: clamp(12px, 1.1vw, 16px);
   font-weight: 500;
   line-height: 1.22;
-  padding: 0.65em 0.25em;
+  padding: 0.5em 0.25em;
   border: 1px solid transparent;
   border-radius: 1em;
   margin-inline: 5%;
@@ -143,8 +143,8 @@
   overflow-wrap: anywhere;
 }
 .style-tabs svg {
-  width: 2.45em;
-  height: 2.45em;
+  width: 2.15em;
+  height: 2.15em;
 }
 .style-tabs a:not(:first-child):before {
   position: absolute;
@@ -206,6 +206,13 @@
   color: inherit;
   border: 1px solid #673313;
 }
+@media (min-width: 800px) {
+  .style-art .style-photo {
+    object-fit: contain;
+    object-position: right center;
+    mask-image: linear-gradient(to right, transparent 40%, black 60%);
+  }
+}
 @media (min-width: 1600px) {
   .style-art {
     max-width: 1680px;
@@ -214,9 +221,6 @@
   }
 }
 @media (max-width: 1023px) {
-  .style-hero .style-photo {
-    object-position: 63% center;
-  }
   .style-tabs {
     width: 64%;
   }
@@ -237,7 +241,7 @@
   .style-art {
     position: relative;
     display: block;
-    aspect-ratio: 1.85;
+    aspect-ratio: 2.35;
     overflow: hidden;
   }
   .style-art .style-photo {
@@ -250,7 +254,7 @@
   }
   .style-intro {
     width: 100%;
-    padding: 18px 6px 0;
+    padding: 12px 6px 0;
   }
   .style-intro h2 {
     font-size: clamp(36px, 9.6vw, 52px);
@@ -263,7 +267,7 @@
   }
   .style-tabs {
     width: 100%;
-    margin: 18px 0;
+    margin: 12px 0;
   }
   .style-tabs a {
     font-size: clamp(10px, 2.9vw, 14px);
