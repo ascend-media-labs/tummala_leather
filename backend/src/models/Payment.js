@@ -8,6 +8,10 @@ const Payment = createMySqlModel({
     gateway: 'razorpay',
     currency: 'INR',
     status: 'created',
+    gatewayFeePaise: 0,
+    settlementStatus: 'pending',
+    settlementId: '',
+    failureReason: '',
   },
   extractColumns: (doc) => ({
     order_id: String(doc.order?._id || doc.order),

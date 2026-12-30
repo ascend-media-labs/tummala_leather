@@ -1,7 +1,7 @@
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { AuditLog, Order, Payment } from '../models/index.js';
+import { AuditLog, Order, Payment, Refund } from '../models/index.js';
 import {
   commitOrderPaymentReservations,
 } from '../services/order.service.js';
@@ -65,19 +65,116 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
 });
 
 export const listAdminPayments = asyncHandler(async (req, res) => {
-  const { status, method } = req.query;
+  const {
+    status = '',
+    method = '',
+    gateway = '',
+    settlementStatus = '',
+    from = '',
+    to = '',
+    minAmount = '',
+    maxAmount = '',
+    q = '',
+  } = req.query;
+
   const filter = {};
-  if (status) filter.status = status;
+  if (status === 'pending') filter.status = { $in: ['created', 'authorized'] };
+  else if (status) filter.status = status;
   if (method) filter.method = method;
+  if (gateway) filter.gateway = gateway;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      const fDt = new Date(from);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(from))) fDt.setUTCHours(0, 0, 0, 0);
+      filter.createdAt.$gte = fDt;
+    }
+    if (to) {
+      const tDt = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(to))) tDt.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = tDt;
+    }
+  }
 
-  const payments = await Payment.find(filter)
-    .populate('order', 'orderNumber status paymentStatus')
-    .populate('user', 'name email')
-    .sort({ createdAt: -1 })
-    .limit(100)
-    .lean();
+  const [rawPayments, refunds] = await Promise.all([
+    Payment.find(filter)
+      .populate('order', 'orderNumber status paymentStatus')
+      .populate('user', 'name email phone')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean(),
+    Refund ? Refund.find().lean().catch(() => []) : [],
+  ]);
 
-  return res.status(200).json(new ApiResponse(200, { payments }, 'Payments fetched'));
+  const refundsByPayment = new Map();
+  for (const r of refunds || []) {
+    const pId = r.payment ? String(r.payment) : null;
+    if (!pId) continue;
+    if (!refundsByPayment.has(pId)) refundsByPayment.set(pId, []);
+    refundsByPayment.get(pId).push(r);
+  }
+
+  const qLower = q.trim().toLowerCase();
+  const minPaise = minAmount !== '' ? Number(minAmount) * 100 : null;
+  const maxPaise = maxAmount !== '' ? Number(maxAmount) * 100 : null;
+
+  const enriched = rawPayments
+    .map((p) => {
+      const pRefunds = refundsByPayment.get(String(p._id)) || [];
+      const refundAmountPaise = pRefunds
+        .filter((r) => r.status !== 'failed')
+        .reduce((sum, r) => sum + Number(r.amountPaise || 0), 0);
+      const latestRefund = pRefunds[0] || null;
+      const derivedSettlement =
+        p.settlementStatus ||
+        (p.method === 'cod' ? 'not_applicable' : p.status === 'captured' ? 'settled' : 'pending');
+
+      return {
+        ...p,
+        settlementStatus: derivedSettlement,
+        refundAmountPaise,
+        refundStatus: latestRefund?.status || (refundAmountPaise > 0 ? 'processed' : 'none'),
+        refunds: pRefunds,
+      };
+    })
+    .filter((p) => {
+      if (settlementStatus && p.settlementStatus !== settlementStatus) return false;
+      if (minPaise !== null && !Number.isNaN(minPaise) && (p.amountPaise || 0) < minPaise) {
+        return false;
+      }
+      if (maxPaise !== null && !Number.isNaN(maxPaise) && (p.amountPaise || 0) > maxPaise) {
+        return false;
+      }
+      if (qLower) {
+        const hay = [
+          p._id,
+          p.order?.orderNumber,
+          p.razorpayPaymentId,
+          p.razorpayOrderId,
+          p.user?.name,
+          p.user?.email,
+          p.user?.phone,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    });
+
+  const summary = {
+    totalTransactions: enriched.length,
+    capturedAmountPaise: enriched
+      .filter((p) => ['captured', 'partially_refunded'].includes(p.status))
+      .reduce((sum, p) => sum + Number(p.amountPaise || 0), 0),
+    pendingCount: enriched.filter((p) => ['created', 'authorized'].includes(p.status)).length,
+    failedCount: enriched.filter((p) => p.status === 'failed').length,
+    refundedAmountPaise: enriched.reduce((sum, p) => sum + Number(p.refundAmountPaise || 0), 0),
+    totalGatewayFeesPaise: enriched.reduce((sum, p) => sum + Number(p.gatewayFeePaise || 0), 0),
+  };
+
+  return res.status(200).json(new ApiResponse(200, { payments: enriched, summary }, 'Payments fetched'));
 });
 
 export const reconcilePendingPayments = asyncHandler(async (req, res) => {

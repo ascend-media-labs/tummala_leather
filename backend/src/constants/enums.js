@@ -32,7 +32,15 @@ export const ORDER_STATUSES = [
 
 export const PAYMENT_GATEWAYS = ['razorpay', 'cod', 'manual'];
 
-export const PAYMENT_METHODS = ['upi', 'card', 'netbanking', 'wallet', 'cod'];
+export const PAYMENT_METHODS = [
+  'upi',
+  'card',
+  'credit_card',
+  'debit_card',
+  'netbanking',
+  'wallet',
+  'cod',
+];
 
 export const PAYMENT_STATUSES = [
   'created',

@@ -133,10 +133,13 @@ export const orderApi = baseApi.injectEndpoints({
       invalidatesTags: ['Order'],
     }),
     getAdminPayments: builder.query({
-      query: ({ status = '', method = '' } = {}) => {
+      query: (arg = {}) => {
         const params = new URLSearchParams();
-        if (status) params.set('status', status);
-        if (method) params.set('method', method);
+        Object.entries(arg).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            params.set(k, String(v).trim());
+          }
+        });
         const qs = params.toString();
         return qs ? `/admin/payments?${qs}` : '/admin/payments';
       },
