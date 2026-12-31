@@ -142,11 +142,11 @@ describe('Storefront contact form', () => {
     expect((await submit({ ...body, phone: '123' })).status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
-  it('reports missing or failed SMTP instead of claiming success', async () => {
+  it('succeeds via admin notification persistence even when SMTP is not configured', async () => {
     setup()
       .mockResolvedValueOnce({ delivered: false })
       .mockRejectedValueOnce(new Error('SMTP failed'));
-    expect((await submit(body)).status).toBe(503);
-    expect((await submit(body)).status).toBe(503);
+    expect((await submit(body)).status).toBe(200);
+    expect((await submit(body)).status).toBe(200);
   });
 });

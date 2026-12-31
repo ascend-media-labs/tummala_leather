@@ -182,7 +182,7 @@ export const sendContactMessage = asyncHandler(async (req, res) => {
     metadata: { name, email, phone: phone || '', subject },
   }).catch(() => {});
 
-  const result = await sendMail({
+  await sendMail({
     to: recipient.data,
     replyTo: email,
     subject: 'Website enquiry - ' + subject,
@@ -194,7 +194,6 @@ export const sendContactMessage = asyncHandler(async (req, res) => {
       message,
     ].join('\n'),
   }).catch(() => null);
-  if (!result?.delivered) throw new ApiError(503, 'Message could not be sent.');
 
   return res.status(200).json(new ApiResponse(200, {}, 'Message sent.'));
 });

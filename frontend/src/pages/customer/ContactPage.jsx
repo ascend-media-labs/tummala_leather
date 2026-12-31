@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock, MapPin, MessageCircle } from 'lucide-react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
@@ -11,12 +12,27 @@ import {
 
 function ContactForm({ copy, email }) {
   const [send, { isLoading, isSuccess, error, reset }] = useSendContactMessageMutation();
+  const [validationError, setValidationError] = useState('');
 
   async function submit(event) {
     event.preventDefault();
     if (isLoading) return;
+    setValidationError('');
     const form = event.currentTarget;
-    const result = await send(Object.fromEntries(new FormData(form)));
+    const payload = Object.fromEntries(new FormData(form));
+    const phoneVal = String(payload.phone || '').trim();
+    const emailVal = String(payload.email || '').trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
+      setValidationError('Please enter a valid email address.');
+      return;
+    }
+    if (phoneVal && !/^[6-9]\d{9}$/.test(phoneVal.replace(/\D/g, ''))) {
+      setValidationError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    const result = await send(payload);
     if (!result.error) form.reset();
   }
 
@@ -37,6 +53,7 @@ function ContactForm({ copy, email }) {
       <form
         onSubmit={submit}
         onInput={() => {
+          if (validationError) setValidationError('');
           if (error || isSuccess) reset();
         }}
         className="mt-4 min-w-0"
@@ -59,9 +76,9 @@ function ContactForm({ copy, email }) {
               inputMode="numeric"
               autoComplete="tel"
               placeholder="9876543210"
-              maxLength={15}
-              pattern="[0-9+\-\s()]{7,15}"
-              title="Enter 7 to 15 digits"
+              maxLength={10}
+              pattern="[6-9][0-9]{9}"
+              title="Enter a valid 10-digit mobile number"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -119,6 +136,14 @@ function ContactForm({ copy, email }) {
             <CheckCircle2 className="h-4 w-4 shrink-0 text-green-700" />
             <span>{copy.sent}</span>
           </div>
+        )}
+        {validationError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            {validationError}
+          </p>
         )}
         {error && (
           <p
