@@ -212,6 +212,7 @@ export async function placeOrderFromCart({
   const { order, payment } = await runWithOptionalTransaction(async (session) => {
     const sessionOpts = session ? { session } : {};
 
+    const updatedProductsMap = new Map();
     for (const item of cartState.items) {
       const updateOp = isCod
         ? { $inc: { 'variants.$.stock': -item.quantity } }
@@ -241,6 +242,7 @@ export async function placeOrderFromCart({
           `Insufficient stock for "${item.product.name}" (${item.variantSku})`
         );
       }
+      updatedProductsMap.set(`${item.product._id}:${item.variantSku}`, updatedProduct);
     }
 
     if (cartState.appliedCouponCode) {
@@ -303,15 +305,20 @@ export async function placeOrderFromCart({
       }
     } else {
       for (const item of cartState.items) {
+        const up = updatedProductsMap.get(`${item.product._id}:${item.variantSku}`);
+        const v = up?.variants?.find((x) => x.sku === item.variantSku);
+        const newStock = v ? Number(v.stock || 0) : 0;
+        const previousStock = newStock + item.quantity;
         await InventoryMovement.create(
           [
             {
               product: item.product._id,
               variantSku: item.variantSku,
               type: 'sale',
+              delta: -item.quantity,
               quantityDelta: -item.quantity,
-              previousStock: 0,
-              newStock: 0,
+              previousStock,
+              newStock,
               referenceType: 'Order',
               referenceId: createdOrder._id,
               reason: `COD Order ${orderNumber}`,
@@ -372,48 +379,83 @@ export async function commitOrderPaymentReservations({ orderId, userId }) {
     status: 'active',
   });
 
-  for (const resv of reservations) {
-    const updatedProduct = await Product.findOneAndUpdate(
-      { _id: resv.product, 'variants.sku': resv.variantSku },
-      {
-        $inc: {
-          'variants.$.stock': -resv.quantity,
-          'variants.$.reservedStock': -resv.quantity,
+  if (reservations.length > 0) {
+    for (const resv of reservations) {
+      const updatedProduct = await Product.findOneAndUpdate(
+        { _id: resv.product, 'variants.sku': resv.variantSku },
+        {
+          $inc: {
+            'variants.$.stock': -resv.quantity,
+            'variants.$.reservedStock': -resv.quantity,
+          },
         },
-      },
+        { new: true }
+      );
+
+      const variant = updatedProduct?.variants.find((v) => v.sku === resv.variantSku);
+      if (variant) {
+        await InventoryMovement.create({
+          product: resv.product,
+          variantSku: resv.variantSku,
+          type: 'sale',
+          delta: -resv.quantity,
+          quantityDelta: -resv.quantity,
+          previousStock: variant.stock + resv.quantity,
+          newStock: variant.stock,
+          referenceType: 'Order',
+          referenceId: orderId,
+          reason: 'Payment captured & stock reservation committed',
+          performedBy: userId,
+        });
+
+        const availableAfter = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+        if (availableAfter <= (variant.lowStockThreshold ?? 5)) {
+          await Notification.create({
+            audience: 'admin',
+            type: 'LOW_STOCK_ALERT',
+            title: `Low Stock Alert: ${variant.sku}`,
+            message: `${updatedProduct.name} (${variant.sku}) has ${availableAfter} unit(s) remaining.`,
+            link: '/admin/inventory?stock=low',
+          }).catch(() => {});
+        }
+      }
+
+      resv.status = 'committed';
+      await resv.save();
+    }
+    await Order.updateOne({ _id: orderId }, { $set: { stockCommitted: true } }).catch(() => {});
+    return;
+  }
+
+  // Fallback: if no active reservation records exist (e.g. expired or direct confirmation),
+  // still deduct stock once from order.items so inventory always stays accurate.
+  const order = await Order.findById(orderId);
+  if (!order || order.stockCommitted) return;
+
+  for (const item of order.items || []) {
+    const updatedProduct = await Product.findOneAndUpdate(
+      { _id: item.product, 'variants.sku': item.variantSku },
+      { $inc: { 'variants.$.stock': -item.quantity } },
       { new: true }
     );
-
-    const variant = updatedProduct?.variants.find((v) => v.sku === resv.variantSku);
+    const variant = updatedProduct?.variants?.find((v) => v.sku === item.variantSku);
     if (variant) {
       await InventoryMovement.create({
-        product: resv.product,
-        variantSku: resv.variantSku,
+        product: item.product,
+        variantSku: item.variantSku,
         type: 'sale',
-        quantityDelta: -resv.quantity,
-        previousStock: variant.stock + resv.quantity,
+        delta: -item.quantity,
+        quantityDelta: -item.quantity,
+        previousStock: variant.stock + item.quantity,
         newStock: variant.stock,
         referenceType: 'Order',
         referenceId: orderId,
-        reason: 'Payment captured & stock reservation committed',
+        reason: `Order ${order.orderNumber} payment confirmed`,
         performedBy: userId,
       });
-
-      const availableAfter = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
-      if (availableAfter <= (variant.lowStockThreshold ?? 5)) {
-        await Notification.create({
-          audience: 'admin',
-          type: 'LOW_STOCK_ALERT',
-          title: `Low Stock Alert: ${variant.sku}`,
-          message: `${updatedProduct.name} (${variant.sku}) has ${availableAfter} unit(s) remaining.`,
-          link: '/admin/inventory?stock=low',
-        }).catch(() => {});
-      }
     }
-
-    resv.status = 'committed';
-    await resv.save();
   }
+  await Order.updateOne({ _id: orderId }, { $set: { stockCommitted: true } }).catch(() => {});
 }
 
 export async function releaseExpiredStockReservations() {

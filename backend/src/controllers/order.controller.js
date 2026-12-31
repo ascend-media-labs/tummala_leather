@@ -78,7 +78,9 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
       .json(new ApiResponse(200, { order, payment, idempotent: true }, 'Payment already verified'));
   }
 
-  const isTestSimulated = razorpayOrderId.startsWith('order_test_') && !process.env.RAZORPAY_KEY_SECRET;
+  const isTestSimulated =
+    (razorpayOrderId.startsWith('order_test_') || razorpayOrderId.startsWith('TG-PAY-')) &&
+    !process.env.RAZORPAY_KEY_SECRET;
   const valid =
     isTestSimulated ||
     verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
