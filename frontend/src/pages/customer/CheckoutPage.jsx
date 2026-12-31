@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { CreditCard, MapPin, ShieldCheck, Truck } from 'lucide-react';
+import { CheckCircle2, CreditCard, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
@@ -58,6 +58,7 @@ export default function CheckoutPage() {
 
   const addresses = addrData?.data?.addresses || [];
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [checkoutStep, setCheckoutStep] = useState('address'); // 'address' | 'payment'
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [notes, setNotes] = useState('');
@@ -96,6 +97,17 @@ export default function CheckoutPage() {
   const cart = cartData?.data;
   const items = cart?.items || [];
   const summary = quoteData?.data?.summary || cart?.summary || {};
+  const selectedAddress = addresses.find((a) => a._id === selectedAddressId) || null;
+
+  const handleContinueToPayment = () => {
+    if (!selectedAddressId || !selectedAddress) {
+      toast.error('Please select or add a delivery address first');
+      return;
+    }
+    checkPincode(selectedAddress.pincode);
+    getCheckoutQuote({ pincode: selectedAddress.pincode });
+    setCheckoutStep('payment');
+  };
 
   const handleSaveAddress = async (values) => {
     try {
@@ -174,9 +186,38 @@ export default function CheckoutPage() {
         ]}
       />
 
-      <h1 className="mt-4 border-b border-beige-200 pb-5 text-3xl font-semibold text-espresso-900">
-        {copy.checkout}
-      </h1>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-b border-beige-200 pb-5">
+        <h1 className="text-3xl font-semibold text-espresso-900">{copy.checkout}</h1>
+        <div className="flex items-center gap-2 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setCheckoutStep('address')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+              checkoutStep === 'address'
+                ? 'bg-espresso-900 text-ivory-50'
+                : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+            }`}
+          >
+            {checkoutStep === 'payment' ? (
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            ) : (
+              <span>1.</span>
+            )}
+            Delivery Address
+          </button>
+          <span className="text-espresso-400">→</span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${
+              checkoutStep === 'payment'
+                ? 'bg-espresso-900 text-ivory-50'
+                : 'bg-beige-100 text-espresso-500'
+            }`}
+          >
+            <span>2.</span>
+            Payment & Place Order
+          </span>
+        </div>
+      </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
@@ -191,147 +232,194 @@ export default function CheckoutPage() {
             </p>
           </Card>
 
-          {/* Shipping Address + Pincode Check */}
-          <Card className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
-                <MapPin className="h-4 w-4 text-leather-600" />
-                {copy.text2ShippingAddressPanIndia}
-              </h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowNewAddressForm((prev) => !prev)}
-              >
-                {showNewAddressForm ? copy.cancel : '+ Add New Address'}
-              </Button>
-            </div>
+          {checkoutStep === 'address' ? (
+            /* Step 1: Shipping Address + Pincode Check */
+            <Card className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
+                  <MapPin className="h-4 w-4 text-leather-600" />
+                  {copy.text2ShippingAddressPanIndia}
+                </h2>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowNewAddressForm((prev) => !prev)}
+                >
+                  {showNewAddressForm ? copy.cancel : '+ Add New Address'}
+                </Button>
+              </div>
 
-            {addresses.length > 0 && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {addresses.map((addr) => {
-                  const selected = selectedAddressId === addr._id;
-                  return (
+              {addresses.length > 0 && (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {addresses.map((addr) => {
+                    const selected = selectedAddressId === addr._id;
+                    return (
+                      <button
+                        key={addr._id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAddressId(addr._id);
+                          checkPincode(addr.pincode);
+                          getCheckoutQuote({ pincode: addr.pincode });
+                        }}
+                        className={`rounded-xl border p-4 text-left text-xs transition-all ${
+                          selected
+                            ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
+                            : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
+                        }`}
+                      >
+                        <p className="font-semibold text-espresso-900">
+                          {addr.fullName} ({addr.label})
+                        </p>
+                        <p className="mt-1 text-espresso-700">
+                          {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
+                        </p>
+                        <p className="mt-1 text-espresso-700">
+                          {copy.mobile} {addr.phone}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {(showNewAddressForm || addresses.length === 0) && (
+                <form
+                  onSubmit={handleSubmit(handleSaveAddress)}
+                  className="mt-5 grid gap-4 border-t border-beige-200 pt-5 sm:grid-cols-2"
+                >
+                  <Input
+                    label={copy.fullName}
+                    {...register('fullName')}
+                    error={errors.fullName?.message}
+                  />
+                  <Input
+                    label={copy.mobileNumber}
+                    {...register('phone')}
+                    placeholder={copy.text9876543210}
+                    error={errors.phone?.message}
+                  />
+                  <div className="sm:col-span-2">
+                    <Input
+                      label={copy.addressLine1}
+                      {...register('line1')}
+                      error={errors.line1?.message}
+                    />
+                  </div>
+                  <Input label={copy.city} {...register('city')} error={errors.city?.message} />
+                  <Input label={copy.state} {...register('state')} error={errors.state?.message} />
+                  <Input
+                    label={copy.pincode}
+                    {...register('pincode')}
+                    placeholder={copy.text500033}
+                    error={errors.pincode?.message}
+                  />
+                  <div className="flex items-end">
+                    <Button type="submit" variant="primary" isLoading={savingAddress}>
+                      {copy.saveAddress}
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {pincodeData?.data && (
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-pastel-sage/10 px-4 py-2.5 text-xs text-pastel-sage">
+                  <Truck className="h-4 w-4" />
+                  <span>
+                    {checkingPin
+                      ? copy.checkingDelivery
+                      : `Delivery available to ${pincodeData.data.pincode} in ${pincodeData.data.estimatedDaysMin}–${pincodeData.data.estimatedDaysMax} business days.`}
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-6 flex justify-end border-t border-beige-200 pt-4">
+                <Button
+                  variant="editorial"
+                  size="lg"
+                  disabled={!selectedAddressId}
+                  onClick={handleContinueToPayment}
+                >
+                  Continue to Payment
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <>
+              {/* Confirmed Address Summary */}
+              {selectedAddress && (
+                <Card className="p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Delivery Address Selected
+                      </p>
+                      <p className="mt-1.5 text-sm font-semibold text-espresso-900">
+                        {selectedAddress.fullName} ({selectedAddress.label})
+                      </p>
+                      <p className="mt-0.5 text-xs text-espresso-700">
+                        {selectedAddress.line1}, {selectedAddress.city}, {selectedAddress.state} —{' '}
+                        {selectedAddress.pincode}
+                      </p>
+                      <p className="mt-0.5 text-xs text-espresso-600">
+                        {copy.mobile} {selectedAddress.phone}
+                      </p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setCheckoutStep('address')}
+                    >
+                      Change Address
+                    </Button>
+                  </div>
+                </Card>
+              )}
+
+              {/* Step 2: Payment Method */}
+              <Card className="p-6">
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
+                  <CreditCard className="h-4 w-4 text-leather-600" />
+                  {copy.text3PaymentMethod}
+                </h2>
+                <p className="mt-1 text-xs text-espresso-700">
+                  {copy.razorpayOperatesIn} <strong>{copy.testMode}</strong>{' '}
+                  {copy.untilLivePaymentsAreApproved}
+                </p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {[
+                    { id: 'upi', label: copy.upiRazorpayTest },
+                    { id: 'card', label: copy.cardRazorpayTest },
+                    { id: 'cod', label: copy.cashOnDelivery },
+                  ].map((opt) => (
                     <button
-                      key={addr._id}
+                      key={opt.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedAddressId(addr._id);
-                        checkPincode(addr.pincode);
-                      }}
-                      className={`rounded-xl border p-4 text-left text-xs transition-all ${
-                        selected
-                          ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
-                          : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
+                      onClick={() => setPaymentMethod(opt.id)}
+                      className={`rounded-xl border px-4 py-3 text-left text-xs font-medium transition-all ${
+                        paymentMethod === opt.id
+                          ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
+                          : 'border-beige-200 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
                       }`}
                     >
-                      <p className="font-semibold text-espresso-900">
-                        {addr.fullName} ({addr.label})
-                      </p>
-                      <p className="mt-1 text-espresso-700">
-                        {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
-                      </p>
-                      <p className="mt-1 text-espresso-700">
-                        {copy.mobile} {addr.phone}
-                      </p>
+                      {opt.label}
                     </button>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
 
-            {(showNewAddressForm || addresses.length === 0) && (
-              <form
-                onSubmit={handleSubmit(handleSaveAddress)}
-                className="mt-5 grid gap-4 border-t border-beige-200 pt-5 sm:grid-cols-2"
-              >
-                <Input
-                  label={copy.fullName}
-                  {...register('fullName')}
-                  error={errors.fullName?.message}
-                />
-                <Input
-                  label={copy.mobileNumber}
-                  {...register('phone')}
-                  placeholder={copy.text9876543210}
-                  error={errors.phone?.message}
-                />
-                <div className="sm:col-span-2">
+                <div className="mt-4">
                   <Input
-                    label={copy.addressLine1}
-                    {...register('line1')}
-                    error={errors.line1?.message}
+                    label={copy.orderNotesOptional}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={copy.giftWrapOrDeliveryInstructions}
                   />
                 </div>
-                <Input label={copy.city} {...register('city')} error={errors.city?.message} />
-                <Input label={copy.state} {...register('state')} error={errors.state?.message} />
-                <Input
-                  label={copy.pincode}
-                  {...register('pincode')}
-                  placeholder={copy.text500033}
-                  error={errors.pincode?.message}
-                />
-                <div className="flex items-end">
-                  <Button type="submit" variant="primary" isLoading={savingAddress}>
-                    {copy.saveAddress}
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {pincodeData?.data && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-pastel-sage/10 px-4 py-2.5 text-xs text-pastel-sage">
-                <Truck className="h-4 w-4" />
-                <span>
-                  {checkingPin
-                    ? copy.checkingDelivery
-                    : `Delivery available to ${pincodeData.data.pincode} in ${pincodeData.data.estimatedDaysMin}–${pincodeData.data.estimatedDaysMax} business days.`}
-                </span>
-              </div>
-            )}
-          </Card>
-
-          {/* Payment Method */}
-          <Card className="p-6">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
-              <CreditCard className="h-4 w-4 text-leather-600" />
-              {copy.text3PaymentMethod}
-            </h2>
-            <p className="mt-1 text-xs text-espresso-700">
-              {copy.razorpayOperatesIn} <strong>{copy.testMode}</strong>{' '}
-              {copy.untilLivePaymentsAreApproved}
-            </p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {[
-                { id: 'upi', label: copy.upiRazorpayTest },
-                { id: 'card', label: copy.cardRazorpayTest },
-                { id: 'cod', label: copy.cashOnDelivery },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(opt.id)}
-                  className={`rounded-xl border px-4 py-3 text-left text-xs font-medium transition-all ${
-                    paymentMethod === opt.id
-                      ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
-                      : 'border-beige-200 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4">
-              <Input
-                label={copy.orderNotesOptional}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={copy.giftWrapOrDeliveryInstructions}
-              />
-            </div>
-          </Card>
+              </Card>
+            </>
+          )}
         </div>
 
         {/* Order Summary */}
@@ -381,17 +469,29 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <Button
-              variant="editorial"
-              size="lg"
-              className="w-full"
-              isLoading={placingOrder}
-              onClick={handlePlaceOrder}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {copy.placeOrder}
-              {formatInr(summary.grandTotalPaise)})
-            </Button>
+            {checkoutStep === 'address' ? (
+              <Button
+                variant="editorial"
+                size="lg"
+                className="w-full"
+                disabled={!selectedAddressId}
+                onClick={handleContinueToPayment}
+              >
+                Continue to Payment
+              </Button>
+            ) : (
+              <Button
+                variant="editorial"
+                size="lg"
+                className="w-full"
+                isLoading={placingOrder}
+                onClick={handlePlaceOrder}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {copy.placeOrder}
+                {formatInr(summary.grandTotalPaise)})
+              </Button>
+            )}
           </Card>
         </div>
       </div>
