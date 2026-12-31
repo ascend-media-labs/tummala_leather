@@ -5,13 +5,27 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, CreditCard, MapPin, ShieldCheck, Truck } from 'lucide-react';
+import {
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  MapPin,
+  ShieldCheck,
+  Tag,
+  Truck,
+  X,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
-import { useGetCartQuery, useLazyCheckPincodeQuery } from '../../features/customer/catalogApi.js';
+import {
+  useApplyCartCouponMutation,
+  useGetCartQuery,
+  useLazyCheckPincodeQuery,
+  useRemoveCartCouponMutation,
+} from '../../features/customer/catalogApi.js';
 import {
   useCreateAddressMutation,
   useGetAddressesQuery,
@@ -54,6 +68,8 @@ export default function CheckoutPage() {
   const [createAddress, { isLoading: savingAddress }] = useCreateAddressMutation();
   const [getCheckoutQuote, { data: quoteData }] = useGetCheckoutQuoteMutation();
   const [placeOrder, { isLoading: placingOrder }] = usePlaceOrderMutation();
+  const [applyCartCoupon, { isLoading: applyingCoupon }] = useApplyCartCouponMutation();
+  const [removeCartCoupon, { isLoading: removingCoupon }] = useRemoveCartCouponMutation();
   const [checkPincode, { data: pincodeData, isFetching: checkingPin }] = useLazyCheckPincodeQuery();
 
   const addresses = addrData?.data?.addresses || [];
@@ -62,6 +78,7 @@ export default function CheckoutPage() {
   const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [couponInput, setCouponInput] = useState('');
   const [notes, setNotes] = useState('');
   const [idempotencyKey] = useState(() =>
     typeof crypto !== 'undefined' && crypto.randomUUID
@@ -108,6 +125,36 @@ export default function CheckoutPage() {
     checkPincode(selectedAddress.pincode);
     getCheckoutQuote({ pincode: selectedAddress.pincode });
     setCheckoutStep('payment');
+  };
+
+  const handleApplyCoupon = async (rawCode) => {
+    const code = String(rawCode ?? couponInput).trim().toUpperCase();
+    if (!code) {
+      toast.error('Please enter a coupon code');
+      return;
+    }
+    try {
+      await applyCartCoupon({ code }).unwrap();
+      setCouponInput('');
+      if (selectedAddress?.pincode) {
+        getCheckoutQuote({ pincode: selectedAddress.pincode });
+      }
+      toast.success(`Coupon ${code} applied`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to apply coupon');
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    try {
+      await removeCartCoupon().unwrap();
+      if (selectedAddress?.pincode) {
+        getCheckoutQuote({ pincode: selectedAddress.pincode });
+      }
+      toast.success('Coupon removed');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to remove coupon');
+    }
   };
 
   const handleSaveAddress = async (values) => {
@@ -401,37 +448,123 @@ export default function CheckoutPage() {
 
               {/* Step 2: Payment Method */}
               <Card className="p-6">
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
-                  <CreditCard className="h-4 w-4 text-leather-600" />
-                  {copy.text3PaymentMethod}
-                </h2>
-                <p className="mt-1 text-xs text-espresso-700">
-                  {copy.razorpayOperatesIn} <strong>{copy.testMode}</strong>{' '}
-                  {copy.untilLivePaymentsAreApproved}
-                </p>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  {[
-                    { id: 'upi', label: copy.upiRazorpayTest },
-                    { id: 'card', label: copy.cardRazorpayTest },
-                    { id: 'cod', label: copy.cashOnDelivery },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(opt.id)}
-                      className={`rounded-xl border px-4 py-3 text-left text-xs font-medium transition-all ${
-                        paymentMethod === opt.id
-                          ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
-                          : 'border-beige-200 bg-ivory-50 text-espresso-900 hover:bg-beige-100'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div className="flex items-start gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-espresso-900 text-xs font-semibold text-ivory-50">
+                    2
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-semibold text-espresso-900">
+                      {copy.text3PaymentMethod || 'Payment Method'}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-espresso-600">
+                      Choose Full Online Payment via Razorpay or Cash on Delivery.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-5 space-y-3">
+                  {/* Online Payment (Full) */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('upi')}
+                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
+                      paymentMethod !== 'cod'
+                        ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
+                        : 'border-beige-200 bg-white hover:border-beige-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-[11px] font-bold tracking-wider text-espresso-900">
+                          RZP
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-espresso-900">
+                              Online Payment (Full)
+                            </span>
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">
+                              Fastest dispatch
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-espresso-600">
+                            100% secure payment via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards &
+                            NetBanking.
+                          </p>
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {['UPI / QR', 'PhonePe', 'Google Pay', 'Paytm', 'Cards & NetBanking'].map(
+                              (chip) => (
+                                <span
+                                  key={chip}
+                                  className="rounded-md border border-beige-200 bg-white px-2 py-0.5 text-[11px] font-medium text-espresso-700"
+                                >
+                                  {chip}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          paymentMethod !== 'cod'
+                            ? 'border-espresso-900'
+                            : 'border-beige-300'
+                        }`}
+                      >
+                        {paymentMethod !== 'cod' && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
+                        )}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Cash on Delivery (COD) */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('cod')}
+                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
+                      paymentMethod === 'cod'
+                        ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
+                        : 'border-beige-200 bg-white hover:border-beige-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-leather-600">
+                          <Banknote className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-espresso-900">
+                              Cash on Delivery (COD)
+                            </span>
+                            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
+                              Pay on Delivery
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-espresso-600">
+                            Pay in cash or via UPI at your doorstep when your handcrafted parcel is
+                            delivered.
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          paymentMethod === 'cod'
+                            ? 'border-espresso-900'
+                            : 'border-beige-300'
+                        }`}
+                      >
+                        {paymentMethod === 'cod' && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
+                        )}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="mt-5">
                   <Input
                     label={copy.orderNotesOptional}
                     value={notes}
@@ -461,17 +594,87 @@ export default function CheckoutPage() {
               ))}
             </ul>
 
+            {/* Coupons & Offers */}
+            <div className="space-y-3 border-t border-beige-200 pt-4">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-espresso-900">
+                <Tag className="h-3.5 w-3.5 text-leather-600" />
+                Coupons &amp; offers
+              </p>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Enter coupon code"
+                  className="min-w-0 flex-1 rounded-xl border border-beige-300 bg-white px-3 py-2 text-xs text-espresso-900 placeholder:text-espresso-400 focus:border-espresso-900 focus:outline-none"
+                />
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  isLoading={applyingCoupon}
+                  onClick={() => handleApplyCoupon(couponInput)}
+                >
+                  Apply
+                </Button>
+              </div>
+
+              {cart?.appliedCouponCode && (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                  <span>
+                    Applied: <strong>{cart.appliedCouponCode}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={removingCoupon}
+                    onClick={handleRemoveCoupon}
+                    className="inline-flex items-center gap-1 font-medium text-emerald-800 hover:text-emerald-950"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {[
+                  { code: 'TUMMALA10', desc: '10% off on orders above ₹1,999' },
+                  { code: 'ATELIER500', desc: 'Flat ₹500 off on orders above ₹3,999' },
+                ].map((c) => {
+                  const isApplied = cart?.appliedCouponCode === c.code;
+                  return (
+                    <div
+                      key={c.code}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-beige-200 bg-[#FAF6F0]/60 px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold tracking-wide text-espresso-900">{c.code}</p>
+                        <p className="truncate text-[11px] text-espresso-600">{c.desc}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant={isApplied ? 'secondary' : 'outline'}
+                        size="sm"
+                        disabled={isApplied || applyingCoupon}
+                        onClick={() => handleApplyCoupon(c.code)}
+                      >
+                        {isApplied ? 'Applied' : 'Apply'}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="space-y-2 border-t border-beige-200 pt-3 text-sm">
               <div className="flex justify-between text-espresso-700">
                 <span>{copy.subtotal}</span>
                 <span>{formatInr(summary.subtotalPaise)}</span>
               </div>
               {summary.discountPaise > 0 && (
-                <div className="flex justify-between text-pastel-sage">
-                  <span>
-                    {copy.discount}
-                    {cart?.appliedCouponCode})
-                  </span>
+                <div className="flex justify-between text-emerald-700">
+                  <span>Discount ({cart?.appliedCouponCode})</span>
                   <span>-{formatInr(summary.discountPaise)}</span>
                 </div>
               )}
@@ -510,10 +713,27 @@ export default function CheckoutPage() {
                 onClick={handlePlaceOrder}
               >
                 <ShieldCheck className="h-4 w-4" />
-                {copy.placeOrder}
-                {formatInr(summary.grandTotalPaise)})
+                {paymentMethod === 'cod'
+                  ? `Place COD Order · ${formatInr(summary.grandTotalPaise)}`
+                  : `Pay with Razorpay · ${formatInr(summary.grandTotalPaise)}`}
               </Button>
             )}
+
+            <p className="text-center text-[11px] leading-relaxed text-espresso-500">
+              By placing your order, you agree to our{' '}
+              <Link to="/terms-of-service" className="underline hover:text-espresso-800">
+                Terms
+              </Link>
+              ,{' '}
+              <Link to="/shipping-policy" className="underline hover:text-espresso-800">
+                Shipping
+              </Link>{' '}
+              and{' '}
+              <Link to="/returns-policy" className="underline hover:text-espresso-800">
+                Refund
+              </Link>{' '}
+              policies.
+            </p>
           </Card>
         </div>
       </div>
