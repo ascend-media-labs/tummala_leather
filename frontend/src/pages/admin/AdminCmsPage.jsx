@@ -475,7 +475,7 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
         />
       )}
 
-      {(activeTab === 'site' || activeTab === 'hero3d') && (
+      {activeTab !== 'banners' && (
         <Card className="max-w-4xl p-6">
           <form onSubmit={handleSaveCms} className="space-y-4">
             {activeTab === 'hero3d' && (
