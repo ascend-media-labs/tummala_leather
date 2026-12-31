@@ -124,7 +124,7 @@ export default function App() {
             </SessionRestorer>
           </RouteErrorBoundary>
           <Toaster
-            position="top-right"
+            position="top-center"
             toastOptions={{
               iconTheme: { primary: '#010101', secondary: '#ffffff' },
               style: {
