@@ -76,7 +76,7 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
       <div className="flex items-baseline justify-between gap-2 pt-2">
         <Link
           to={`/product/${product?.slug || ''}`}
-          className="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-espresso-900 hover:text-leather-600"
+          className="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-espresso-900 no-underline hover:text-leather-600 hover:no-underline"
         >
           {product?.name?.replace('[DEV SAMPLE] ', '')}
         </Link>

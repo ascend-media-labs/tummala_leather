@@ -95,10 +95,6 @@
 }
 
 @layer base {
-  a:hover:not(:disabled) {
-    text-decoration: underline;
-    text-underline-offset: 0.22em;
-  }
   [aria-invalid='true'] {
     border-style: dashed;
     border-width: 2px;
