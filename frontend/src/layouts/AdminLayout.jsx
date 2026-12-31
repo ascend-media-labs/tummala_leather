@@ -56,6 +56,7 @@ const SIDEBAR_GROUPS = [
       { to: '/admin/customers', label: 'Customers', icon: Users },
       { to: '/admin/payments', label: 'Payments', icon: CreditCard },
       { to: '/admin/shipments', label: 'Shipping', icon: Truck },
+      { to: '/admin/delivery-charges', label: 'Delivery Charges', icon: Banknote },
       { to: '/admin/returns', label: 'Returns', icon: RotateCcw },
       { to: '/admin/refunds', label: 'Refunds', icon: Banknote },
     ],

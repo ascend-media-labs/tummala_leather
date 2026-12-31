@@ -50,6 +50,7 @@ const AdminCouponsPage = lazy(() => import('../pages/admin/AdminCouponsPage.jsx'
 const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage.jsx'));
 const AdminPaymentsPage = lazy(() => import('../pages/admin/AdminPaymentsPage.jsx'));
 const AdminShipmentsPage = lazy(() => import('../pages/admin/AdminShipmentsPage.jsx'));
+const AdminDeliveryChargesPage = lazy(() => import('../pages/admin/AdminDeliveryChargesPage.jsx'));
 const AdminReturnsPage = lazy(() => import('../pages/admin/AdminReturnsPage.jsx'));
 const AdminRefundsPage = lazy(() => import('../pages/admin/AdminRefundsPage.jsx'));
 const AdminReviewsPage = lazy(() => import('../pages/admin/AdminReviewsPage.jsx'));
@@ -131,6 +132,7 @@ export default function AppRoutes() {
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="shipments" element={<AdminShipmentsPage />} />
+            <Route path="delivery-charges" element={<AdminDeliveryChargesPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="returns" element={<AdminReturnsPage />} />
             <Route path="refunds" element={<AdminRefundsPage />} />
