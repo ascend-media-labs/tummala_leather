@@ -1,16 +1,24 @@
 import { z } from 'zod';
 
 const indianPhoneRegex = /^[6-9]\d{9}$/;
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const emailSchema = z
+  .string()
+  .trim()
+  .min(1, 'Valid email is required')
+  .email('Valid email is required')
+  .regex(emailRegex, 'Valid email address is required (e.g. name@domain.com)')
+  .toLowerCase();
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
-  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  email: emailSchema,
   phone: z
     .string()
     .trim()
-    .regex(indianPhoneRegex, 'Valid 10-digit Indian mobile number is required')
-    .optional()
-    .or(z.literal('')),
+    .min(1, 'Mobile number is required')
+    .regex(indianPhoneRegex, 'Valid 10-digit Indian mobile number starting with 6-9 is required'),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
@@ -18,7 +26,7 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  email: emailSchema,
   password: z.string().min(1, 'Password is required'),
   mfaCode: z
     .string()
@@ -36,7 +44,7 @@ export const verifyEmailSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email('Valid email is required').toLowerCase(),
+  email: emailSchema,
 });
 
 export const resetPasswordSchema = z.object({

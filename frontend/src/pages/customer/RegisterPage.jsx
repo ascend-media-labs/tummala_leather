@@ -22,6 +22,7 @@ export default function RegisterPage() {
     handleSubmit,
     formState: { errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(registerFormSchema),
     defaultValues: { name: '', email: '', phone: '', password: '', confirmPassword: '' },
   });
@@ -31,7 +32,7 @@ export default function RegisterPage() {
       await registerUser({
         name: values.name,
         email: values.email,
-        phone: values.phone || undefined,
+        phone: values.phone.trim(),
         password: values.password,
       }).unwrap();
       toast.success('Account created! Please check your email to verify.');
@@ -75,12 +76,13 @@ export default function RegisterPage() {
             htmlFor="register-email"
             className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
           >
-            {copy.emailAddress}
+            {copy.emailAddress} <span className="text-pastel-terracotta">*</span>
           </label>
           <input
             type="email"
             id="register-email"
             autoComplete="email"
+            required
             {...register('email')}
             placeholder={copy.youExampleCom}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
@@ -95,12 +97,15 @@ export default function RegisterPage() {
             htmlFor="register-phone"
             className="block text-xs font-medium uppercase tracking-wider text-espresso-700"
           >
-            {copy.mobileNumberOptional}
+            {copy.mobileNumber || 'Mobile Number'} <span className="text-pastel-terracotta">*</span>
           </label>
           <input
             type="tel"
             id="register-phone"
             autoComplete="tel"
+            inputMode="numeric"
+            maxLength={10}
+            required
             {...register('phone')}
             placeholder={copy.text9876543210}
             className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"

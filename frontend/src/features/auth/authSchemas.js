@@ -1,9 +1,23 @@
 import { z } from 'zod';
 
 const indianPhoneRegex = /^[6-9]\d{9}$/;
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const emailField = z
+  .string()
+  .trim()
+  .min(1, 'Email address is required')
+  .email('Please enter a valid email address')
+  .regex(emailRegex, 'Please enter a valid email address (e.g. name@domain.com)');
+
+const requiredPhoneField = z
+  .string()
+  .trim()
+  .min(1, 'Mobile number is required')
+  .regex(indianPhoneRegex, 'Enter a valid 10-digit Indian mobile number starting with 6-9');
 
 export const loginFormSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: emailField,
   password: z.string().min(1, 'Password is required'),
   mfaCode: z
     .string()
@@ -16,13 +30,8 @@ export const loginFormSchema = z.object({
 export const registerFormSchema = z
   .object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
-    email: z.string().trim().email('Please enter a valid email address'),
-    phone: z
-      .string()
-      .trim()
-      .regex(indianPhoneRegex, 'Enter a valid 10-digit Indian mobile number')
-      .optional()
-      .or(z.literal('')),
+    email: emailField,
+    phone: requiredPhoneField,
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')
@@ -35,7 +44,7 @@ export const registerFormSchema = z
   });
 
 export const forgotPasswordFormSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: emailField,
 });
 
 export const resetPasswordFormSchema = z
@@ -54,12 +63,7 @@ export const resetPasswordFormSchema = z
 
 export const profileFormSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
-  phone: z
-    .string()
-    .trim()
-    .regex(indianPhoneRegex, 'Enter a valid 10-digit Indian mobile number')
-    .optional()
-    .or(z.literal('')),
+  phone: requiredPhoneField,
 });
 
 export const changePasswordFormSchema = z
