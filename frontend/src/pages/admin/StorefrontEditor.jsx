@@ -18,7 +18,7 @@ const names = {
   CustomerLayout: 'Navigation',
   AuthLayout: 'Sign-in photo & layout',
   AccountLayout: 'Account menu',
-  EditorialBagsBelts: 'Bags & belts',
+  EditorialBagsBelts: 'Elements of Style (Tummala Atelier)',
   AntigravityHero3D: 'Showroom',
   StorefrontFooter: 'Footer',
   Faq: 'FAQ page',

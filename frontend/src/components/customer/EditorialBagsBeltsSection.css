@@ -1,4 +1,4 @@
-﻿.style-editorial {
+.style-editorial {
   --saddle: #803b16;
   color: #341a0e;
   background: #fffaf5;
@@ -35,10 +35,13 @@
   width: 53%;
   object-fit: contain;
   mix-blend-mode: multiply;
+  filter: contrast(1.04) brightness(1.03);
+  -webkit-mask-image: radial-gradient(ellipse 76% 80% at 50% 50%, #000 56%, transparent 95%);
+  mask-image: radial-gradient(ellipse 76% 80% at 50% 50%, #000 56%, transparent 95%);
 }
 .style-hero .style-product {
-  width: 42%;
-  right: 4%;
+  width: 44%;
+  right: 3%;
 }
 .style-hero {
   display: grid;
