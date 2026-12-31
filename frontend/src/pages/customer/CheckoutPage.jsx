@@ -267,14 +267,14 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-8">
+      <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Customer Info */}
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold text-espresso-900">
+          <Card className="p-4 sm:p-6">
+            <h2 className="text-base font-semibold text-espresso-900 sm:text-lg">
               {copy.text1CustomerInformation}
             </h2>
-            <p className="mt-2 text-sm text-espresso-700">
+            <p className="mt-2 break-words text-sm text-espresso-700">
               {copy.signedInAs} <strong className="text-espresso-900">{user?.name}</strong> (
               {user?.email})
             </p>
@@ -282,7 +282,7 @@ export default function CheckoutPage() {
 
           {checkoutStep === 'address' ? (
             /* Step 1: Shipping Address + Pincode Check */
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
                   <MapPin className="h-4 w-4 text-leather-600" />
@@ -406,6 +406,7 @@ export default function CheckoutPage() {
                 <Button
                   variant="editorial"
                   size="lg"
+                  className="w-full sm:w-auto"
                   disabled={!selectedAddressId}
                   onClick={handleContinueToPayment}
                 >
@@ -417,7 +418,7 @@ export default function CheckoutPage() {
             <>
               {/* Confirmed Address Summary */}
               {selectedAddress && (
-                <Card className="p-6">
+                <Card className="p-4 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
@@ -447,7 +448,7 @@ export default function CheckoutPage() {
               )}
 
               {/* Step 2: Payment Method */}
-              <Card className="p-6">
+              <Card className="p-4 sm:p-6">
                 <div className="flex items-start gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-espresso-900 text-xs font-semibold text-ivory-50">
                     2
@@ -578,8 +579,8 @@ export default function CheckoutPage() {
         </div>
 
         {/* Order Summary */}
-        <div className="lg:col-span-4">
-          <Card className="sticky top-24 space-y-4 p-6">
+        <div className="min-w-0 lg:col-span-4">
+          <Card className="sticky top-24 space-y-4 p-4 sm:p-6">
             <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
             <ul className="divide-y divide-beige-200 text-xs">
               {items.map((item) => (
