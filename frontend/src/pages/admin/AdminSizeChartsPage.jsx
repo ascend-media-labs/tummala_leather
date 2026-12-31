@@ -21,6 +21,8 @@ export default function AdminSizeChartsPage() {
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('cm');
   const [columnsInput, setColumnsInput] = useState('Size, Width, Height');
+  const [rows, setRows] = useState([{ label: 'Standard', values: '30, 24' }]);
+  const [measurementNotes, setMeasurementNotes] = useState('');
 
   const { data, isLoading } = useGetAdminSizeChartsQuery();
   const [createChart, { isLoading: creating }] = useCreateAdminSizeChartMutation();
@@ -34,16 +36,40 @@ export default function AdminSizeChartsPage() {
     setName('');
     setUnit('cm');
     setColumnsInput('Size, Width, Height');
+    setRows([{ label: 'Standard', values: '30, 24' }]);
+    setMeasurementNotes('');
   };
 
   const initializeEdit = (chart) => {
     setName(chart.name || '');
     setUnit(chart.unit || 'cm');
-    setColumnsInput((chart.columns || []).join(', '));
+    setColumnsInput(
+      Array.isArray(chart.columns) && chart.columns.length > 0
+        ? chart.columns.join(', ')
+        : chart.columns_list || ''
+    );
+    setRows(
+      Array.isArray(chart.rows) && chart.rows.length > 0
+        ? chart.rows.map((r) => ({
+            label: r.label || '',
+            values: Array.isArray(r.values) ? r.values.join(', ') : String(r.values || ''),
+          }))
+        : [{ label: 'Standard', values: '30, 24' }]
+    );
+    setMeasurementNotes(chart.measurementNotes || '');
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const parsedRows = rows
+      .filter((r) => r.label.trim())
+      .map((r) => ({
+        label: r.label.trim(),
+        values: r.values
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean),
+      }));
     const payload = {
       name,
       unit: unit || 'cm',
@@ -51,7 +77,8 @@ export default function AdminSizeChartsPage() {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      rows: editing?.rows || [{ label: 'Standard', values: ['30', '24'] }],
+      rows: parsedRows.length ? parsedRows : [{ label: 'Standard', values: ['30', '24'] }],
+      measurementNotes: measurementNotes.trim(),
     };
     try {
       if (editing) {
@@ -85,7 +112,19 @@ export default function AdminSizeChartsPage() {
       render: (r) => <span className="font-semibold">{r.name}</span>,
     },
     { key: 'unit', header: 'Unit' },
-    { key: 'columns', header: 'Columns', render: (r) => (r.columns || []).join(', ') },
+    {
+      key: 'columns',
+      header: 'Columns',
+      render: (r) =>
+        (Array.isArray(r.columns) && r.columns.length > 0
+          ? r.columns.join(', ')
+          : r.columns_list) || '—',
+    },
+    {
+      key: 'rows',
+      header: 'Sizes',
+      render: (r) => (Array.isArray(r.rows) && r.rows.length > 0 ? `${r.rows.length} rows` : '—'),
+    },
     {
       key: 'actions',
       header: 'Actions',
@@ -127,6 +166,60 @@ export default function AdminSizeChartsPage() {
             value={columnsInput}
             onChange={(e) => setColumnsInput(e.target.value)}
             required
+          />
+          <div className="space-y-2 rounded-xl border border-beige-200 bg-ivory-50 p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wider text-espresso-800">
+                Size Rows
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setRows((prev) => [...prev, { label: '', values: '' }])}
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Row
+              </Button>
+            </div>
+            {rows.map((row, idx) => (
+              <div key={idx} className="grid items-end gap-2 sm:grid-cols-[1fr_2fr_auto]">
+                <Input
+                  label="Size Label"
+                  placeholder="e.g. Medium"
+                  value={row.label}
+                  onChange={(e) =>
+                    setRows((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, label: e.target.value } : item))
+                    )
+                  }
+                />
+                <Input
+                  label="Values (comma separated)"
+                  placeholder="e.g. 30, 24, 12"
+                  value={row.values}
+                  onChange={(e) =>
+                    setRows((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, values: e.target.value } : item))
+                    )
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                  disabled={rows.length <= 1}
+                  aria-label="Remove row"
+                  className="mb-1 rounded-lg p-2 text-pastel-terracotta hover:bg-beige-100 disabled:opacity-40"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <Input
+            label="Measurement Notes (Optional)"
+            placeholder="e.g. Measurements may vary by ±0.5 cm due to handcrafting."
+            value={measurementNotes}
+            onChange={(e) => setMeasurementNotes(e.target.value)}
           />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => back()}>

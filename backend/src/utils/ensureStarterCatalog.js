@@ -197,6 +197,90 @@ export async function ensureStarterCatalog() {
       ],
       measurementNotes: 'Measurements may vary by ±0.5 cm due to handcrafting.',
     });
+  } else if (!Array.isArray(bagChart.columns) || bagChart.columns.length === 0) {
+    bagChart = await SizeChart.findByIdAndUpdate(
+      bagChart._id,
+      {
+        $set: {
+          columns: ['Size', 'Width', 'Height', 'Depth', 'Strap Drop'],
+          rows:
+            Array.isArray(bagChart.rows) && bagChart.rows.length > 0
+              ? bagChart.rows
+              : [
+                  { label: 'Mini', values: ['22', '16', '8', '55'] },
+                  { label: 'Medium', values: ['30', '24', '12', '28'] },
+                  { label: 'Large Tote', values: ['38', '30', '14', '26'] },
+                ],
+          measurementNotes:
+            bagChart.measurementNotes ||
+            'Measurements may vary by ±0.5 cm due to handcrafting.',
+        },
+      },
+      { new: true }
+    );
+  }
+
+  const extraSizeCharts = [
+    {
+      name: 'Artisanal Leather Belts Chart',
+      category: catMap['leather-belts']?._id,
+      unit: 'in / cm',
+      columns: ['Belt Size', 'Waist (in)', 'Total Strap (cm)', 'Width (cm)'],
+      rows: [
+        { label: '30', values: ['28 - 30', '95', '3.5'] },
+        { label: '32', values: ['30 - 32', '100', '3.5'] },
+        { label: '34', values: ['32 - 34', '105', '3.5'] },
+        { label: '36', values: ['34 - 36', '110', '3.5'] },
+        { label: '38', values: ['36 - 38', '115', '3.5'] },
+      ],
+      measurementNotes: 'Order one size larger than your trouser waist size for an ideal center-hole fit.',
+    },
+    {
+      name: 'Leather Footwear Size Chart',
+      category: catMap['leather-footwear']?._id,
+      unit: 'UK / cm',
+      columns: ['UK / India', 'EU', 'US', 'Foot Length (cm)'],
+      rows: [
+        { label: 'UK 6', values: ['40', '7', '25.0'] },
+        { label: 'UK 7', values: ['41', '8', '25.8'] },
+        { label: 'UK 8', values: ['42', '9', '26.7'] },
+        { label: 'UK 9', values: ['43', '10', '27.5'] },
+        { label: 'UK 10', values: ['44', '11', '28.3'] },
+      ],
+      measurementNotes: 'Measure from heel to longest toe while standing.',
+    },
+    {
+      name: 'Leather Jackets & Outerwear Chart',
+      category: catMap['leather-jackets']?._id,
+      unit: 'in',
+      columns: ['Size', 'Chest (in)', 'Shoulder (in)', 'Sleeve (in)', 'Length (in)'],
+      rows: [
+        { label: 'S', values: ['38', '17.5', '24.5', '25.5'] },
+        { label: 'M', values: ['40', '18.2', '25.0', '26.0'] },
+        { label: 'L', values: ['42', '19.0', '25.5', '26.8'] },
+        { label: 'XL', values: ['44', '19.8', '26.0', '27.5'] },
+      ],
+      measurementNotes: 'Full-grain lambskin molds slightly to your shoulders after 2–3 wears.',
+    },
+    {
+      name: 'Laptop & Work Bags Fit Guide',
+      category: catMap['laptop-bags']?._id,
+      unit: 'cm',
+      columns: ['Bag Size', 'Fits Laptop', 'Width', 'Height', 'Depth'],
+      rows: [
+        { label: '14-inch Slim', values: ['Up to 14"', '36', '27', '8'] },
+        { label: '16-inch Executive', values: ['Up to 16"', '40', '30', '11'] },
+        { label: 'Weekender Brief', values: ['Up to 16"', '44', '32', '16'] },
+      ],
+      measurementNotes: 'Includes padded suede-lined laptop compartment.',
+    },
+  ];
+
+  for (const chartDef of extraSizeCharts) {
+    const existingChart = await SizeChart.findOne({ name: chartDef.name });
+    if (!existingChart) {
+      await SizeChart.create(chartDef);
+    }
   }
 
   const starterProducts = [
