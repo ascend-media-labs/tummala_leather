@@ -3,13 +3,9 @@ import { useState } from 'react';
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -152,10 +148,6 @@ export default function AdminDashboardPage() {
   const rawSalesSeries = overview.salesByPeriod?.[period] || overview.salesTrend || [];
   const activeSalesSeries =
     rawSalesSeries.length > 0 ? rawSalesSeries : buildFallbackSalesSeries(period);
-  const customerGrowthSeries =
-    (overview.customerGrowth || []).length > 0
-      ? overview.customerGrowth
-      : buildFallbackSalesSeries('monthly').map((m) => ({ month: m.label, totalCustomers: 0 }));
 
   const totalPeriodRevenue = activeSalesSeries.reduce(
     (sum, item) => sum + Number(item.revenueInr || 0),
@@ -565,122 +557,6 @@ export default function AdminDashboardPage() {
                 />
                 <Legend />
               </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* 3. Order Status Distribution */}
-        <Card className="p-6 lg:col-span-4">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Order Status Distribution</h2>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={overview.orderDistribution || []}
-                  dataKey="count"
-                  nameKey="status"
-                  outerRadius={76}
-                  stroke="#FAF7F2"
-                  label={({ name, value }) => `${String(name).replace(/_/g, ' ')}: ${value}`}
-                >
-                  {(overview.orderDistribution || []).map((_, idx) => (
-                    <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* 4. Payment Method Distribution */}
-        <Card className="p-6 lg:col-span-4">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
-            Payment Method Distribution
-          </h2>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={overview.paymentMethodDistribution || []}
-                  dataKey="count"
-                  nameKey="method"
-                  innerRadius={38}
-                  outerRadius={76}
-                  stroke="#FAF7F2"
-                  label={({ method, count }) => `${method}: ${count}`}
-                >
-                  {(overview.paymentMethodDistribution || []).map((_, idx) => (
-                    <Cell key={idx} fill={PIE_COLORS[(idx + 2) % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* 5. Customer Growth Chart */}
-        <Card className="p-6 lg:col-span-4">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">Customer Growth</h2>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={customerGrowthSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
-                <XAxis dataKey="month" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} width={36} domain={[0, 'auto']} />
-                <Tooltip />
-                <Area
-                  type="monotone"
-                  dataKey="totalCustomers"
-                  name="Total Customers"
-                  stroke="#3D281F"
-                  fill="#D6B5A5"
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: '#3D281F' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* 6. Category-wise Sales */}
-        <Card className="p-6 lg:col-span-6">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
-            {(overview.topSellingCategories || []).length > 0
-              ? 'Category-wise Sales (₹)'
-              : 'Category Catalog Breakdown'}
-          </h2>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryChartData}>
-                <XAxis dataKey="category" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} />
-                <Tooltip />
-                <Bar
-                  dataKey="revenueInr"
-                  name={(overview.topSellingCategories || []).length > 0 ? 'Revenue (₹)' : 'Products'}
-                  fill="#654536"
-                  radius={[6, 6, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        {/* 7. Best-Selling Products */}
-        <Card className="p-6 lg:col-span-6">
-          <h2 className="mb-4 text-lg font-semibold text-espresso-900">
-            Best-Selling Products (₹)
-          </h2>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={overview.topSellingProducts || []}>
-                <XAxis dataKey="name" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} />
-                <Tooltip />
-                <Bar dataKey="revenueInr" name="Revenue (₹)" fill="#1E140F" radius={[6, 6, 0, 0]} />
-              </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
