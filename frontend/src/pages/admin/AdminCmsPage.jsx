@@ -490,17 +490,28 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
                       upload a photo below. Save CMS changes to publish.
                     </p>
                   </div>
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
-                    <input
-                      type="checkbox"
-                      checked={hero3dConfig.enabled !== false}
-                      onChange={(e) =>
-                        setHero3dConfig({ ...hero3dConfig, enabled: e.target.checked })
-                      }
-                      className="h-4 w-4 accent-leather-600"
-                    />
-                    Enabled on Homepage
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-espresso-900">
+                      <input
+                        type="checkbox"
+                        checked={hero3dConfig.enabled !== false}
+                        onChange={(e) =>
+                          setHero3dConfig({ ...hero3dConfig, enabled: e.target.checked })
+                        }
+                        className="h-4 w-4 accent-leather-600"
+                      />
+                      Enabled on Homepage
+                    </label>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="primary"
+                      disabled={uploadingImage}
+                      isLoading={savingSettings}
+                    >
+                      Save Changes
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1086,14 +1097,19 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
               </div>
             )}
 
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={uploadingImage}
-              isLoading={savingSettings}
-            >
-              Save CMS Changes
-            </Button>
+            <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-beige-200 bg-ivory-50/95 px-4 py-3 shadow-card backdrop-blur-sm">
+              <p className="text-xs text-espresso-700">
+                Save your changes to publish updates to the live storefront.
+              </p>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={uploadingImage}
+                isLoading={savingSettings}
+              >
+                Save CMS Changes
+              </Button>
+            </div>
           </form>
         </Card>
       )}
