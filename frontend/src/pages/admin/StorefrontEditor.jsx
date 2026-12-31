@@ -29,7 +29,7 @@ const lists = {
   faqs: { category: '', question: '', answer: '' },
   instagramShowcase: { imageUrl: '', postUrl: '', caption: '' },
 };
-const groups = [...new Set([...Object.keys(names), ...Object.keys(fields)])];
+const groups = ['EditorialBagsBelts'];
 const words = (key) =>
   key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 const title = (group) => names[group] || words(group);
@@ -160,7 +160,7 @@ export default function StorefrontEditor() {
     refetchOnMountOrArgChange: true,
   });
   const [update, { isLoading: saving }] = useUpdateAdminSettingsMutation();
-  const [selected, select] = useState('Home');
+  const [selected, select] = useState('EditorialBagsBelts');
   const [query, search] = useState('');
   const [drafts, setDrafts] = useState({});
   if (isLoading) return <p>Loading storefront settings…</p>;
