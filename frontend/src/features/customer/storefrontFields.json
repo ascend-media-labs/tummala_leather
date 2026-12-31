@@ -14,8 +14,6 @@
     "featured": "Featured",
     "routeShop": "/shop",
     "shop": "Shop",
-    "routeSizeGuide": "/size-guide",
-    "sizeGuide": "Size Guide",
     "routeTrackOrder": "/track-order",
     "trackOrder": "Track Order",
     "menu": "Menu"
@@ -174,8 +172,6 @@
     "customerCare": "Customer Care",
     "trackOrder": "Track Order",
     "routeTrackOrder": "/track-order",
-    "sizeGuide": "Size Guide",
-    "routeSizeGuide": "/size-guide",
     "shippingPolicy": "Shipping Policy",
     "routeShippingPolicy": "/shipping-policy",
     "returnsRefunds": "Returns & Refunds",
@@ -689,15 +685,6 @@
     "adding": "Adding?",
     "soldOut": "Out of Stock",
     "chooseOption": "Choose an option"
-  },
-  "SizeGuide": {
-    "home": "Home",
-    "sizeGuide": "Size Guide",
-    "referenceDimensionsAndFitGuidanceConfigured": "Reference dimensions and fit guidance configured from our catalog size charts.",
-    "loadingSizeCharts": "Loading size charts...",
-    "noSizeChartsPublishedYet": "No size charts published yet",
-    "sizeChartsCanBeCreatedAnd": "Size charts can be created and managed from the Admin Size Charts console.",
-    "unit": "Unit:"
   },
   "TrackOrder": {
     "home": "Home",

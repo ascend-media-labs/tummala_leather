@@ -59,7 +59,6 @@ const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage.js
 const AdminNotificationsPage = lazy(() => import('../pages/admin/AdminNotificationsPage.jsx'));
 const AdminRolesPage = lazy(() => import('../pages/admin/AdminRolesPage.jsx'));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin/AdminAuditLogsPage.jsx'));
-const SizeGuidePage = lazy(() => import('../pages/customer/SizeGuidePage.jsx'));
 
 export default function AppRoutes() {
   return (
@@ -80,7 +79,6 @@ export default function AppRoutes() {
             <Route path="/category/:slug" element={<ShopPage mode="category" />} />
             <Route path="/search" element={<ShopPage mode="search" />} />
             <Route path="/product/:slug" element={<ProductDetailPage />} />
-            <Route path="/size-guide" element={<SizeGuidePage />} />
             <Route path="/track-order" element={<TrackOrderPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />

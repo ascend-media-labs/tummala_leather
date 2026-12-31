@@ -58,7 +58,6 @@ export default function StorefrontFooter({ settings }) {
   ].filter((item) => /^https?:\/\//i.test(item.href || ''));
 
   const helpLinks = [
-    [copy.sizeGuide || 'Size Guide', copy.routeSizeGuide || '/size-guide'],
     [copy.trackOrder || 'Track Order', copy.routeTrackOrder || '/track-order'],
     [copy.shippingPolicy || 'Shipping & Delivery', copy.routeShippingPolicy || '/policies/shipping'],
     [copy.returnsRefunds || 'Returns & Exchanges', copy.routeReturnsPolicy || '/policies/returns'],
