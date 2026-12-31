@@ -154,27 +154,6 @@ export default function ContactPage() {
       <SeoHead title="Contact Us — Tummala Group" />
       <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.contact }]} />
 
-      {/* Editorial Header Banner */}
-      <div className="mt-5 rounded-2xl border border-[#E6D9CA] bg-gradient-to-r from-[#FAF4EC] via-[#F6ECE0] to-[#EFE2D2] px-6 py-8 sm:px-10 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8C5F44]">
-              Tummala Leather Concierge
-            </p>
-            <h1 className="mt-1.5 font-serif text-3xl font-semibold text-[#1E140F] sm:text-4xl">
-              {copy.contactAtelier}
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A372D] sm:text-base">
-              {copy.productAdvice}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#3D281F]/20 bg-white/80 px-4 py-1.5 text-xs font-medium text-[#241611] shadow-xs">
-            <Clock className="h-3.5 w-3.5 text-[#7A4928]" />
-            Typical response within 24 hours
-          </span>
-        </div>
-      </div>
-
       {/* Main Split Grid */}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
         {/* Left Atelier Info Card */}
@@ -182,9 +161,9 @@ export default function ContactPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D2B694]">
             Atelier Support
           </p>
-          <h2 className="mt-1.5 font-serif text-2xl font-semibold text-white">
+          <h1 className="mt-1.5 font-serif text-2xl font-semibold text-white">
             Reach Our Craft &amp; Care Team
-          </h2>
+          </h1>
           <p className="mt-2 text-xs leading-relaxed text-[#D5C9BC]">
             Personalized sizing guidance, leather conditioning tips, and order assistance directly
             from our studio.
