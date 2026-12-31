@@ -296,7 +296,7 @@ export async function ensureStarterCatalog() {
       color: 'Cognac Tan',
       colorHex: '#A8795C',
       size: 'Large',
-      sku: 'TG-BAG-IVR-LG',
+      sku: 'TG-BAG-001',
       featured: true,
       bestseller: true,
       sizeChart: bagChart._id,
@@ -312,7 +312,7 @@ export async function ensureStarterCatalog() {
       color: 'Warm Camel',
       colorHex: '#BA8F74',
       size: 'Medium',
-      sku: 'TG-BAG-SAT-MD',
+      sku: 'TG-BAG-002',
       featured: true,
     }),
     buildProduct({
@@ -326,7 +326,7 @@ export async function ensureStarterCatalog() {
       color: 'Blush Beige',
       colorHex: '#D6B5A5',
       size: 'Medium',
-      sku: 'TG-BAG-ROS-MD',
+      sku: 'TG-BAG-003',
     }),
 
     // 2. Leather Wallets (3)
@@ -341,7 +341,7 @@ export async function ensureStarterCatalog() {
       color: 'Espresso',
       colorHex: '#654536',
       material: 'Nappa Calfskin Leather',
-      sku: 'TG-WAL-BGE-OS',
+      sku: 'TG-WAL-001',
       featured: true,
     }),
     buildProduct({
@@ -354,7 +354,7 @@ export async function ensureStarterCatalog() {
       mrp: 149900,
       color: 'Saddle Brown',
       colorHex: '#7C4D2B',
-      sku: 'TG-WAL-CRD-OS',
+      sku: 'TG-WAL-002',
       bestseller: true,
     }),
     buildProduct({
@@ -366,7 +366,7 @@ export async function ensureStarterCatalog() {
       mrp: 269900,
       color: 'Chestnut',
       colorHex: '#8C5F44',
-      sku: 'TG-WAL-ZIP-OS',
+      sku: 'TG-WAL-003',
     }),
 
     // 3. Leather Belts (3)
@@ -381,7 +381,7 @@ export async function ensureStarterCatalog() {
       colorHex: '#7C4D2B',
       size: '32',
       material: 'Full-Grain Bridle Leather',
-      sku: 'TG-BLT-COG-32',
+      sku: 'TG-BEL-001',
       bestseller: true,
     }),
     buildProduct({
@@ -394,7 +394,7 @@ export async function ensureStarterCatalog() {
       color: 'Saddle Tan',
       colorHex: '#A66E44',
       size: '34',
-      sku: 'TG-BLT-REV-34',
+      sku: 'TG-BEL-002',
       featured: true,
     }),
     buildProduct({
@@ -407,7 +407,7 @@ export async function ensureStarterCatalog() {
       color: 'Espresso',
       colorHex: '#52372B',
       size: '32',
-      sku: 'TG-BLT-MIN-32',
+      sku: 'TG-BEL-003',
     }),
 
     // 4. Leather Backpacks (3)
@@ -422,7 +422,7 @@ export async function ensureStarterCatalog() {
       color: 'Caramel Tan',
       colorHex: '#C59B82',
       size: '16-inch',
-      sku: 'TG-BPK-CAR-16',
+      sku: 'TG-BAC-001',
       featured: true,
       bestseller: true,
     }),
@@ -436,7 +436,7 @@ export async function ensureStarterCatalog() {
       color: 'Warm Cognac',
       colorHex: '#A8795C',
       size: '16-inch',
-      sku: 'TG-BPK-COM-16',
+      sku: 'TG-BAC-002',
     }),
     buildProduct({
       name: 'Slim Studio Daypack',
@@ -449,7 +449,7 @@ export async function ensureStarterCatalog() {
       color: 'Saddle Tan',
       colorHex: '#9C6D50',
       size: '14-inch',
-      sku: 'TG-BPK-SLM-14',
+      sku: 'TG-BAC-003',
     }),
 
     // 5. Laptop Bags (3)
@@ -464,7 +464,7 @@ export async function ensureStarterCatalog() {
       color: 'Dark Espresso',
       colorHex: '#56392C',
       size: '16-inch',
-      sku: 'TG-LAP-EXC-16',
+      sku: 'TG-LAP-001',
       featured: true,
     }),
     buildProduct({
@@ -477,7 +477,7 @@ export async function ensureStarterCatalog() {
       color: 'Espresso',
       colorHex: '#463E3A',
       size: '15-inch',
-      sku: 'TG-LAP-FOL-15',
+      sku: 'TG-LAP-002',
       bestseller: true,
     }),
     buildProduct({
@@ -490,7 +490,7 @@ export async function ensureStarterCatalog() {
       color: 'Cognac',
       colorHex: '#8C5F44',
       size: '14-inch',
-      sku: 'TG-LAP-SLV-14',
+      sku: 'TG-LAP-003',
     }),
 
     // 6. Travel Bags (2)
@@ -504,7 +504,7 @@ export async function ensureStarterCatalog() {
       color: 'Cognac',
       colorHex: '#9C6D50',
       size: '45L',
-      sku: 'TG-TRV-WKD-45',
+      sku: 'TG-TRA-001',
       featured: true,
       bestseller: true,
     }),
@@ -518,7 +518,7 @@ export async function ensureStarterCatalog() {
       color: 'Saddle Brown',
       colorHex: '#654536',
       size: '38L',
-      sku: 'TG-TRV-HLD-38',
+      sku: 'TG-TRA-002',
     }),
 
     // 7. Leather Footwear (2)
@@ -533,7 +533,7 @@ export async function ensureStarterCatalog() {
       colorHex: '#D6B5A5',
       size: 'UK 8',
       material: 'Supple Calfskin & Stacked Leather Sole',
-      sku: 'TG-FTW-PNY-08',
+      sku: 'TG-FOO-001',
       bestseller: true,
     }),
     buildProduct({
@@ -546,7 +546,7 @@ export async function ensureStarterCatalog() {
       color: 'Warm Tan',
       colorHex: '#BA8F74',
       size: 'UK 7',
-      sku: 'TG-FTW-MUL-07',
+      sku: 'TG-FOO-002',
     }),
 
     // 8. Leather Jackets (2)
@@ -561,7 +561,7 @@ export async function ensureStarterCatalog() {
       colorHex: '#3E2A22',
       size: 'M',
       material: 'Full-Grain Drum-Dyed Lambskin',
-      sku: 'TG-JKT-MOT-MD',
+      sku: 'TG-JAC-001',
       featured: true,
     }),
     buildProduct({
@@ -574,7 +574,7 @@ export async function ensureStarterCatalog() {
       color: 'Espresso',
       colorHex: '#52372B',
       size: 'L',
-      sku: 'TG-JKT-BMB-LG',
+      sku: 'TG-JAC-002',
     }),
 
     // 9. Crossbody & Sling Bags (2)
@@ -589,7 +589,7 @@ export async function ensureStarterCatalog() {
       color: 'Pastel Beige',
       colorHex: '#E8D5C4',
       size: 'Small',
-      sku: 'TG-CRB-IVR-SM',
+      sku: 'TG-CRO-001',
     }),
     buildProduct({
       name: 'Convertible Sling Pouch',
@@ -602,7 +602,7 @@ export async function ensureStarterCatalog() {
       color: 'Cognac',
       colorHex: '#A8795C',
       size: 'Small',
-      sku: 'TG-CRB-SLG-SM',
+      sku: 'TG-CRO-002',
     }),
 
     // 10. Desk & Travel Accessories (2)
@@ -615,7 +615,7 @@ export async function ensureStarterCatalog() {
       mrp: 219900,
       color: 'Espresso',
       colorHex: '#654536',
-      sku: 'TG-ACC-PSP-OS',
+      sku: 'TG-ACC-001',
     }),
     buildProduct({
       name: 'Snap-Corner Leather Valet Tray',
@@ -626,7 +626,7 @@ export async function ensureStarterCatalog() {
       mrp: 159900,
       color: 'Saddle Tan',
       colorHex: '#8C5F44',
-      sku: 'TG-ACC-VLT-OS',
+      sku: 'TG-ACC-002',
     }),
   ];
 
@@ -641,7 +641,7 @@ export async function ensureStarterCatalog() {
         mrp: 179900,
         color: 'Espresso',
         colorHex: '#654536',
-        sku: 'TG-WC-BIF-OS',
+        sku: 'TG-WAL-004',
       })
     );
   }
@@ -650,23 +650,34 @@ export async function ensureStarterCatalog() {
     const existing = await Product.findOne({ slug: product.slug });
     if (!existing) {
       await Product.create(product);
-    } else if (
-      !existing.name ||
-      !existing.category ||
-      existing.status !== 'published' ||
-      (existing.images?.length || 0) < product.images.length ||
-      existing.images?.[0]?.url !== product.images[0].url
-    ) {
-      await Product.findOneAndUpdate(
-        { slug: product.slug },
-        {
+    } else {
+      const targetSku = product.variants[0].sku;
+      const currentSku = existing.variants?.[0]?.sku || '';
+      const needsSkuMigration = currentSku && !/^TG-[A-Z]{3}-\d{3}$/.test(currentSku);
+      const needsUpdate =
+        !existing.name ||
+        !existing.category ||
+        existing.status !== 'published' ||
+        (existing.images?.length || 0) < product.images.length ||
+        existing.images?.[0]?.url !== product.images[0].url ||
+        needsSkuMigration;
+
+      if (needsUpdate) {
+        const updateDoc = {
           name: existing.name || product.name,
           category: existing.category || product.category,
           status: 'published',
           images: product.images,
-        },
-        { new: true }
-      );
+        };
+        if (needsSkuMigration && Array.isArray(existing.variants)) {
+          updateDoc.productSku = targetSku;
+          updateDoc.variants = existing.variants.map((v, idx) => ({
+            ...v,
+            sku: idx === 0 ? targetSku : idx === 1 ? `${targetSku}-ESP` : `${targetSku}-V${idx + 1}`,
+          }));
+        }
+        await Product.findOneAndUpdate({ slug: product.slug }, updateDoc, { new: true });
+      }
     }
   }
 

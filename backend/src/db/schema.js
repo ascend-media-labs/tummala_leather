@@ -487,4 +487,50 @@ export async function initMySqlSchema(pool) {
        w.item_count = COALESCE(JSON_LENGTH(JSON_EXTRACT(w.data, '$.items')), 0)
      WHERE w.user_name IS NULL OR w.item_count = 0`
   );
+
+  // Normalize legacy random order numbers (e.g. TG-20261231-B9F4) to TG-ORD-001 series
+  const [allOrders] = await pool.query(
+    `SELECT id, order_number FROM \`orders\` ORDER BY created_at ASC`
+  );
+  let maxOrdSeq = 0;
+  for (const o of allOrders) {
+    const m = String(o.order_number || '').match(/^TG-ORD-(\d+)$/i);
+    if (m) {
+      const n = Number.parseInt(m[1], 10);
+      if (n > maxOrdSeq) maxOrdSeq = n;
+    }
+  }
+  for (const o of allOrders) {
+    if (!/^TG-ORD-\d+$/i.test(String(o.order_number || ''))) {
+      maxOrdSeq += 1;
+      const nextNum = `TG-ORD-${String(maxOrdSeq).padStart(3, '0')}`;
+      await pool.query(
+        `UPDATE \`orders\` SET order_number = ?, data = JSON_SET(data, '$.orderNumber', ?) WHERE id = ?`,
+        [nextNum, nextNum, o.id]
+      );
+    }
+  }
+
+  // Normalize legacy random return numbers (e.g. RET-1A2B3C) to TG-RET-001 series
+  const [allReturns] = await pool.query(
+    `SELECT id, return_number FROM \`return_requests\` ORDER BY created_at ASC`
+  );
+  let maxRetSeq = 0;
+  for (const r of allReturns) {
+    const m = String(r.return_number || '').match(/^TG-RET-(\d+)$/i);
+    if (m) {
+      const n = Number.parseInt(m[1], 10);
+      if (n > maxRetSeq) maxRetSeq = n;
+    }
+  }
+  for (const r of allReturns) {
+    if (!/^TG-RET-\d+$/i.test(String(r.return_number || ''))) {
+      maxRetSeq += 1;
+      const nextRet = `TG-RET-${String(maxRetSeq).padStart(3, '0')}`;
+      await pool.query(
+        `UPDATE \`return_requests\` SET return_number = ?, data = JSON_SET(data, '$.returnNumber', ?) WHERE id = ?`,
+        [nextRet, nextRet, r.id]
+      );
+    }
+  }
 }

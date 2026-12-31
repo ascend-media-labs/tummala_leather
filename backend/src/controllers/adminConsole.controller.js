@@ -9,6 +9,7 @@ import {
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import { prepareStorefrontUpdate } from '../utils/storefrontContent.js';
+import { getNextSequenceId } from '../utils/sequenceId.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -815,12 +816,17 @@ export const bulkImportAdminProducts = asyncHandler(async (req, res) => {
       const costInr = Number(r.purchaseCostInr ?? r.purchaseCost ?? r['Purchase Cost'] ?? 0) || 0;
       const stock = Math.max(0, Math.round(Number(r.stock ?? r.Stock ?? 10) || 0));
       const lowStockThreshold = Math.max(0, Math.round(Number(r.lowStockThreshold ?? 5) || 5));
-      const suffix = (Date.now().toString(36).slice(-3) + i).toUpperCase();
-      const sku = String(r.sku || r.SKU || ('TG-IMP-' + suffix)).trim().toUpperCase();
+      const sku = String(
+        r.sku ||
+          r.SKU ||
+          (await getNextSequenceId({ model: Product, field: 'productSku', prefix: 'TG-IMP' }))
+      )
+        .trim()
+        .toUpperCase();
       const slug =
         String(r.slug || r.Slug || '')
           .trim()
-          .toLowerCase() || (name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + suffix.toLowerCase());
+          .toLowerCase() || (name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + sku.toLowerCase());
 
       const prod = await Product.create({
         name,
