@@ -127,6 +127,10 @@ const TABLE_DEFINITIONS = [
   `CREATE TABLE IF NOT EXISTS wishlists (
     id VARCHAR(24) PRIMARY KEY,
     user_id VARCHAR(24) NOT NULL UNIQUE,
+    user_name VARCHAR(160) NULL,
+    user_email VARCHAR(255) NULL,
+    item_count INT NOT NULL DEFAULT 0,
+    product_skus TEXT NULL,
     data JSON NOT NULL,
     created_at DATETIME(3) NOT NULL,
     updated_at DATETIME(3) NOT NULL
@@ -416,6 +420,12 @@ const RELATIONAL_COLUMNS = {
     ['new_stock', 'INT NULL'],
     ['reason', 'VARCHAR(255) NULL'],
   ],
+  wishlists: [
+    ['user_name', 'VARCHAR(160) NULL'],
+    ['user_email', 'VARCHAR(255) NULL'],
+    ['item_count', 'INT NOT NULL DEFAULT 0'],
+    ['product_skus', 'TEXT NULL'],
+  ],
 };
 
 export async function initMySqlSchema(pool) {
@@ -467,5 +477,14 @@ export async function initMySqlSchema(pool) {
     `UPDATE \`users\` SET
       name = COALESCE(name, JSON_UNQUOTE(JSON_EXTRACT(data, '$.name')))
      WHERE name IS NULL`
+  );
+  await pool.query(
+    `UPDATE \`wishlists\` w
+     LEFT JOIN \`users\` u ON u.id = w.user_id
+     SET
+       w.user_name = COALESCE(w.user_name, u.name, JSON_UNQUOTE(JSON_EXTRACT(u.data, '$.name'))),
+       w.user_email = COALESCE(w.user_email, u.email, JSON_UNQUOTE(JSON_EXTRACT(u.data, '$.email'))),
+       w.item_count = COALESCE(JSON_LENGTH(JSON_EXTRACT(w.data, '$.items')), 0)
+     WHERE w.user_name IS NULL OR w.item_count = 0`
   );
 }

@@ -73,6 +73,8 @@ export const toggleWishlistItem = asyncHandler(async (req, res) => {
     added = true;
   }
 
+  wishlist.userName = req.user.name || wishlist.userName;
+  wishlist.userEmail = req.user.email || wishlist.userEmail;
   await wishlist.save();
   return res.status(200).json(
     new ApiResponse(
@@ -93,6 +95,8 @@ export const removeWishlistItem = asyncHandler(async (req, res) => {
     wishlist.items = wishlist.items.filter(
       (item) => item.product.toString() !== req.params.productId
     );
+    wishlist.userName = req.user.name || wishlist.userName;
+    wishlist.userEmail = req.user.email || wishlist.userEmail;
     await wishlist.save();
   }
 
@@ -154,6 +158,8 @@ export const moveWishlistToCart = asyncHandler(async (req, res) => {
 
   if (wishlist) {
     wishlist.items = wishlist.items.filter((i) => i.product.toString() !== productId);
+    wishlist.userName = req.user.name || wishlist.userName;
+    wishlist.userEmail = req.user.email || wishlist.userEmail;
     await wishlist.save();
   }
 
