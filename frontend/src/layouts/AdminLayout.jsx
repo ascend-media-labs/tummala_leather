@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Banknote,
-  BarChart3,
   Bell,
   Box,
   CreditCard,
@@ -40,7 +39,6 @@ const SIDEBAR_GROUPS = [
     title: 'Overview',
     items: [
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/admin/analytics', label: 'Sales & Reports', icon: BarChart3 },
     ],
   },
   {
