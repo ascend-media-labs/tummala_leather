@@ -6,15 +6,11 @@ import {
   Facebook,
   Youtube,
   MessageCircle,
-  Mail,
-  Phone,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSubscribeNewsletterMutation } from '../../features/customer/storefrontApi.js';
+import LeatherIcon from '../common/LeatherIcon.jsx';
 import emblem from '../../assets/tummala-logo.svg';
 
 const SHOP_LINKS = [
@@ -208,14 +204,14 @@ export default function StorefrontFooter({ settings }) {
                 href={`tel:${(contact.phone || '+91 98765 43210').replace(/\s+/g, '')}`}
                 className="flex items-center gap-2.5 hover:text-[#1E140F]"
               >
-                <Phone className="h-4 w-4 text-[#5C463A]" />
+                <LeatherIcon name="phone" className="h-5 w-5 shrink-0" />
                 <span>{contact.phone || '+91 98765 43210'}</span>
               </a>
               <a
                 href={`mailto:${contact.email || 'support@tummalagroup.com'}`}
                 className="flex items-center gap-2.5 break-all hover:text-[#1E140F]"
               >
-                <Mail className="h-4 w-4 shrink-0 text-[#5C463A]" />
+                <LeatherIcon name="mail" className="h-5 w-5 shrink-0" />
                 <span>{contact.email || 'support@tummalagroup.com'}</span>
               </a>
             </div>
@@ -225,20 +221,7 @@ export default function StorefrontFooter({ settings }) {
         {/* Trust Strip Row */}
         <div className="mt-10 grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20">
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              className="h-6 w-6 shrink-0 text-[#3D281F]"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M7 4c1.5 1.5 8.5 1.5 10 0l2 3-2 4 2 6-3 3c-2-1.5-6-1.5-8 0l-3-3 2-6-2-4 2-3z"
-              />
-            </svg>
+            <LeatherIcon name="hide" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Premium
               <br />
@@ -247,7 +230,7 @@ export default function StorefrontFooter({ settings }) {
           </div>
 
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
-            <Truck className="h-6 w-6 shrink-0 stroke-[1.6] text-[#3D281F]" />
+            <LeatherIcon name="truck" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Pan-India
               <br />
@@ -256,7 +239,7 @@ export default function StorefrontFooter({ settings }) {
           </div>
 
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
-            <RotateCcw className="h-6 w-6 shrink-0 stroke-[1.6] text-[#3D281F]" />
+            <LeatherIcon name="returns" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Easy
               <br />
@@ -265,7 +248,7 @@ export default function StorefrontFooter({ settings }) {
           </div>
 
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
-            <ShieldCheck className="h-6 w-6 shrink-0 stroke-[1.6] text-[#3D281F]" />
+            <LeatherIcon name="shield" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Secure
               <br />

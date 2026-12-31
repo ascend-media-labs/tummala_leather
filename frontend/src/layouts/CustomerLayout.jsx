@@ -2,8 +2,9 @@ import { useStoreCopy } from '../features/customer/useStoreCopy.js';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
+import LeatherIcon from '../components/common/LeatherIcon.jsx';
 import Drawer from '../components/common/Drawer.jsx';
 import SearchOverlay from '../components/customer/SearchOverlay.jsx';
 import CartDrawer from '../components/customer/CartDrawer.jsx';
@@ -89,40 +90,40 @@ export default function CustomerLayout() {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search products"
-              className="rounded-full p-1.5 text-espresso-800 transition-colors hover:bg-beige-100 sm:p-2"
+              className="rounded-full p-1.5 transition-transform hover:scale-105 hover:bg-[#FAF4EC] sm:p-2"
             >
-              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+              <LeatherIcon name="search" className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
 
             <Link
               to="/wishlist"
               aria-label="Wishlist"
-              className="hidden rounded-full p-2 text-espresso-800 transition-colors hover:bg-beige-100 sm:inline-flex"
+              className="hidden rounded-full p-1.5 transition-transform hover:scale-105 hover:bg-[#FAF4EC] sm:inline-flex sm:p-2"
             >
-              <Heart className="h-5 w-5" />
+              <LeatherIcon name="wishlist" className="h-5 w-5 sm:h-6 sm:w-6" />
             </Link>
 
             {isAuthenticated ? (
               <Link
                 to="/profile"
                 aria-label="My Account"
-                className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-medium text-espresso-900 hover:ring-1 hover:ring-ink"
+                className="inline-flex items-center gap-1.5 rounded-full border border-espresso-900/15 bg-[#FAF4EC] px-2.5 py-1 text-xs font-medium text-espresso-900 transition-colors hover:border-espresso-900"
               >
-                <User className="h-3.5 w-3.5" />
+                <LeatherIcon name="account" className="h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="hidden sm:inline">{user?.name?.split(' ')[0]}</span>
               </Link>
             ) : (
               <Link
                 to="/login"
                 aria-label="Account Sign In"
-                className="rounded-full p-2 text-espresso-800 transition-colors hover:bg-beige-100"
+                className="rounded-full p-1.5 transition-transform hover:scale-105 hover:bg-[#FAF4EC] sm:p-2"
               >
-                <User className="h-5 w-5" />
+                <LeatherIcon name="account" className="h-5 w-5 sm:h-6 sm:w-6" />
               </Link>
             )}
 
@@ -130,9 +131,9 @@ export default function CustomerLayout() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Open Shopping Bag"
-              className="group relative inline-flex items-center gap-1.5 rounded-full border border-espresso-900/15 bg-ivory-50 px-2.5 py-1.5 text-espresso-900 shadow-xs transition-all duration-200 hover:border-espresso-900 hover:bg-espresso-900 hover:text-ivory-50 sm:px-3"
+              className="group relative inline-flex items-center gap-1.5 rounded-full border border-espresso-900/15 bg-[#FAF4EC] px-2.5 py-1 text-espresso-900 shadow-xs transition-all duration-200 hover:border-espresso-900 hover:bg-espresso-900 hover:text-ivory-50 sm:px-3"
             >
-              <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
+              <LeatherIcon name="cart" className="h-4 w-4 sm:h-5 sm:w-5" />
               <span className="hidden text-xs font-medium tracking-wide sm:inline">Bag</span>
               {cartCount > 0 && (
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-espresso-900 px-1.5 text-[10px] font-semibold leading-none text-ivory-50 transition-colors group-hover:bg-ivory-50 group-hover:text-espresso-900">
