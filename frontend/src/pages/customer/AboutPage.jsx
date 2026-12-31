@@ -20,28 +20,32 @@ export default function AboutPage() {
         {isLoading ? (
           <p className="text-sm text-espresso-700">{copy.loadingStory}</p>
         ) : (
-          <>
-            <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
-              {copy.ourHeritage}
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-espresso-900 sm:text-4xl">
-              {about?.heading || 'Crafted in India, Built to Age'}
-            </h1>
-            {about?.imageUrl && (
-              <img
-                src={about.imageUrl}
-                alt={about.heading || ''}
-                className="mt-5 max-h-96 w-full rounded-xl object-cover"
-              />
-            )}
-            <p className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-espresso-700 sm:text-base">
-              {storyFor(about)}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-5 text-sm font-medium underline underline-offset-4">
-              <Link to="/shop">{copy.shopCollection}</Link>
-              <Link to="/contact">{copy.askTeam}</Link>
+          <div className="grid items-center gap-8 md:grid-cols-12">
+            <div className={about?.imageUrl ? 'md:col-span-7' : 'md:col-span-12'}>
+              <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
+                {copy.ourHeritage}
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold text-espresso-900 sm:text-4xl">
+                {about?.heading || 'Crafted in India, Built to Age'}
+              </h1>
+              <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-espresso-700 sm:text-base">
+                {storyFor(about)}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-5 text-sm font-medium underline underline-offset-4">
+                <Link to="/shop">{copy.shopCollection}</Link>
+                <Link to="/contact">{copy.askTeam}</Link>
+              </div>
             </div>
-          </>
+            {about?.imageUrl && (
+              <div className="md:col-span-5">
+                <img
+                  src={about.imageUrl}
+                  alt={about.heading || ''}
+                  className="h-72 w-full rounded-xl object-cover shadow-soft sm:h-80 md:h-[360px]"
+                />
+              </div>
+            )}
+          </div>
         )}
       </Card>
     </div>
