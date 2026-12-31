@@ -55,11 +55,26 @@ export default function OrdersPage() {
                   {copy.itemS}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
-                <Badge variant="tan">{order.status.replace(/_/g, ' ')}</Badge>
+              <div className="flex flex-wrap items-center gap-3">
+                {order.status === 'pending_payment' ? (
+                  <Link to={`/payment-pending/${order._id}`}>
+                    <Badge variant="tan" className="cursor-pointer hover:opacity-85">
+                      {order.status.replace(/_/g, ' ')}
+                    </Badge>
+                  </Link>
+                ) : (
+                  <Badge variant="tan">{order.status.replace(/_/g, ' ')}</Badge>
+                )}
                 <span className="text-sm font-semibold text-espresso-900">
                   {formatInr(order.pricing?.grandTotalPaise)}
                 </span>
+                {order.status === 'pending_payment' && (
+                  <Link to={`/payment-pending/${order._id}`}>
+                    <Button variant="editorial" size="sm">
+                      Complete Payment
+                    </Button>
+                  </Link>
+                )}
                 <Link to={`/orders/${order._id}`}>
                   <Button variant="secondary" size="sm">
                     {copy.viewDetails}

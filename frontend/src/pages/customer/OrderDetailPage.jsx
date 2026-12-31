@@ -3,7 +3,7 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
+import { CheckCircle2, CreditCard, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
@@ -217,7 +217,23 @@ export default function OrderDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant="espresso">{order.status.replace(/_/g, ' ')}</Badge>
+          {order.status === 'pending_payment' ? (
+            <>
+              <Link to={`/payment-pending/${order._id}`}>
+                <Badge variant="espresso" className="cursor-pointer hover:opacity-90">
+                  {order.status.replace(/_/g, ' ')}
+                </Badge>
+              </Link>
+              <Link to={`/payment-pending/${order._id}`}>
+                <Button variant="editorial" size="sm">
+                  <CreditCard className="h-4 w-4" />
+                  Complete Payment
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <Badge variant="espresso">{order.status.replace(/_/g, ' ')}</Badge>
+          )}
           <a
             href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '')}?text=${encodeURIComponent(
               `Hello Tummala Group, I need support for Order ${order.orderNumber}.`
