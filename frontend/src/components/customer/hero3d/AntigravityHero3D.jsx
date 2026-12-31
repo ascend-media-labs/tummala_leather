@@ -338,8 +338,8 @@ function OrbitingStudioImageNode({
     const t = timeMs / 1000;
     const dt = Math.min(0.05, deltaMs / 1000);
 
-    const spacing = isMobile ? 120 : 178;
-    const centerClearance = isMobile ? 38 : 64;
+    const spacing = isMobile ? 105 : 162;
+    const centerClearance = isMobile ? 28 : 54;
     const wrapThreshold = total * spacing * 0.5;
 
     // Signed circular slot relative to activeIndex: 0 is center, negative is left, positive is right
@@ -359,7 +359,7 @@ function OrbitingStudioImageNode({
       targetY = -4 + (reducedMotion ? 0 : Math.sin(slot * 0.9 + t * 1.25) * 8 - pointer.y * 6);
 
       const absSlot = Math.abs(slot);
-      const edgeFade = absSlot >= total / 2 - 0.2 ? 0 : absSlot >= 3 ? 0.58 : 0.92;
+      const edgeFade = absSlot >= 2.6 ? 0 : absSlot >= 2 ? 0.88 : 0.96;
 
       targetScale = hovered ? (isMobile ? 0.62 : 0.72) : isMobile ? 0.52 : 0.62;
       targetZIndex = 20 - Math.round(absSlot);
@@ -526,7 +526,7 @@ function OrbitalStudioImageStage({
   const orbitSpeed = Math.max(0.08, Math.min(0.35, rotationSpeed * 0.45));
 
   return (
-    <div className="relative flex h-[280px] w-full items-center justify-center overflow-visible sm:h-[340px] lg:h-full lg:max-h-[410px]">
+    <div className="relative flex h-[250px] w-full items-center justify-center overflow-visible sm:h-[300px] lg:h-full lg:max-h-[360px]">
       {/* Luminous curved champagne arc beneath the product row */}
       <svg
         aria-hidden="true"
@@ -927,7 +927,7 @@ export default function AntigravityHero3D({ hero3d }) {
     <section
       onMouseMove={handleMouseMove}
       aria-label="Interactive Zero-Gravity Leather Showroom"
-      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-106px)] lg:min-h-[460px] lg:max-h-[760px]"
+      className="relative flex min-h-[calc(100svh-114px)] flex-col justify-between overflow-hidden border-b border-beige-200 bg-ivory-100 lg:h-[calc(100svh-114px)] lg:min-h-[460px] lg:max-h-[740px]"
     >
       {/* Sunlit architectural showroom background */}
       <div
@@ -942,7 +942,7 @@ export default function AntigravityHero3D({ hero3d }) {
       />
 
       {/* Top Editorial Bar */}
-      <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3 pt-4">
+      <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-6 lg:px-8">
         <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
           <Sparkles className="h-3.5 w-3.5" />
           {copy.zeroGravityLeatherShowroom}
@@ -1013,7 +1013,7 @@ export default function AntigravityHero3D({ hero3d }) {
       </div>
 
       {/* Bottom Typography & Interactive Category Rail */}
-      <div className="relative z-10 w-full pb-5">
+      <div className="relative z-10 w-full px-4 pb-4 sm:px-6 lg:px-8">
         <div className="grid items-end gap-4 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">
