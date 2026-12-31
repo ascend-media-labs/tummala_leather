@@ -42,13 +42,19 @@ function initial(group, settings) {
 }
 
 function labelFor(key, value) {
-  if (typeof value === 'boolean') return words(key);
-  if (/^color[A-Z]/.test(key)) return words(key.slice(5));
-  if (key.startsWith('image')) return 'Image URL';
+  if (typeof value === 'boolean') return words(key).replace(/^Show /, 'Show: ');
+  if (/^color[A-Z]/.test(key)) return `Color: ${words(key.slice(5))}`;
+  if (key.startsWith('image')) {
+    const clean = key.replace(/^imageImages(Hero)?/, '').replace(/^image/, '');
+    return clean ? `Image URL (${words(clean)})` : 'Image URL';
+  }
   if (key === 'postUrl') return 'Post URL (optional)';
-  if (key.startsWith('route')) return 'Store link · ' + value;
-  if (key.startsWith('alt')) return 'Image description';
-  return value.length > 62 ? value.slice(0, 60) + '…' : value || words(key);
+  if (key.startsWith('route')) {
+    const clean = words(key.slice(5));
+    return clean ? `Link: ${clean}` : `Store Link (${value})`;
+  }
+  if (key.startsWith('alt')) return `Image Alt Text (${words(key.slice(3))})`;
+  return words(key);
 }
 
 function Field({ group, name, original, value, onChange, reset }) {
