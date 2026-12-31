@@ -70,14 +70,22 @@ export default function ProfilePage() {
   const sessions = sessionsData?.data?.sessions || [];
 
   return (
-    <div className="space-y-8 py-10">
+    <div className="space-y-6">
       <SeoHead title="My Account — Tummala Group" />
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6D9CA] bg-[#FAF6F0] px-5 py-3.5">
         <div>
-          <h1 className="text-3xl font-semibold text-espresso-900">{copy.myAccount}</h1>
-          <p className="mt-1 text-sm text-espresso-700">{user?.email}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
+            Account Overview
+          </p>
+          <p className="text-sm font-medium text-[#1E140F]">{user?.email}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3.5 py-1.5 text-xs font-medium text-leather-700">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+            user?.isEmailVerified
+              ? 'border-green-200 bg-green-50 text-green-900'
+              : 'border-[#E6D9CA] bg-white text-[#7A4928]'
+          }`}
+        >
           <ShieldCheck className="h-4 w-4" />
           {user?.isEmailVerified ? copy.emailVerified : copy.emailPendingVerification}
         </span>
@@ -86,106 +94,137 @@ export default function ProfilePage() {
       <div className="grid gap-6 md:grid-cols-2">
         <form
           onSubmit={profileForm.handleSubmit(onSaveProfile)}
-          className="card-pastel space-y-4 p-6"
+          className="space-y-4 rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft"
         >
-          <h2 className="text-xl font-semibold text-espresso-900">{copy.profileDetails}</h2>
+          <div className="border-b border-[#EFE6DA] pb-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
+              Personal Info
+            </p>
+            <h2 className="mt-0.5 font-serif text-xl font-semibold text-[#1E140F]">
+              {copy.profileDetails}
+            </h2>
+          </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
               {copy.fullName}
             </label>
             <input
               type="text"
               {...profileForm.register('name')}
-              className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
             />
             {profileForm.formState.errors.name && (
-              <p className="mt-1 text-xs text-pastel-terracotta">
+              <p className="mt-1 text-xs text-red-700">
                 {profileForm.formState.errors.name.message}
               </p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
               {copy.mobileNumber}
             </label>
             <input
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
               {...profileForm.register('phone')}
               placeholder={copy.text9876543210}
-              className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
             />
             {profileForm.formState.errors.phone && (
-              <p className="mt-1 text-xs text-pastel-terracotta">
+              <p className="mt-1 text-xs text-red-700">
                 {profileForm.formState.errors.phone.message}
               </p>
             )}
           </div>
-          <button type="submit" disabled={savingProfile} className="btn-primary">
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="inline-flex items-center justify-center rounded-full bg-[#241611] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#3D281F] disabled:opacity-60"
+          >
             {savingProfile ? copy.saving : copy.saveProfile}
           </button>
         </form>
 
         <form
           onSubmit={passwordForm.handleSubmit(onChangePassword)}
-          className="card-pastel space-y-4 p-6"
+          className="space-y-4 rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft"
         >
-          <h2 className="text-xl font-semibold text-espresso-900">{copy.changePassword}</h2>
+          <div className="border-b border-[#EFE6DA] pb-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
+              Security
+            </p>
+            <h2 className="mt-0.5 font-serif text-xl font-semibold text-[#1E140F]">
+              {copy.changePassword}
+            </h2>
+          </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
               {copy.currentPassword}
             </label>
             <input
               type="password"
               {...passwordForm.register('currentPassword')}
-              className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
             />
             {passwordForm.formState.errors.currentPassword && (
-              <p className="mt-1 text-xs text-pastel-terracotta">
+              <p className="mt-1 text-xs text-red-700">
                 {passwordForm.formState.errors.currentPassword.message}
               </p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
               {copy.newPassword}
             </label>
             <input
               type="password"
               {...passwordForm.register('newPassword')}
-              className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
             />
             {passwordForm.formState.errors.newPassword && (
-              <p className="mt-1 text-xs text-pastel-terracotta">
+              <p className="mt-1 text-xs text-red-700">
                 {passwordForm.formState.errors.newPassword.message}
               </p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-espresso-700">
+            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
               {copy.confirmPassword}
             </label>
             <input
               type="password"
               {...passwordForm.register('confirmPassword')}
-              className="mt-1.5 w-full rounded-xl border border-beige-300 bg-ivory-50 px-4 py-2.5 text-sm focus:border-leather-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
             />
             {passwordForm.formState.errors.confirmPassword && (
-              <p className="mt-1 text-xs text-pastel-terracotta">
+              <p className="mt-1 text-xs text-red-700">
                 {passwordForm.formState.errors.confirmPassword.message}
               </p>
             )}
           </div>
-          <button type="submit" disabled={changingPass} className="btn-secondary">
+          <button
+            type="submit"
+            disabled={changingPass}
+            className="inline-flex items-center justify-center rounded-full border border-[#241611] bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#241611] transition-colors hover:bg-[#241611] hover:text-white disabled:opacity-60"
+          >
             {changingPass ? copy.updating : copy.updatePassword}
           </button>
         </form>
       </div>
 
-      <div className="card-pastel p-6">
-        <h2 className="text-xl font-semibold text-espresso-900">{copy.activeSessions}</h2>
-        <p className="mt-1 text-xs text-espresso-700">
-          {copy.manageDevicesCurrentlySignedIntoYour}
-        </p>
+      <div className="rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft">
+        <div className="border-b border-[#EFE6DA] pb-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
+            Devices
+          </p>
+          <h2 className="mt-0.5 font-serif text-xl font-semibold text-[#1E140F]">
+            {copy.activeSessions}
+          </h2>
+          <p className="mt-1 text-xs text-[#5C463A]">
+            {copy.manageDevicesCurrentlySignedIntoYour}
+          </p>
+        </div>
 
         {loadingSessions ? (
           <p className="mt-4 text-sm text-espresso-700">{copy.loadingSessions}</p>
