@@ -6,7 +6,7 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Eye, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -532,22 +532,11 @@ export default function ShopPage({ mode = 'shop' }) {
               <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => (
                   <div key={product._id} className="min-w-0">
-                    <div className="relative">
-                      <ProductCard
-                        product={product}
-                        isWishlisted={wishlistedIds.has(product._id)}
-                        onWishlistToggle={handleWishlistToggle}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => openPreview(product)}
-                        aria-label={`Quick preview ${product.name}`}
-                        className="absolute left-3 bottom-24 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
-                      >
-                        <Eye className="h-3 w-3" />
-                        {copy.quickView}
-                      </button>
-                    </div>
+                    <ProductCard
+                      product={product}
+                      isWishlisted={wishlistedIds.has(product._id)}
+                      onWishlistToggle={handleWishlistToggle}
+                    />
                   </div>
                 ))}
               </div>
