@@ -427,7 +427,7 @@ function OrbitingStudioImageNode({
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-[1.5px] border-[#F8E2B4]/90 shadow-[0_0_26px_rgba(245,204,132,0.55),inset_0_0_18px_rgba(255,244,220,0.35)] sm:h-56 sm:w-56 lg:h-64 lg:w-64"
           />
-          <span className="pointer-events-none absolute top-1 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#7A4928] px-3.5 py-1 text-[11px] font-semibold tracking-wide text-ivory-50 shadow-md sm:top-2">
+          <span className="pointer-events-none absolute top-5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#7A4928] px-3.5 py-1 text-[11px] font-semibold tracking-wide text-ivory-50 shadow-lg ring-1 ring-[#F8E2B4]/70 sm:top-7 lg:top-8">
             <Star className="h-3 w-3 fill-ivory-50 text-ivory-50" />
             Featured
           </span>
