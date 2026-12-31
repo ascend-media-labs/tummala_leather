@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import {
   useGetAdminNotificationsQuery,
@@ -8,14 +8,40 @@ import {
 
 export default function AdminNotificationsPanel() {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+  const location = useLocation();
   const { data } = useGetAdminNotificationsQuery({ limit: 15 });
   const [markAllRead] = useMarkAdminNotificationsReadMutation();
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
 
   const notifications = data?.data?.notifications || [];
   const unreadCount = data?.data?.unreadCount || 0;
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -31,9 +57,7 @@ export default function AdminNotificationsPanel() {
       </button>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-beige-200 bg-ivory-50 p-4 shadow-soft">
+        <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-beige-200 bg-ivory-50 p-4 shadow-soft">
             <div className="flex items-center justify-between border-b border-beige-200 pb-2.5">
               <h3 className="font-serif text-base font-semibold text-espresso-900">
                 Notifications
@@ -78,7 +102,6 @@ export default function AdminNotificationsPanel() {
               </Link>
             </div>
           </div>
-        </>
       )}
     </div>
   );
