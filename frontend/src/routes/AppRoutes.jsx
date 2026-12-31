@@ -136,7 +136,6 @@ export default function AppRoutes() {
             <Route path="refunds" element={<AdminRefundsPage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />
-            <Route path="marketing" element={<AdminCmsPage title="Marketing & Campaigns" />} />
             <Route path="analytics" element={<AdminReportsPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="storefront" element={<StorefrontEditor />} />

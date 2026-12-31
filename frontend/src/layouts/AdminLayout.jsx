@@ -9,7 +9,6 @@ import {
   FileText,
   FolderTree,
   LayoutDashboard,
-  Megaphone,
   Menu,
   MessageSquare,
   Package,
@@ -66,7 +65,6 @@ const SIDEBAR_GROUPS = [
     items: [
       { to: '/admin/coupons', label: 'Coupons', icon: Tag },
       { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
-      { to: '/admin/marketing', label: 'Marketing', icon: Megaphone },
       { to: '/admin/storefront', label: 'Storefront Editor', icon: FileText },
       { to: '/admin/cms', label: 'CMS', icon: FileText },
     ],
