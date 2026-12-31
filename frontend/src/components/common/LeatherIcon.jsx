@@ -98,20 +98,27 @@ export default function LeatherIcon({ name, className = 'h-5 w-5', ...props }) {
       {name === 'cart' && (
         <g>
           <path
-            d="M11 11.5V9.5C11 6.7 13.2 4.5 16 4.5C18.8 4.5 21 6.7 21 9.5V11.5"
+            d="M4.5 7.5H8.2L10.8 20.5H24.2"
             stroke={`url(#${darkGradId})`}
-            strokeWidth="2.6"
+            strokeWidth="2.4"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
           <path
-            d="M6.2 11.5H25.8L27.4 25.4C27.5 26.6 26.6 27.6 25.4 27.6H6.6C5.4 27.6 4.5 26.6 4.6 25.4L6.2 11.5Z"
+            d="M9 10.5H27.2L24.8 19.8C24.5 20.8 23.6 21.5 22.5 21.5H11L9 10.5Z"
             fill={`url(#${gradId})`}
             stroke="#4F240B"
             strokeWidth="1"
+            strokeLinejoin="round"
           />
-          <path d="M7.8 13.4H24.2L25.4 25.6H6.6L7.8 13.4Z" {...stitchProps} />
-          <circle cx="11.2" cy="13.5" r="1.4" fill={`url(#${brassId})`} />
-          <circle cx="20.8" cy="13.5" r="1.4" fill={`url(#${brassId})`} />
+          <path
+            d="M11 12.2H25L23.2 19.6H12.4L11 12.2Z"
+            {...stitchProps}
+          />
+          <circle cx="12.5" cy="25.5" r="2.7" fill={`url(#${darkGradId})`} stroke="#4F240B" strokeWidth="0.9" />
+          <circle cx="12.5" cy="25.5" r="1.1" fill="#F7E7D4" />
+          <circle cx="22.8" cy="25.5" r="2.7" fill={`url(#${darkGradId})`} stroke="#4F240B" strokeWidth="0.9" />
+          <circle cx="22.8" cy="25.5" r="1.1" fill="#F7E7D4" />
         </g>
       )}
 
