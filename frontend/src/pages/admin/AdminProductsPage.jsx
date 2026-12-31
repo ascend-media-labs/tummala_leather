@@ -1045,20 +1045,6 @@ export default function AdminProductsPage() {
                       />
                     </div>
                     <Input
-                      label="Purchase Cost (₹)"
-                      type="number"
-                      min={0}
-                      value={v.purchaseCostInr}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          variants: prev.variants.map((item, i) =>
-                            i === idx ? { ...item, purchaseCostInr: e.target.value } : item
-                          ),
-                        }))
-                      }
-                    />
-                    <Input
                       label="Min Stock Alert"
                       type="number"
                       min={0}
@@ -1423,7 +1409,6 @@ export default function AdminProductsPage() {
                       <th className="px-3 py-2">Size</th>
                       <th className="px-3 py-2">MRP</th>
                       <th className="px-3 py-2">Selling Price</th>
-                      <th className="px-3 py-2">Purchase Cost</th>
                       <th className="px-3 py-2">Stock</th>
                       <th className="px-3 py-2">Min Alert</th>
                       <th className="px-3 py-2">Active</th>
@@ -1442,9 +1427,6 @@ export default function AdminProductsPage() {
                         </td>
                         <td className="px-3 py-2 font-semibold text-espresso-900">
                           {formatInr(v.sellingPricePaise)}
-                        </td>
-                        <td className="px-3 py-2 text-espresso-700">
-                          {v.purchaseCostPaise ? formatInr(v.purchaseCostPaise) : '—'}
                         </td>
                         <td className="px-3 py-2 font-medium">
                           {v.stock ?? 0}
