@@ -22,6 +22,8 @@ export default function CustomerLayout() {
   const navLinks = [
     { to: copy.routeValue, label: copy.featured },
     { to: copy.routeShop, label: copy.shop },
+    { to: copy.routeAbout || '/about', label: copy.about || 'About' },
+    { to: copy.routeContact || '/contact', label: copy.contact || 'Contact' },
     { to: copy.routeTrackOrder, label: copy.trackOrder },
   ];
 

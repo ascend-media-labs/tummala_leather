@@ -14,6 +14,10 @@
     "featured": "Featured",
     "routeShop": "/shop",
     "shop": "Shop",
+    "routeAbout": "/about",
+    "about": "About",
+    "routeContact": "/contact",
+    "contact": "Contact",
     "routeTrackOrder": "/track-order",
     "trackOrder": "Track Order",
     "menu": "Menu"
