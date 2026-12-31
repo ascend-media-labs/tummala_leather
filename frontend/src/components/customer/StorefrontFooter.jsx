@@ -85,19 +85,19 @@ export default function StorefrontFooter({ settings }) {
   };
 
   return (
-    <footer className="relative overflow-hidden border-t border-[#E6D9CA] bg-[#F6ECE0] text-[#241611]">
-      {/* Warm architectural showroom backdrop */}
+    <footer className="relative overflow-hidden border-t border-[#E6D9CA] bg-[#F8EDE0] text-[#241611]">
+      {/* Sunlit architectural atelier backdrop with briefcase, belt & fluted wood */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
-        style={{ backgroundImage: 'url("/images/hero/showroom-bg.jpg")' }}
+        className="pointer-events-none absolute inset-0 bg-cover bg-bottom bg-no-repeat"
+        style={{ backgroundImage: 'url("/images/hero/footer-atelier-bg.jpg")' }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F6ECE0]/95 via-[#F7EFE4]/90 to-[#EFE0CE]/85"
+        className="pointer-events-none absolute inset-0 bg-[#F8EDE0]/82 lg:bg-gradient-to-r lg:from-transparent lg:via-[#F8EDE0]/55 lg:to-transparent"
       />
 
-      <div className="storefront-width relative z-10 py-10 sm:py-12 lg:py-14">
+      <div className="storefront-width relative z-10 py-10 sm:py-12 lg:pl-36 lg:pr-10 lg:pt-14 lg:pb-10 xl:pl-48 xl:pr-14">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10">
           {/* Brand Column */}
           <div>
@@ -223,7 +223,7 @@ export default function StorefrontFooter({ settings }) {
         </div>
 
         {/* Trust Strip Row */}
-        <div className="mt-10 grid grid-cols-2 gap-4 border-t border-[#3D281F]/15 pt-7 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/15">
+        <div className="mt-10 grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20">
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
             <svg
               viewBox="0 0 24 24"
@@ -276,7 +276,7 @@ export default function StorefrontFooter({ settings }) {
       </div>
 
       {/* Bottom Espresso Bar */}
-      <div className="relative z-10 bg-[#2A1912] text-[#E6DDD3]">
+      <div className="relative z-10 bg-[#321C13] text-[#EFE6DC]">
         <div className="storefront-width flex flex-col items-center justify-between gap-3 py-4 text-xs sm:flex-row">
           <p className="text-center sm:text-left">
             &copy; {new Date().getFullYear()}{' '}
