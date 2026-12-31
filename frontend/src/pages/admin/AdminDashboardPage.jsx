@@ -157,6 +157,29 @@ export default function AdminDashboardPage() {
       ? overview.customerGrowth
       : buildFallbackSalesSeries('monthly').map((m) => ({ month: m.label, totalCustomers: 0 }));
 
+  const totalPeriodRevenue = activeSalesSeries.reduce(
+    (sum, item) => sum + Number(item.revenueInr || 0),
+    0
+  );
+  const revenueGrowthPieData =
+    totalPeriodRevenue > 0
+      ? activeSalesSeries
+          .filter((item) => Number(item.revenueInr || 0) > 0 || Number(item.growthPct || 0) !== 0)
+          .map((item) => ({
+            name: item.label,
+            value: Math.max(1, Number(item.revenueInr || 0)),
+            sharePct: Math.round((Number(item.revenueInr || 0) / totalPeriodRevenue) * 100),
+            growthPct: Number(item.growthPct || 0),
+          }))
+      : [
+          {
+            name: 'No Revenue Yet',
+            value: 100,
+            sharePct: 0,
+            growthPct: Number(kpis.salesGrowthPct ?? 0),
+          },
+        ];
+
   const primaryCards = [
     {
       to: '/admin/payments?status=captured',
@@ -506,7 +529,7 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
 
-        {/* 2. Revenue Growth % Chart */}
+        {/* 2. Revenue Growth % Pie Chart */}
         <Card className="p-6 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-espresso-900">Revenue Growth (%)</h2>
@@ -517,21 +540,31 @@ export default function AdminDashboardPage() {
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={activeSalesSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
-                <XAxis dataKey="label" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} width={44} domain={[0, 'auto']} unit="%" />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="growthPct"
-                  name="Growth (%)"
-                  stroke="#7A4928"
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#3D281F' }}
-                  activeDot={{ r: 5 }}
+              <PieChart>
+                <Pie
+                  data={revenueGrowthPieData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={48}
+                  outerRadius={80}
+                  paddingAngle={revenueGrowthPieData.length > 1 ? 2 : 0}
+                  stroke="#FAF7F2"
+                  label={({ name, payload }) =>
+                    `${name}: ${payload?.growthPct >= 0 ? '+' : ''}${payload?.growthPct ?? 0}%`
+                  }
+                >
+                  {revenueGrowthPieData.map((_, idx) => (
+                    <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(_val, name, props) => [
+                    `${props?.payload?.growthPct >= 0 ? '+' : ''}${props?.payload?.growthPct ?? 0}% (${props?.payload?.sharePct ?? 0}% share)`,
+                    name,
+                  ]}
                 />
-              </LineChart>
+                <Legend />
+              </PieChart>
             </ResponsiveContainer>
           </div>
         </Card>
