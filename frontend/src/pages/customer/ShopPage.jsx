@@ -64,7 +64,7 @@ export default function ShopPage({ mode = 'shop' }) {
   const { action, id, openPage, back } = useActionPage();
 
   const [selectedSku, setSelectedSku] = useState('');
-  const { addProduct, isLoading: adding, pendingId } = useAddProduct();
+  const { addProduct, isLoading: adding } = useAddProduct();
   function openPreview(product) {
     const variants = activeVariants(product);
     setSelectedSku(variants.length === 1 ? variants[0].sku : '');
@@ -530,47 +530,26 @@ export default function ShopPage({ mode = 'shop' }) {
           ) : (
             <div className="space-y-8">
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product) => {
-                  const variants = activeVariants(product);
-                  const soldOut = !variants.some(availableUnits);
-                  return (
-                    <div key={product._id} className="min-w-0">
-                      <div className="relative">
-                        <ProductCard
-                          product={product}
-                          isWishlisted={wishlistedIds.has(product._id)}
-                          onWishlistToggle={handleWishlistToggle}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => openPreview(product)}
-                          aria-label={`Quick preview ${product.name}`}
-                          className="absolute left-3 bottom-20 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
-                        >
-                          <Eye className="h-3 w-3" />
-                          {copy.quickView}
-                        </button>
-                      </div>
-                      <Button
-                        variant="editorial"
-                        className="mt-3 min-h-10 w-full"
-                        disabled={soldOut || adding}
-                        onClick={() =>
-                          variants.length === 1
-                            ? addProduct(product, variants[0])
-                            : openPreview(product)
-                        }
+                {products.map((product) => (
+                  <div key={product._id} className="min-w-0">
+                    <div className="relative">
+                      <ProductCard
+                        product={product}
+                        isWishlisted={wishlistedIds.has(product._id)}
+                        onWishlistToggle={handleWishlistToggle}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => openPreview(product)}
+                        aria-label={`Quick preview ${product.name}`}
+                        className="absolute left-3 bottom-24 inline-flex items-center gap-1 rounded-full bg-ivory-50/95 px-2.5 py-1 text-[11px] font-medium text-espresso-900 shadow-soft hover:bg-ivory-50"
                       >
-                        {!soldOut && <ShoppingBag size={15} aria-hidden="true" />}
-                        {soldOut
-                          ? copy.soldOut
-                          : pendingId === product._id
-                            ? copy.adding
-                            : copy.addToCart}
-                      </Button>
+                        <Eye className="h-3 w-3" />
+                        {copy.quickView}
+                      </button>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
 
               <Pagination
