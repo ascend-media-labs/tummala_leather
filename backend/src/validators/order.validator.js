@@ -5,7 +5,7 @@ export const addressCreateSchema = z.object({
   label: z.enum(['Home', 'Work', 'Other']).default('Home'),
   fullName: z.string().trim().min(2, 'Full name is required').max(100),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
-  line1: z.string().trim().min(4, 'Address line 1 is required').max(200),
+  line1: z.string().trim().min(2, 'Address line 1 must be at least 2 characters').max(200),
   line2: z.string().trim().max(200).optional().or(z.literal('')),
   landmark: z.string().trim().max(120).optional().or(z.literal('')),
   city: z.string().trim().min(2, 'City is required'),
