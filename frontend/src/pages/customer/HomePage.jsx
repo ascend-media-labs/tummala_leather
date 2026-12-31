@@ -14,12 +14,12 @@ import {
   ChevronDown,
   ChevronUp,
   Crown,
-  Instagram,
   ShieldCheck,
   Sparkles,
   Star,
   Truck,
 } from 'lucide-react';
+import instagramIcon from '../../assets/instagram-icon.svg';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
@@ -473,7 +473,7 @@ export default function HomePage() {
       {copy.showInstagram && (
         <section className="mt-6">
           <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-6 text-left shadow-soft">
-            <Instagram className="h-6 w-6 text-leather-600" />
+            <img src={instagramIcon} alt="Instagram" className="h-7 w-7 object-contain" />
             <h2 className="mt-3 text-2xl font-semibold text-espresso-900">
               {copy.follow}
               {instagramHandle}

@@ -1,4 +1,4 @@
-import { MessageCircle } from 'lucide-react';
+import whatsappIcon from '../../assets/whatsapp-icon.svg';
 import Tooltip from '../common/Tooltip.jsx';
 import { useGetHomepageDataQuery } from '../../features/customer/storefrontApi.js';
 
@@ -25,9 +25,9 @@ export default function FloatingWhatsApp() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Tummala Group on WhatsApp"
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-leather-600 text-ivory-50 shadow-card transition-transform duration-200 hover:scale-105 hover:bg-leather-700"
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-card ring-1 ring-[#E6D9CA] transition-transform duration-200 hover:scale-105"
         >
-          <MessageCircle className="h-5 w-5" />
+          <img src={whatsappIcon} alt="WhatsApp" className="h-7 w-7 object-contain" />
         </a>
       </Tooltip>
     </div>

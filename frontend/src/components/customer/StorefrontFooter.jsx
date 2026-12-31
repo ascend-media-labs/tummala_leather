@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  Instagram,
-  Facebook,
-  Youtube,
-  MessageCircle,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSubscribeNewsletterMutation } from '../../features/customer/storefrontApi.js';
 import LeatherIcon from '../common/LeatherIcon.jsx';
 import emblem from '../../assets/tummala-logo.svg';
+import instagramIcon from '../../assets/instagram-icon.svg';
+import facebookIcon from '../../assets/facebook.svg';
+import youtubeIcon from '../../assets/youtube-icon.svg';
+import whatsappIcon from '../../assets/whatsapp-icon.svg';
 
 const SHOP_LINKS = [
   ['Leather Footwear', '/shop?category=leather-footwear'],
@@ -46,14 +44,14 @@ export default function StorefrontFooter({ settings }) {
     {
       label: copy.instagram,
       href: social.instagramUrl || 'https://instagram.com/tummalagroup',
-      Icon: Instagram,
+      iconSrc: instagramIcon,
     },
-    { label: 'Facebook', href: social.facebookUrl, Icon: Facebook },
-    { label: 'YouTube', href: social.youtubeUrl, Icon: Youtube },
+    { label: 'Facebook', href: social.facebookUrl, iconSrc: facebookIcon },
+    { label: 'YouTube', href: social.youtubeUrl, iconSrc: youtubeIcon },
     {
       label: 'WhatsApp',
       href: number ? `https://wa.me/${number}` : null,
-      Icon: MessageCircle,
+      iconSrc: whatsappIcon,
     },
   ].filter((item) => /^https?:\/\//i.test(item.href || ''));
 
@@ -118,7 +116,7 @@ export default function StorefrontFooter({ settings }) {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {socialItems.map(({ label, href, Icon }) => (
+              {socialItems.map(({ label, href, iconSrc }) => (
                 <a
                   key={label}
                   href={href}
@@ -126,9 +124,9 @@ export default function StorefrontFooter({ settings }) {
                   title={label}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="grid h-9 w-9 place-items-center rounded-full border border-[#3D281F]/30 bg-white/50 text-[#241611] transition-colors hover:border-[#241611] hover:bg-[#241611] hover:text-white"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-[#3D281F]/20 bg-white/85 shadow-xs transition-transform hover:scale-105 hover:border-[#241611]"
                 >
-                  <Icon className="h-4 w-4" />
+                  <img src={iconSrc} alt={label} className="h-5 w-5 object-contain" />
                 </a>
               ))}
             </div>
