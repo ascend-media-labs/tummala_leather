@@ -1301,44 +1301,244 @@ export default function AdminProductsPage() {
     return (
       <ActionPage onBack={back} title={viewTarget?.name || 'Product Details'}>
         {viewTarget && (
-          <div className="space-y-4 text-sm text-espresso-800">
-            <ImageSizeGuide kind="product" />
-            <div className="flex gap-4">
-              <img
-                src={resolveLeatherImage(viewTarget)}
-                alt={viewTarget.name}
-                className="h-24 w-24 shrink-0 rounded-xl border border-beige-200 bg-ivory-50 object-contain p-2"
-              />
-              <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-leather-600">
-                  {viewTarget.category?.name || 'Uncategorized'}
-                  {viewTarget.subcategory ? ` / ${viewTarget.subcategory}` : ''} •{' '}
-                  {viewTarget.brand || 'Tummala Atelier'}
-                </p>
-                <p className="font-semibold text-espresso-900">{viewTarget.name}</p>
-                <p className="text-xs text-espresso-700">
-                  Material: {viewTarget.leatherMaterial || 'Full-Grain Leather'} • Visibility:{' '}
-                  {viewTarget.visibility || 'public'}
-                </p>
-                <p className="text-xs text-espresso-700">
-                  SKU: {viewTarget.productSku || viewTarget.variants?.[0]?.sku || '—'} • Variants:{' '}
-                  {(viewTarget.variants || []).length}
-                </p>
-                <p className="font-semibold text-espresso-900">
-                  {formatInr(viewTarget.variants?.[0]?.sellingPricePaise)}
-                </p>
+          <div className="space-y-6 text-sm text-espresso-800">
+            {/* Images & Core Header */}
+            <div className="grid gap-5 md:grid-cols-[220px_1fr]">
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-xl border border-beige-200 bg-ivory-50 p-2">
+                  <img
+                    src={resolveLeatherImage(viewTarget)}
+                    alt={viewTarget.name}
+                    className="h-44 w-full object-contain"
+                  />
+                </div>
+                {Array.isArray(viewTarget.images) && viewTarget.images.length > 1 && (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {viewTarget.images.map((img, i) => {
+                      const src = typeof img === 'string' ? img : img?.url;
+                      if (!src) return null;
+                      return (
+                        <img
+                          key={i}
+                          src={src}
+                          alt={`${viewTarget.name} ${i + 1}`}
+                          className="h-12 w-full rounded-lg border border-beige-200 bg-ivory-50 object-contain p-0.5"
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+                {viewTarget.videoUrl && (
+                  <a
+                    href={viewTarget.videoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-leather-600 hover:underline"
+                  >
+                    Product Video <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+
+              <div className="min-w-0 space-y-3">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-leather-600">
+                    {viewTarget.category?.name || 'Uncategorized'}
+                    {viewTarget.subcategory ? ` / ${viewTarget.subcategory}` : ''} •{' '}
+                    {viewTarget.brand || 'Tummala Atelier'}
+                  </p>
+                  <h2 className="mt-0.5 font-serif text-xl font-semibold text-espresso-900">
+                    {viewTarget.name}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-espresso-600">
+                    Slug: <span className="font-mono">{viewTarget.slug || '—'}</span> • SKU:{' '}
+                    <span className="font-mono font-medium text-espresso-900">
+                      {viewTarget.productSku || viewTarget.variants?.[0]?.sku || '—'}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant={viewTarget.status === 'published' ? 'sage' : 'tan'}>
+                    Status: {viewTarget.status || 'published'}
+                  </Badge>
+                  <Badge variant="tan">Visibility: {viewTarget.visibility || 'public'}</Badge>
+                  <Badge variant="tan">
+                    Material: {viewTarget.leatherMaterial || 'Full-Grain Leather'}
+                  </Badge>
+                  {viewTarget.isFeatured && <Badge variant="espresso">Featured</Badge>}
+                  {viewTarget.isTrending && <Badge variant="espresso">Trending</Badge>}
+                  {viewTarget.isNewArrival && <Badge variant="espresso">New Arrival</Badge>}
+                  {viewTarget.isBestseller && <Badge variant="espresso">Bestseller</Badge>}
+                </div>
+
+                {Array.isArray(viewTarget.tags) && viewTarget.tags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="font-medium text-espresso-600">Tags:</span>
+                    {viewTarget.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-beige-200 bg-beige-100/70 px-2 py-0.5 text-[11px] text-espresso-800"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {viewTarget.shortDescription && (
+                  <div className="rounded-xl border border-beige-200 bg-ivory-50 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-espresso-600">
+                      Short Description
+                    </p>
+                    <p className="mt-1 text-xs text-espresso-900">{viewTarget.shortDescription}</p>
+                  </div>
+                )}
+
+                {viewTarget.description && (
+                  <div className="rounded-xl border border-beige-200 bg-beige-100/50 p-3">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-espresso-600">
+                      Full Description
+                    </p>
+                    <div
+                      className="text-xs leading-relaxed text-espresso-800"
+                      dangerouslySetInnerHTML={{ __html: viewTarget.description }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
-            {viewTarget.shortDescription && (
-              <p className="text-xs font-medium text-espresso-800">{viewTarget.shortDescription}</p>
+
+            {/* Variants & Pricing Table */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
+                Variants, Pricing &amp; Inventory ({(viewTarget.variants || []).length})
+              </h3>
+              <div className="overflow-x-auto rounded-xl border border-beige-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-beige-100/80 text-[11px] uppercase tracking-wider text-espresso-700">
+                    <tr>
+                      <th className="px-3 py-2">SKU</th>
+                      <th className="px-3 py-2">Color</th>
+                      <th className="px-3 py-2">Size</th>
+                      <th className="px-3 py-2">MRP</th>
+                      <th className="px-3 py-2">Selling Price</th>
+                      <th className="px-3 py-2">Purchase Cost</th>
+                      <th className="px-3 py-2">Stock</th>
+                      <th className="px-3 py-2">Min Alert</th>
+                      <th className="px-3 py-2">Active</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-beige-200 bg-white">
+                    {(viewTarget.variants || []).map((v, idx) => (
+                      <tr key={v.sku || idx}>
+                        <td className="px-3 py-2 font-mono font-medium text-espresso-900">
+                          {v.sku || '—'}
+                        </td>
+                        <td className="px-3 py-2">{v.color || '—'}</td>
+                        <td className="px-3 py-2">{v.size || '—'}</td>
+                        <td className="px-3 py-2 text-espresso-600">
+                          {formatInr(v.regularPricePaise)}
+                        </td>
+                        <td className="px-3 py-2 font-semibold text-espresso-900">
+                          {formatInr(v.sellingPricePaise)}
+                        </td>
+                        <td className="px-3 py-2 text-espresso-700">
+                          {v.purchaseCostPaise ? formatInr(v.purchaseCostPaise) : '—'}
+                        </td>
+                        <td className="px-3 py-2 font-medium">
+                          {v.stock ?? 0}
+                          {v.reservedStock ? ` (${v.reservedStock} res.)` : ''}
+                        </td>
+                        <td className="px-3 py-2">{v.lowStockThreshold ?? 5}</td>
+                        <td className="px-3 py-2">
+                          <Badge variant={v.isActive !== false ? 'sage' : 'danger'}>
+                            {v.isActive !== false ? 'Yes' : 'No'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Tax, Dimensions & Specifications */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-beige-200 bg-ivory-50 p-3.5 text-xs">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-espresso-600">
+                  Tax, Shipping &amp; Size Chart
+                </p>
+                <dl className="grid grid-cols-2 gap-y-1.5">
+                  <dt className="text-espresso-600">GST / Tax Rate</dt>
+                  <dd className="font-medium text-espresso-900">
+                    {((viewTarget.taxRateBps ?? 1800) / 100).toFixed(0)}% (
+                    {viewTarget.taxInclusive !== false ? 'Inclusive' : 'Exclusive'})
+                  </dd>
+                  <dt className="text-espresso-600">Weight</dt>
+                  <dd className="font-medium text-espresso-900">
+                    {viewTarget.weightGrams ? `${viewTarget.weightGrams} g` : '—'}
+                  </dd>
+                  <dt className="text-espresso-600">Dimensions (L×W×H)</dt>
+                  <dd className="font-medium text-espresso-900">
+                    {viewTarget.dimensions?.lengthCm ||
+                    viewTarget.dimensions?.widthCm ||
+                    viewTarget.dimensions?.heightCm
+                      ? `${viewTarget.dimensions?.lengthCm || 0} × ${viewTarget.dimensions?.widthCm || 0} × ${viewTarget.dimensions?.heightCm || 0} cm`
+                      : '—'}
+                  </dd>
+                  <dt className="text-espresso-600">Size Chart</dt>
+                  <dd className="font-medium text-espresso-900">
+                    {viewTarget.sizeChart?.name ||
+                      sizeCharts.find((sc) => String(sc._id) === String(viewTarget.sizeChart))
+                        ?.name ||
+                      'None'}
+                  </dd>
+                </dl>
+              </div>
+
+              <div className="rounded-xl border border-beige-200 bg-ivory-50 p-3.5 text-xs">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-espresso-600">
+                  SEO Settings
+                </p>
+                <dl className="space-y-1.5">
+                  <div>
+                    <dt className="text-espresso-600">SEO Title</dt>
+                    <dd className="font-medium text-espresso-900">
+                      {viewTarget.seo?.title || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-espresso-600">Canonical URL</dt>
+                    <dd className="break-all font-mono text-espresso-900">
+                      {viewTarget.seo?.canonicalUrl || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-espresso-600">Meta Description</dt>
+                    <dd className="text-espresso-800">{viewTarget.seo?.description || '—'}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            {Array.isArray(viewTarget.specifications) && viewTarget.specifications.length > 0 && (
+              <div className="rounded-xl border border-beige-200 bg-ivory-50 p-3.5 text-xs">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-espresso-600">
+                  Specifications
+                </p>
+                <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  {viewTarget.specifications.map((spec, idx) => (
+                    <div key={idx} className="flex justify-between gap-2 border-b border-beige-200/70 pb-1">
+                      <dt className="text-espresso-600">{spec.key}</dt>
+                      <dd className="font-medium text-espresso-900">{spec.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             )}
-            {viewTarget.description && (
-              <div
-                className="rounded-xl bg-beige-100/60 p-3 text-xs leading-relaxed text-espresso-700"
-                dangerouslySetInnerHTML={{ __html: viewTarget.description }}
-              />
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-beige-200 pt-3">
               <a
                 href={`/product/${viewTarget.slug}`}
                 target="_blank"
