@@ -130,11 +130,12 @@ export default function CustomerLayout() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Open Shopping Bag"
-              className="relative rounded-full p-2 text-espresso-800 transition-colors hover:bg-beige-100"
+              className="group relative inline-flex items-center gap-1.5 rounded-full border border-espresso-900/15 bg-ivory-50 px-2.5 py-1.5 text-espresso-900 shadow-xs transition-all duration-200 hover:border-espresso-900 hover:bg-espresso-900 hover:text-ivory-50 sm:px-3"
             >
-              <ShoppingBag className="h-5 w-5" />
+              <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
+              <span className="hidden text-xs font-medium tracking-wide sm:inline">Bag</span>
               {cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-leather-600 px-1 text-[10px] font-semibold text-ivory-50">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-espresso-900 px-1.5 text-[10px] font-semibold leading-none text-ivory-50 transition-colors group-hover:bg-ivory-50 group-hover:text-espresso-900">
                   {cartCount}
                 </span>
               )}
