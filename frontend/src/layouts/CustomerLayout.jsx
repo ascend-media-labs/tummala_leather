@@ -13,7 +13,7 @@ import FloatingWhatsApp from '../components/customer/FloatingWhatsApp.jsx';
 import CookieConsentBanner from '../components/customer/CookieConsentBanner.jsx';
 import { selectCurrentUser, selectIsAuthenticated } from '../features/auth/authSlice.js';
 import { selectGuestCartCount } from '../features/customer/guestCartSlice.js';
-import { useGetCartQuery } from '../features/customer/catalogApi.js';
+import { useGetCartQuery, useGetWishlistQuery } from '../features/customer/catalogApi.js';
 import { useGetHomepageDataQuery } from '../features/customer/storefrontApi.js';
 import { captureUtmFromUrl } from '../utils/utm.js';
 
@@ -36,9 +36,11 @@ export default function CustomerLayout() {
   const user = useSelector(selectCurrentUser);
   const guestCount = useSelector(selectGuestCartCount);
   const { data: cartData } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
   const { data: homeData } = useGetHomepageDataQuery();
   const settings = homeData?.data?.settings;
   const cartCount = isAuthenticated ? cartData?.data?.itemCount || 0 : guestCount;
+  const wishlistCount = isAuthenticated ? wishlistData?.data?.items?.length || 0 : 0;
 
   useEffect(() => {
     captureUtmFromUrl(location.search);
@@ -104,9 +106,14 @@ export default function CustomerLayout() {
             <Link
               to="/wishlist"
               aria-label="Wishlist"
-              className="hidden rounded-full p-1.5 transition-transform hover:scale-105 hover:bg-[#FAF4EC] sm:inline-flex sm:p-2"
+              className="relative hidden rounded-full p-1.5 transition-transform hover:scale-105 hover:bg-[#FAF4EC] sm:inline-flex sm:p-2"
             >
               <LeatherIcon name="wishlist" className="h-5 w-5 sm:h-6 sm:w-6" />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-espresso-900 px-1 text-[10px] font-semibold leading-none text-ivory-50">
+                  {wishlistCount}
+                </span>
+              )}
             </Link>
 
             {isAuthenticated ? (

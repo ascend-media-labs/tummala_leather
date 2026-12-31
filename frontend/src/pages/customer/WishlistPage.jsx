@@ -56,9 +56,18 @@ export default function WishlistPage() {
       <SeoHead title="My Wishlist — Tummala Group" />
       <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.wishlist }]} />
 
-      <div className="mt-4 border-b border-beige-200 pb-5">
-        <h1 className="text-3xl font-semibold text-espresso-900">{copy.savedWishlist}</h1>
-        <p className="mt-1 text-sm text-espresso-700">{copy.yourCuratedLeatherPiecesSavedFor}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-beige-200 pb-5">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-3xl font-semibold text-espresso-900">{copy.savedWishlist}</h1>
+            {!isLoading && (
+              <span className="inline-flex items-center rounded-full border border-beige-300 bg-[#FAF6F0] px-2.5 py-0.5 text-xs font-semibold text-espresso-800">
+                {items.length} {items.length === 1 ? 'item' : 'items'}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-espresso-700">{copy.yourCuratedLeatherPiecesSavedFor}</p>
+        </div>
       </div>
 
       {isLoading ? (
