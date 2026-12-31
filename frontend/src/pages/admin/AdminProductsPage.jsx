@@ -610,27 +610,6 @@ export default function AdminProductsPage() {
 
   const columns = [
     {
-      key: 'select',
-      header: (
-        <input
-          type="checkbox"
-          aria-label="Select all products"
-          checked={products.length > 0 && selectedIds.length === products.length}
-          onChange={(e) => toggleSelectAll(e.target.checked)}
-          className="h-4 w-4 rounded border-beige-300"
-        />
-      ),
-      render: (row) => (
-        <input
-          type="checkbox"
-          aria-label={`Select ${row.name}`}
-          checked={selectedIds.includes(String(row._id))}
-          onChange={() => toggleSelectOne(row._id)}
-          className="h-4 w-4 rounded border-beige-300"
-        />
-      ),
-    },
-    {
       key: 'name',
       header: 'Product',
       render: (row) => (

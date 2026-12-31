@@ -184,30 +184,6 @@ export default function AdminInventoryPage() {
 
   const columns = [
     {
-      key: 'select',
-      header: (
-        <input
-          type="checkbox"
-          aria-label="Select all SKUs"
-          checked={inventory.length > 0 && selectedKeys.length === inventory.length}
-          onChange={(e) => toggleSelectAll(e.target.checked)}
-          className="h-4 w-4 rounded border-beige-300"
-        />
-      ),
-      render: (r) => {
-        const k = `${r.productId}:${r.sku}`;
-        return (
-          <input
-            type="checkbox"
-            aria-label={`Select ${r.sku}`}
-            checked={selectedKeys.includes(k)}
-            onChange={() => toggleSelectOne(k)}
-            className="h-4 w-4 rounded border-beige-300"
-          />
-        );
-      },
-    },
-    {
       key: 'productName',
       header: 'Product',
       render: (r) => (

@@ -413,27 +413,6 @@ export default function AdminOrdersPage() {
 
   const columns = [
     {
-      key: 'select',
-      header: (
-        <input
-          type="checkbox"
-          aria-label="Select all orders"
-          checked={orders.length > 0 && selectedIds.length === orders.length}
-          onChange={(e) => toggleSelectAll(e.target.checked)}
-          className="h-4 w-4 rounded border-beige-300"
-        />
-      ),
-      render: (row) => (
-        <input
-          type="checkbox"
-          aria-label={`Select order ${row.orderNumber}`}
-          checked={selectedIds.includes(String(row._id))}
-          onChange={() => toggleSelectOne(row._id)}
-          className="h-4 w-4 rounded border-beige-300"
-        />
-      ),
-    },
-    {
       key: 'orderNumber',
       header: 'Order ID',
       render: (row) => (
