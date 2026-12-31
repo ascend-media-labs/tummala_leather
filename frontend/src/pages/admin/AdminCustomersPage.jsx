@@ -597,9 +597,14 @@ export default function AdminCustomersPage() {
       header: 'Actions',
       render: (r) => (
         <div className="flex items-center gap-1.5">
-          <Button variant="secondary" size="sm" onClick={() => openPage('view', r._id)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => openPage('view', r._id)}
+            title="View Customer Details"
+          >
             <Eye className="h-3.5 w-3.5" />
-            360°
+            View
           </Button>
           <button
             type="button"
