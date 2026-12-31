@@ -288,67 +288,99 @@ export default function CheckoutPage() {
                   <MapPin className="h-4 w-4 text-leather-600" />
                   {copy.text2ShippingAddressPanIndia}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  {addresses.length > 1 && (
+                {showAllAddresses && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setShowAllAddresses((prev) => !prev)}
+                      onClick={() => setShowNewAddressForm((prev) => !prev)}
                     >
-                      {showAllAddresses ? 'Done' : 'Change Address'}
+                      {showNewAddressForm ? copy.cancel : '+ Add New Address'}
                     </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowNewAddressForm((prev) => !prev)}
-                  >
-                    {showNewAddressForm ? copy.cancel : '+ Add New Address'}
-                  </Button>
-                </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setShowAllAddresses(false);
+                        setShowNewAddressForm(false);
+                      }}
+                    >
+                      Done
+                    </Button>
+                  </div>
+                )}
               </div>
 
-              {addresses.length > 0 && (
+              {addresses.length > 0 && !showAllAddresses && selectedAddress && (
+                <div className="mt-4 rounded-xl border border-leather-600 bg-beige-100/70 p-4 text-xs ring-1 ring-leather-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-espresso-900">
+                      {selectedAddress.fullName} ({selectedAddress.label})
+                    </p>
+                    <span className="rounded-full bg-espresso-900 px-2 py-0.5 text-[10px] font-medium text-ivory-50">
+                      Selected
+                    </span>
+                  </div>
+                  <p className="mt-1 text-espresso-700">
+                    {selectedAddress.line1}, {selectedAddress.city}, {selectedAddress.state} —{' '}
+                    {selectedAddress.pincode}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-espresso-700">
+                      {copy.mobile} {selectedAddress.phone}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowAllAddresses(true)}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {addresses.length > 0 && showAllAddresses && (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {(showAllAddresses || !selectedAddress ? addresses : [selectedAddress]).map(
-                    (addr) => {
-                      const selected = selectedAddressId === addr._id;
-                      return (
-                        <button
-                          key={addr._id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAddressId(addr._id);
-                            setShowAllAddresses(false);
-                            checkPincode(addr.pincode);
-                            getCheckoutQuote({ pincode: addr.pincode });
-                          }}
-                          className={`rounded-xl border p-4 text-left text-xs transition-all ${
-                            selected
-                              ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
-                              : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-semibold text-espresso-900">
-                              {addr.fullName} ({addr.label})
-                            </p>
-                            {selected && (
-                              <span className="rounded-full bg-espresso-900 px-2 py-0.5 text-[10px] font-medium text-ivory-50">
-                                Selected
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-espresso-700">
-                            {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
+                  {addresses.map((addr) => {
+                    const selected = selectedAddressId === addr._id;
+                    return (
+                      <button
+                        key={addr._id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAddressId(addr._id);
+                          setShowAllAddresses(false);
+                          setShowNewAddressForm(false);
+                          checkPincode(addr.pincode);
+                          getCheckoutQuote({ pincode: addr.pincode });
+                        }}
+                        className={`rounded-xl border p-4 text-left text-xs transition-all ${
+                          selected
+                            ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
+                            : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold text-espresso-900">
+                            {addr.fullName} ({addr.label})
                           </p>
-                          <p className="mt-1 text-espresso-700">
-                            {copy.mobile} {addr.phone}
-                          </p>
-                        </button>
-                      );
-                    }
-                  )}
+                          {selected && (
+                            <span className="rounded-full bg-espresso-900 px-2 py-0.5 text-[10px] font-medium text-ivory-50">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-espresso-700">
+                          {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
+                        </p>
+                        <p className="mt-1 text-espresso-700">
+                          {copy.mobile} {addr.phone}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
