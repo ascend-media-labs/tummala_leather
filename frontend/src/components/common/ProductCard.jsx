@@ -1,9 +1,10 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Heart } from 'lucide-react';
+import { Heart, ShoppingBag } from 'lucide-react';
 import { Badge } from './Card.jsx';
 import { resolveInStyleImage, resolveLeatherImage } from '../../utils/productImageFallback.js';
+import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
 
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
@@ -16,11 +17,15 @@ function formatInr(paise) {
 
 export default function ProductCard({ product, onWishlistToggle, isWishlisted = false }) {
   const copy = useStoreCopy('ProductCard');
+  const { addProduct, pendingId } = useAddProduct();
 
   const prefersReduced = useReducedMotion();
   const primaryImage = resolveLeatherImage(product);
   const inStyleImage = product?.images?.[1]?.url || resolveInStyleImage(product);
-  const firstVariant = product?.variants?.[0];
+  const activeVariant =
+    (product?.variants || []).find((v) => availableUnits(v) > 0) || product?.variants?.[0];
+  const inStock = availableUnits(activeVariant) > 0;
+  const isAdding = pendingId === product?._id;
 
   return (
     <motion.article
@@ -76,9 +81,23 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
           {product?.name?.replace('[DEV SAMPLE] ', '')}
         </Link>
         <span className="shrink-0 text-xs font-semibold text-espresso-900">
-          {formatInr(firstVariant?.sellingPricePaise)}
+          {formatInr(activeVariant?.sellingPricePaise)}
         </span>
       </div>
+
+      <button
+        type="button"
+        disabled={!inStock || isAdding}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (activeVariant) addProduct(product, activeVariant, 1);
+        }}
+        className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-espresso-900 bg-espresso-900 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ivory-50 transition-colors hover:bg-leather-700 hover:border-leather-700 disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
+      >
+        <ShoppingBag className="h-3.5 w-3.5" />
+        {isAdding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}
+      </button>
     </motion.article>
   );
 }
