@@ -59,7 +59,9 @@ function ContactForm({ copy, email }) {
               inputMode="numeric"
               autoComplete="tel"
               placeholder="9876543210"
-              maxLength={20}
+              maxLength={15}
+              pattern="[0-9+\-\s()]{7,15}"
+              title="Enter 7 to 15 digits"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -124,7 +126,7 @@ function ContactForm({ copy, email }) {
             className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             {error.status === 400 ? (
-              error.data?.message
+              error.data?.errors?.[0]?.message || error.data?.message || 'Please check your details and try again.'
             ) : error.status === 429 ? (
               copy.tooMany
             ) : (

@@ -9,6 +9,7 @@ import {
   Banner,
   Category,
   NewsletterSubscriber,
+  Notification,
   Product,
   Review,
   SiteSettings,
@@ -170,6 +171,17 @@ export const sendContactMessage = asyncHandler(async (req, res) => {
   );
   if (!recipient.success) throw new ApiError(503, 'Contact service unavailable.');
   const { name, email, phone, subject, message } = req.body;
+
+  // Always persist contact enquiry in admin notifications so messages are never lost if SMTP is unconfigured
+  await Notification.create({
+    audience: 'admin',
+    type: 'CONTACT_ENQUIRY',
+    title: `Contact Enquiry: ${subject}`,
+    message: `${name} (${email}${phone ? `, ${phone}` : ''}): ${message}`,
+    link: '/admin/notifications',
+    metadata: { name, email, phone: phone || '', subject },
+  }).catch(() => {});
+
   const result = await sendMail({
     to: recipient.data,
     replyTo: email,
@@ -183,5 +195,6 @@ export const sendContactMessage = asyncHandler(async (req, res) => {
     ].join('\n'),
   }).catch(() => null);
   if (!result?.delivered) throw new ApiError(503, 'Message could not be sent.');
+
   return res.status(200).json(new ApiResponse(200, {}, 'Message sent.'));
 });
