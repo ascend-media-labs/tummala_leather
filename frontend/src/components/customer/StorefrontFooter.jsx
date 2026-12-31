@@ -97,7 +97,7 @@ export default function StorefrontFooter({ settings }) {
         className="pointer-events-none absolute inset-0 bg-[#F8EDE0]/82 lg:bg-gradient-to-r lg:from-transparent lg:via-[#F8EDE0]/55 lg:to-transparent"
       />
 
-      <div className="storefront-width relative z-10 py-10 sm:py-12 lg:pl-36 lg:pr-10 lg:pt-14 lg:pb-10 xl:pl-48 xl:pr-14">
+      <div className="storefront-width relative z-10 py-10 sm:py-12 lg:pt-14 lg:pb-10">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10">
           {/* Brand Column */}
           <div>
@@ -277,7 +277,7 @@ export default function StorefrontFooter({ settings }) {
 
       {/* Bottom Espresso Bar */}
       <div className="relative z-10 bg-[#321C13] text-[#EFE6DC]">
-        <div className="storefront-width flex flex-col items-center justify-between gap-3 py-4 text-xs sm:flex-row">
+        <div className="storefront-width flex flex-col items-center justify-between gap-3 py-4 pr-16 text-xs sm:flex-row min-[1420px]:pr-10">
           <p className="text-center sm:text-left">
             &copy; {new Date().getFullYear()}{' '}
             {content?.copyrightText || 'Tummala Leather Atelier. All Rights Reserved.'}
