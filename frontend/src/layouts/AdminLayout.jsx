@@ -44,8 +44,8 @@ const SIDEBAR_GROUPS = [
   {
     title: 'Catalog',
     items: [
-      { to: '/admin/products', label: 'Products', icon: ShoppingBag },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+      { to: '/admin/products', label: 'Products', icon: ShoppingBag },
       { to: '/admin/size-charts', label: 'Size Charts', icon: Ruler },
       { to: '/admin/inventory', label: 'Inventory', icon: Box },
     ],
