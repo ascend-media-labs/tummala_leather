@@ -618,7 +618,25 @@ export const listAdminProducts = asyncHandler(async (req, res) => {
   );
 });
 
+function validateAdminVariantPrices(variants) {
+  if (!Array.isArray(variants)) return;
+  for (const v of variants) {
+    const reg = Number(v.regularPricePaise);
+    const sell = Number(v.sellingPricePaise);
+    if (!Number.isFinite(reg) || !Number.isFinite(sell) || reg <= 0 || sell <= 0) {
+      throw new ApiError(400, 'MRP and Selling price must be greater than 0');
+    }
+    if (sell === reg) {
+      throw new ApiError(400, 'Selling price and MRP cannot be equal');
+    }
+    if (sell >= reg) {
+      throw new ApiError(400, 'Selling price must always be less than MRP');
+    }
+  }
+}
+
 export const createAdminProduct = asyncHandler(async (req, res) => {
+  validateAdminVariantPrices(req.body?.variants);
   const product = await Product.create(req.body);
   await AuditLog.create({
     actor: req.user._id,
@@ -636,6 +654,9 @@ export const createAdminProduct = asyncHandler(async (req, res) => {
 export const updateAdminProduct = asyncHandler(async (req, res) => {
   const before = await Product.findById(req.params.id).lean();
   if (!before) throw new ApiError(404, 'Product not found');
+  if (req.body?.variants !== undefined) {
+    validateAdminVariantPrices(req.body.variants);
+  }
 
   const product = await Product.findByIdAndUpdate(
     req.params.id,

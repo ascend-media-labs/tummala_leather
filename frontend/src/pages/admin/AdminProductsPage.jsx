@@ -156,7 +156,7 @@ const EXPORT_COLUMNS = [
   { key: 'brand', label: 'Brand' },
   {
     key: 'regularPriceInr',
-    label: 'Regular Price (INR)',
+    label: 'MRP (INR)',
     getValue: (r) => Math.round((r.variants?.[0]?.regularPricePaise || 0) / 100),
   },
   {
@@ -417,6 +417,24 @@ export default function AdminProductsPage() {
       form.productSku?.trim() || generateNextSku(allProductsForSku, categories, form.category)
     ).toUpperCase();
 
+    for (let idx = 0; idx < form.variants.length; idx += 1) {
+      const v = form.variants[idx];
+      const reg = Math.round(Number(v.regularPriceInr || 0) * 100);
+      const sell = Math.round(Number(v.sellingPriceInr || 0) * 100);
+      if (reg <= 0 || sell <= 0) {
+        toast.error(`Variant ${idx + 1}: MRP and Selling Price must be greater than ₹0`);
+        return;
+      }
+      if (sell === reg) {
+        toast.error(`Variant ${idx + 1}: Selling Price and MRP cannot be equal`);
+        return;
+      }
+      if (sell > reg) {
+        toast.error(`Variant ${idx + 1}: Selling Price must always be less than MRP`);
+        return;
+      }
+    }
+
     const cleanVariants = form.variants.map((v, idx) => {
       const reg = Math.round(Number(v.regularPriceInr || 0) * 100);
       const sell = Math.round(Number(v.sellingPriceInr || 0) * 100);
@@ -424,7 +442,7 @@ export default function AdminProductsPage() {
         sku: (v.sku?.trim() || `${baseSku}-${idx + 1}`).toUpperCase(),
         color: v.color || 'Espresso',
         size: v.size || 'One Size',
-        regularPricePaise: Math.max(reg, sell),
+        regularPricePaise: reg,
         sellingPricePaise: sell,
         purchaseCostPaise: Math.round(Number(v.purchaseCostInr || 0) * 100),
         stock: Math.max(0, Math.round(Number(v.stock || 0))),
@@ -988,9 +1006,9 @@ export default function AdminProductsPage() {
                       }
                     />
                     <Input
-                      label="Regular Price (₹)"
+                      label="MRP (₹)"
                       type="number"
-                      min={0}
+                      min={1}
                       value={v.regularPriceInr}
                       onChange={(e) =>
                         setForm((prev) => ({
@@ -1001,20 +1019,31 @@ export default function AdminProductsPage() {
                         }))
                       }
                     />
-                    <Input
-                      label="Selling Price (₹)"
-                      type="number"
-                      min={0}
-                      value={v.sellingPriceInr}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          variants: prev.variants.map((item, i) =>
-                            i === idx ? { ...item, sellingPriceInr: e.target.value } : item
-                          ),
-                        }))
-                      }
-                    />
+                    <div>
+                      <Input
+                        label="Selling Price (₹)"
+                        type="number"
+                        min={1}
+                        value={v.sellingPriceInr}
+                        error={
+                          Number(v.sellingPriceInr) <= 0 || Number(v.regularPriceInr) <= 0
+                            ? 'Both MRP and Selling Price must be greater than 0'
+                            : Number(v.sellingPriceInr) === Number(v.regularPriceInr)
+                              ? 'Selling Price and MRP cannot be equal'
+                              : Number(v.sellingPriceInr) > Number(v.regularPriceInr)
+                                ? 'Selling Price must always be less than MRP'
+                                : ''
+                        }
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            variants: prev.variants.map((item, i) =>
+                              i === idx ? { ...item, sellingPriceInr: e.target.value } : item
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
                     <Input
                       label="Purchase Cost (₹)"
                       type="number"
