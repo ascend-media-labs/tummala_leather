@@ -40,10 +40,8 @@ const TABS = [
   { id: 'banners', label: 'Banners' },
   { id: 'hero3d', label: '3D Hero Showroom' },
   { id: 'site', label: 'Announcement, About & Contact' },
-  { id: 'social_seo', label: 'Social & SEO' },
   { id: 'policies', label: 'Legal Policies' },
   { id: 'faqs', label: 'FAQs' },
-  { id: 'merchandising', label: 'Featured & Sections' },
 ];
 
 export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
