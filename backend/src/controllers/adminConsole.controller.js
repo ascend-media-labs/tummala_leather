@@ -47,8 +47,37 @@ function getIsoWeekKey(dateInput) {
   return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
-function buildSalesSeries(orders, keyFn, limitCount) {
+function buildRecentKeys(kind, count, anchorDate = new Date()) {
+  const keys = [];
+  const base = Number.isNaN(anchorDate.getTime()) ? new Date() : new Date(anchorDate);
+  if (kind === 'daily') {
+    for (let i = count - 1; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - i));
+      keys.push(d.toISOString().slice(0, 10));
+    }
+  } else if (kind === 'weekly') {
+    for (let i = count - 1; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - i * 7));
+      keys.push(getIsoWeekKey(d));
+    }
+  } else if (kind === 'monthly') {
+    for (let i = count - 1; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1));
+      keys.push(d.toISOString().slice(0, 7));
+    }
+  } else if (kind === 'yearly') {
+    for (let i = count - 1; i >= 0; i -= 1) {
+      keys.push(String(base.getUTCFullYear() - i));
+    }
+  }
+  return Array.from(new Set(keys));
+}
+
+function buildSalesSeries(orders, keyFn, limitCount, seedKeys = []) {
   const buckets = new Map();
+  for (const key of seedKeys) {
+    buckets.set(key, { label: key, revenuePaise: 0, discountsPaise: 0, orders: 0 });
+  }
   for (const ord of orders) {
     const dt = new Date(ord.createdAt);
     if (Number.isNaN(dt.getTime())) continue;
@@ -337,11 +366,32 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
   const averageOrderValuePaise =
     totalOrders > 0 ? Math.round(grossRevenuePaise / totalOrders) : 0;
 
+  const anchorDate = req.query.to ? new Date(req.query.to) : new Date();
   const salesByPeriod = {
-    daily: buildSalesSeries(allOrdersForStats, (dt) => dt.toISOString().slice(0, 10), 14),
-    weekly: buildSalesSeries(allOrdersForStats, (dt) => getIsoWeekKey(dt), 12),
-    monthly: buildSalesSeries(allOrdersForStats, (dt) => dt.toISOString().slice(0, 7), 12),
-    yearly: buildSalesSeries(allOrdersForStats, (dt) => String(dt.getUTCFullYear()), 6),
+    daily: buildSalesSeries(
+      allOrdersForStats,
+      (dt) => dt.toISOString().slice(0, 10),
+      14,
+      buildRecentKeys('daily', 7, anchorDate)
+    ),
+    weekly: buildSalesSeries(
+      allOrdersForStats,
+      (dt) => getIsoWeekKey(dt),
+      12,
+      buildRecentKeys('weekly', 6, anchorDate)
+    ),
+    monthly: buildSalesSeries(
+      allOrdersForStats,
+      (dt) => dt.toISOString().slice(0, 7),
+      12,
+      buildRecentKeys('monthly', 6, anchorDate)
+    ),
+    yearly: buildSalesSeries(
+      allOrdersForStats,
+      (dt) => String(dt.getUTCFullYear()),
+      6,
+      buildRecentKeys('yearly', 3, anchorDate)
+    ),
   };
   const trendMapped = salesByPeriod.monthly;
 

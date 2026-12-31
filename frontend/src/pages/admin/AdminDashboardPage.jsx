@@ -106,6 +106,31 @@ const GLOBAL_FILTERS = [
   { key: 'custom', label: 'Custom Date Range' },
 ];
 
+const buildFallbackSalesSeries = (period) => {
+  const now = new Date();
+  const items = [];
+  if (period === 'daily') {
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      items.push({ label: d.toISOString().slice(0, 10), revenueInr: 0, profitInr: 0, growthPct: 0 });
+    }
+  } else if (period === 'weekly') {
+    for (let i = 5; i >= 0; i -= 1) {
+      items.push({ label: `W-${i}`, revenueInr: 0, profitInr: 0, growthPct: 0 });
+    }
+  } else if (period === 'yearly') {
+    for (let i = 2; i >= 0; i -= 1) {
+      items.push({ label: String(now.getUTCFullYear() - i), revenueInr: 0, profitInr: 0, growthPct: 0 });
+    }
+  } else {
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      items.push({ label: d.toISOString().slice(0, 7), revenueInr: 0, profitInr: 0, growthPct: 0 });
+    }
+  }
+  return items;
+};
+
 export default function AdminDashboardPage() {
   const [datePreset, setDatePreset] = useState('all');
   const [from, setFrom] = useState('');
@@ -124,8 +149,13 @@ export default function AdminDashboardPage() {
   const { data, isLoading } = useGetAdminOverviewQuery({ from, to });
   const overview = data?.data || {};
   const kpis = overview.kpis || {};
+  const rawSalesSeries = overview.salesByPeriod?.[period] || overview.salesTrend || [];
   const activeSalesSeries =
-    overview.salesByPeriod?.[period] || overview.salesTrend || [];
+    rawSalesSeries.length > 0 ? rawSalesSeries : buildFallbackSalesSeries(period);
+  const customerGrowthSeries =
+    (overview.customerGrowth || []).length > 0
+      ? overview.customerGrowth
+      : buildFallbackSalesSeries('monthly').map((m) => ({ month: m.label, totalCustomers: 0 }));
 
   const primaryCards = [
     {
@@ -442,10 +472,16 @@ export default function AdminDashboardPage() {
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={activeSalesSeries}>
+              <AreaChart data={activeSalesSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
                 <XAxis dataKey="label" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} />
+                <YAxis
+                  stroke="#3D281F"
+                  fontSize={11}
+                  width={54}
+                  domain={[0, 'auto']}
+                  tickFormatter={(v) => `₹${v}`}
+                />
                 <Tooltip />
                 <Legend />
                 <Area
@@ -455,6 +491,8 @@ export default function AdminDashboardPage() {
                   stroke="#3D281F"
                   fill="#E8D5C4"
                   strokeWidth={2}
+                  dot={{ r: 3, fill: '#3D281F' }}
+                  activeDot={{ r: 5 }}
                 />
                 <Area
                   type="monotone"
@@ -463,6 +501,8 @@ export default function AdminDashboardPage() {
                   stroke="#8C5F44"
                   fill="#C59B82"
                   strokeWidth={2}
+                  dot={{ r: 3, fill: '#8C5F44' }}
+                  activeDot={{ r: 5 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -480,10 +520,10 @@ export default function AdminDashboardPage() {
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={activeSalesSeries}>
+              <LineChart data={activeSalesSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
                 <XAxis dataKey="label" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} unit="%" />
+                <YAxis stroke="#3D281F" fontSize={11} width={44} domain={[0, 'auto']} unit="%" />
                 <Tooltip />
                 <Line
                   type="monotone"
@@ -491,7 +531,8 @@ export default function AdminDashboardPage() {
                   name="Growth (%)"
                   stroke="#7A4928"
                   strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#3D281F' }}
+                  dot={{ r: 3.5, fill: '#3D281F' }}
+                  activeDot={{ r: 5 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -554,10 +595,10 @@ export default function AdminDashboardPage() {
           <h2 className="mb-4 text-lg font-semibold text-espresso-900">Customer Growth</h2>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={overview.customerGrowth || []}>
+              <AreaChart data={customerGrowthSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E8DED2" />
                 <XAxis dataKey="month" stroke="#3D281F" fontSize={11} />
-                <YAxis stroke="#3D281F" fontSize={11} />
+                <YAxis stroke="#3D281F" fontSize={11} width={36} domain={[0, 'auto']} />
                 <Tooltip />
                 <Area
                   type="monotone"
@@ -566,6 +607,7 @@ export default function AdminDashboardPage() {
                   stroke="#3D281F"
                   fill="#D6B5A5"
                   strokeWidth={2}
+                  dot={{ r: 3, fill: '#3D281F' }}
                 />
               </AreaChart>
             </ResponsiveContainer>
