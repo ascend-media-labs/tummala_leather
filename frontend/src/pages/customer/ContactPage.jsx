@@ -150,14 +150,14 @@ export default function ContactPage() {
   const whatsApp = data?.data?.socialLinks?.whatsappNumber?.replace(/\D/g, '');
 
   return (
-    <div className="py-8 sm:py-10">
+    <div className="mx-auto max-w-5xl py-8 sm:py-10">
       <SeoHead title="Contact Us — Tummala Group" />
       <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.contact }]} />
 
       {/* Main Split Grid */}
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+      <div className="mt-6 grid items-stretch gap-6 lg:grid-cols-12">
         {/* Left Atelier Info Card */}
-        <aside className="rounded-2xl bg-[#241611] p-6 text-[#F7F1E7] shadow-card sm:p-8 lg:col-span-5">
+        <aside className="flex flex-col justify-between rounded-2xl bg-[#241611] p-6 text-[#F7F1E7] shadow-card sm:p-8 lg:col-span-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D2B694]">
             Atelier Support
           </p>
