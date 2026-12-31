@@ -677,8 +677,7 @@ export default function AdminOrdersPage() {
           </div>
 
           {/* Update Order Status & Notify Customer */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-3 rounded-lg border border-beige-200 p-4">
+          <div className="space-y-3 rounded-lg border border-beige-200 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
                 Update Order Status
               </p>
@@ -711,57 +710,6 @@ export default function AdminOrdersPage() {
               >
                 Save Status
               </Button>
-            </div>
-
-            {/* Courier Partner & Tracking ID */}
-            <form onSubmit={handleSaveTracking} className="space-y-3 rounded-lg border border-beige-200 p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-espresso-700">
-                  Courier & Tracking
-                </p>
-                {selectedOrder.shipment?.status && (
-                  <Badge variant="tan">{selectedOrder.shipment.status.replace(/_/g, ' ')}</Badge>
-                )}
-              </div>
-              <Input
-                label="Courier Partner"
-                value={trackingForm.courierName}
-                onChange={(e) =>
-                  setTrackingForm({ ...trackingForm, courierName: e.target.value })
-                }
-                placeholder="e.g. BlueDart / Delhivery / DTDC"
-              />
-              <Input
-                label="Tracking ID / AWB"
-                value={trackingForm.awbCode}
-                onChange={(e) => setTrackingForm({ ...trackingForm, awbCode: e.target.value })}
-                placeholder="e.g. AWB123456789"
-              />
-              <Input
-                label="Tracking URL (Optional)"
-                value={trackingForm.trackingUrl}
-                onChange={(e) =>
-                  setTrackingForm({ ...trackingForm, trackingUrl: e.target.value })
-                }
-                placeholder="https://..."
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" variant="primary" className="flex-1" isLoading={updatingTracking}>
-                  <Truck className="h-4 w-4" />
-                  Save Tracking
-                </Button>
-                {['confirmed', 'processing', 'packed'].includes(selectedOrder.status) && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    isLoading={creatingShipment}
-                    onClick={handleCreateShipment}
-                  >
-                    Shiprocket
-                  </Button>
-                )}
-              </div>
-            </form>
           </div>
 
           {/* Send Direct Notification + Internal Admin Notes */}
