@@ -1,5 +1,5 @@
 import { isDbReady } from '../config/db.js';
-import { Category, Product, SiteSettings, SizeChart } from '../models/index.js';
+import { Category, Coupon, Product, SiteSettings, SizeChart } from '../models/index.js';
 
 export const STARTER_CATEGORIES = [
   {
@@ -677,6 +677,45 @@ export async function ensureStarterCatalog() {
           }));
         }
         await Product.findOneAndUpdate({ slug: product.slug }, updateDoc, { new: true });
+      }
+    }
+  }
+
+  // Ensure 2 starter coupons exist
+  const starterCoupons = [
+    {
+      code: 'TUMMALA10',
+      description: '10% off on orders above ₹1,999',
+      discountType: 'percentage',
+      discountValue: 10,
+      minPurchasePaise: 199900,
+      maxDiscountPaise: 150000,
+      perUserLimit: 3,
+      usageLimit: 500,
+      validFrom: new Date('2026-01-01T00:00:00Z'),
+      validUntil: new Date('2027-12-31T23:59:59Z'),
+      isActive: true,
+    },
+    {
+      code: 'ATELIER500',
+      description: 'Flat ₹500 off on orders above ₹3,999',
+      discountType: 'flat',
+      discountValue: 50000,
+      minPurchasePaise: 399900,
+      perUserLimit: 3,
+      usageLimit: 500,
+      validFrom: new Date('2026-01-01T00:00:00Z'),
+      validUntil: new Date('2027-12-31T23:59:59Z'),
+      isActive: true,
+    },
+  ];
+
+  const existingCouponsCount = await Coupon.countDocuments({ isArchived: { $ne: true } });
+  if (existingCouponsCount < 2) {
+    for (const c of starterCoupons) {
+      const exists = await Coupon.findOne({ code: c.code });
+      if (!exists) {
+        await Coupon.create(c);
       }
     }
   }
