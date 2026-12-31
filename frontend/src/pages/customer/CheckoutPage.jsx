@@ -51,6 +51,47 @@ const addressSchema = z.object({
     .regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
 });
 
+function LeatherTruckIcon({ className = 'h-5 w-5' }) {
+  return (
+    <svg viewBox="0 0 36 24" fill="none" className={className} aria-hidden="true">
+      {/* Cargo box in stitched cognac leather */}
+      <rect
+        x="2"
+        y="4"
+        width="19"
+        height="13"
+        rx="2.5"
+        fill="#A86B43"
+        stroke="#F6EDE2"
+        strokeWidth="1.2"
+      />
+      <rect
+        x="4.2"
+        y="6.2"
+        width="14.6"
+        height="8.6"
+        rx="1.2"
+        stroke="#F6EDE2"
+        strokeWidth="0.7"
+        strokeDasharray="1.8 1.4"
+        opacity="0.75"
+      />
+      {/* Cab */}
+      <path
+        d="M21 8.5H27.4C28.4 8.5 29.3 9.1 29.8 10L32 13.6V16.5C32 17 31.6 17.4 31.1 17.4H21V8.5Z"
+        fill="#8A522E"
+        stroke="#F6EDE2"
+        strokeWidth="1.2"
+      />
+      {/* Cab window */}
+      <path d="M23 10.2H27.2L29 13.2H23V10.2Z" fill="#FAF4EC" opacity="0.9" />
+      {/* Wheels */}
+      <circle cx="9" cy="18.5" r="2.7" fill="#1C1410" stroke="#DAC9B3" strokeWidth="1.2" />
+      <circle cx="26.5" cy="18.5" r="2.7" fill="#1C1410" stroke="#DAC9B3" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -82,6 +123,7 @@ export default function CheckoutPage() {
   const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [truckRolling, setTruckRolling] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [notes, setNotes] = useState('');
   const [idempotencyKey] = useState(() =>
@@ -180,6 +222,10 @@ export default function CheckoutPage() {
       toast.error('Please select or add a shipping address');
       return;
     }
+    if (truckRolling || placingOrder) return;
+
+    setTruckRolling(true);
+    await new Promise((r) => setTimeout(r, 700));
 
     trackBeginCheckout(items, summary.grandTotalPaise, cart?.appliedCoupon?.code);
 
@@ -204,6 +250,7 @@ export default function CheckoutPage() {
       toast('Order created! Complete payment to confirm.');
       navigate(`/payment-pending/${order._id}`, { replace: true });
     } catch (err) {
+      setTruckRolling(false);
       toast.error(err?.data?.message || 'Checkout failed');
     }
   };
@@ -753,18 +800,45 @@ export default function CheckoutPage() {
                 Continue to Payment
               </Button>
             ) : (
-              <Button
-                variant="editorial"
-                size="lg"
-                className="w-full"
-                isLoading={placingOrder}
+              <button
+                type="button"
+                disabled={placingOrder || truckRolling}
                 onClick={handlePlaceOrder}
+                className="group relative flex w-full items-center justify-center overflow-hidden rounded-full bg-espresso-900 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-ivory-50 shadow-soft transition-all hover:bg-espresso-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-90"
               >
-                <ShieldCheck className="h-4 w-4" />
-                {paymentMethod === 'cod'
-                  ? `Place COD Order · ${formatInr(summary.grandTotalPaise)}`
-                  : `Pay with Razorpay · ${formatInr(summary.grandTotalPaise)}`}
-              </Button>
+                <style>{`
+                  @keyframes leatherTruckRoll {
+                    0% { transform: translateX(-18px) translateY(0px); opacity: 1; }
+                    25% { transform: translateX(35px) translateY(-1.5px); }
+                    50% { transform: translateX(95px) translateY(0px); }
+                    75% { transform: translateX(155px) translateY(-1.5px); }
+                    100% { transform: translateX(230px) translateY(0px); opacity: 0.9; }
+                  }
+                `}</style>
+                {truckRolling || placingOrder ? (
+                  <div className="relative flex w-full items-center justify-center">
+                    <span className="absolute inset-x-4 bottom-0 h-[1.5px] border-b border-dashed border-beige-300/40" />
+                    <span
+                      className="inline-flex items-center gap-2"
+                      style={{ animation: 'leatherTruckRoll 0.95s ease-in-out infinite' }}
+                    >
+                      <LeatherTruckIcon className="h-6 w-8" />
+                    </span>
+                    <span className="ml-2 text-[11px] font-medium tracking-wider text-beige-200">
+                      {paymentMethod === 'cod' ? 'Confirming Order...' : 'Dispatching to Razorpay...'}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center gap-2.5">
+                    <LeatherTruckIcon className="h-5 w-7 transition-transform duration-300 group-hover:translate-x-1" />
+                    <span>
+                      {paymentMethod === 'cod'
+                        ? `Place COD Order · ${formatInr(summary.grandTotalPaise)}`
+                        : `Pay with Razorpay · ${formatInr(summary.grandTotalPaise)}`}
+                    </span>
+                  </span>
+                )}
+              </button>
             )}
 
             <p className="text-center text-[11px] leading-relaxed text-espresso-500">
