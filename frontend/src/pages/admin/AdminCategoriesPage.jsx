@@ -229,7 +229,7 @@ export default function AdminCategoriesPage() {
 
     try {
       await reorderCategories(
-        list.map((c, idx) => ({ id: c._id, sortOrder: idx }))
+        list.map((c, idx) => ({ id: c._id, sortOrder: idx + 1 }))
       ).unwrap();
       toast.success('Category display order updated');
     } catch (err) {
@@ -466,7 +466,7 @@ export default function AdminCategoriesPage() {
                 </td>
               </tr>
             ) : (
-              visibleCategories.map((cat) => (
+              visibleCategories.map((cat, idx) => (
                 <tr
                   key={cat._id}
                   draggable
@@ -480,7 +480,7 @@ export default function AdminCategoriesPage() {
                   <td className="px-3 py-3 text-espresso-500">
                     <div className="flex cursor-grab items-center gap-1" title="Drag to reorder">
                       <GripVertical className="h-4 w-4" />
-                      <span className="text-xs">{cat.sortOrder ?? 0}</span>
+                      <span className="text-xs font-medium">{idx + 1}</span>
                     </div>
                   </td>
                   <td className="px-3 py-3">
