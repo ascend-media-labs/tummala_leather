@@ -1,9 +1,8 @@
 import { useStoreCopy } from '../features/customer/useStoreCopy.js';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Heart, LogOut, Menu, Search, ShoppingBag, User } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import Drawer from '../components/common/Drawer.jsx';
 import SearchOverlay from '../components/customer/SearchOverlay.jsx';
@@ -12,7 +11,6 @@ import StorefrontFooter from '../components/customer/StorefrontFooter.jsx';
 import FloatingWhatsApp from '../components/customer/FloatingWhatsApp.jsx';
 import CookieConsentBanner from '../components/customer/CookieConsentBanner.jsx';
 import { selectCurrentUser, selectIsAuthenticated } from '../features/auth/authSlice.js';
-import { useLogoutUserMutation } from '../features/auth/authApi.js';
 import { selectGuestCartCount } from '../features/customer/guestCartSlice.js';
 import { useGetCartQuery } from '../features/customer/catalogApi.js';
 import { useGetHomepageDataQuery } from '../features/customer/storefrontApi.js';
@@ -31,7 +29,6 @@ export default function CustomerLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
 
-  const navigate = useNavigate();
   const location = useLocation();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectCurrentUser);
@@ -40,17 +37,10 @@ export default function CustomerLayout() {
   const { data: homeData } = useGetHomepageDataQuery();
   const settings = homeData?.data?.settings;
   const cartCount = isAuthenticated ? cartData?.data?.itemCount || 0 : guestCount;
-  const [logoutUser] = useLogoutUserMutation();
 
   useEffect(() => {
     captureUtmFromUrl(location.search);
   }, [location.search]);
-
-  const handleLogout = async () => {
-    await logoutUser().unwrap();
-    toast.success('Signed out');
-    navigate('/');
-  };
 
   return (
     <div className="@container flex min-h-screen flex-col bg-ivory-100 text-espresso-900">
@@ -118,24 +108,14 @@ export default function CustomerLayout() {
             </Link>
 
             {isAuthenticated ? (
-              <>
-                <Link
-                  to="/profile"
-                  aria-label="My Account"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-medium text-espresso-900 hover:ring-1 hover:ring-ink"
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{user?.name?.split(' ')[0]}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Sign Out"
-                  className="rounded-full p-2 text-espresso-800 transition-colors hover:bg-beige-100"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </>
+              <Link
+                to="/profile"
+                aria-label="My Account"
+                className="inline-flex items-center gap-1.5 rounded-full bg-beige-100 px-3 py-1.5 text-xs font-medium text-espresso-900 hover:ring-1 hover:ring-ink"
+              >
+                <User className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{user?.name?.split(' ')[0]}</span>
+              </Link>
             ) : (
               <Link
                 to="/login"
