@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import ApiError from '../utils/ApiError.js';
+import { getNextSequenceId } from '../utils/sequenceId.js';
 import { isDbReady, withTransaction } from '../config/db.js';
 import {
   Address,
@@ -18,10 +19,8 @@ import { createRazorpayTestOrder } from './razorpay.service.js';
 
 const RESERVATION_TTL_MINUTES = 15;
 
-function generateOrderNumber() {
-  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const rand = crypto.randomBytes(2).toString('hex').toUpperCase();
-  return `TG-${datePart}-${rand}`;
+async function generateOrderNumber() {
+  return getNextSequenceId({ model: Order, field: 'orderNumber', prefix: 'TG-ORD' });
 }
 
 async function runWithOptionalTransaction(work) {
@@ -200,7 +199,7 @@ export async function placeOrderFromCart({
   });
 
   const taxTotalPaise = orderItems.reduce((sum, i) => sum + i.taxAmountPaise, 0);
-  const orderNumber = generateOrderNumber();
+  const orderNumber = await generateOrderNumber();
 
   let gatewayOrder = null;
   if (!isCod) {

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
+import { getNextMemorySequenceId } from '../utils/sequenceId.js';
 
 export function getRazorpayKeyId() {
   return process.env.RAZORPAY_KEY_ID || '';
@@ -16,7 +17,7 @@ export async function createRazorpayTestOrder({ amountPaise, receipt }) {
   const client = getRazorpayClient();
   if (!client) {
     return {
-      id: `order_test_${crypto.randomBytes(8).toString('hex')}`,
+      id: getNextMemorySequenceId('TG-PAY'),
       amount: amountPaise,
       currency: 'INR',
       receipt,
@@ -75,9 +76,14 @@ export async function fetchRazorpayOrderPayments(razorpayOrderId) {
 
 export async function createRazorpayTestRefund({ razorpayPaymentId, amountPaise, notes = {} }) {
   const client = getRazorpayClient();
-  if (!client || !razorpayPaymentId || razorpayPaymentId.startsWith('pay_test_')) {
+  if (
+    !client ||
+    !razorpayPaymentId ||
+    razorpayPaymentId.startsWith('pay_test_') ||
+    razorpayPaymentId.startsWith('TG-PAY-')
+  ) {
     return {
-      id: `rfnd_test_${crypto.randomBytes(6).toString('hex')}`,
+      id: getNextMemorySequenceId('TG-RFND'),
       amount: amountPaise,
       status: 'processed',
       mode: 'test_simulated',

@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
 import axios from 'axios';
 import ApiError from '../utils/ApiError.js';
+import { getNextMemorySequenceId } from '../utils/sequenceId.js';
 
 const SHIPROCKET_BASE_URL = 'https://apiv2.shiprocket.in/v1/external';
 
@@ -147,8 +147,8 @@ export async function createShiprocketShipment({ order, pickupLocation = 'Primar
   if (!hasShiprocketCredentials()) {
     return {
       mode: 'sandbox_simulated',
-      shiprocketOrderId: `SR_ORD_${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-      shipmentId: `SR_SHP_${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+      shiprocketOrderId: getNextMemorySequenceId('TG-SHP-ORD'),
+      shipmentId: getNextMemorySequenceId('TG-SHP'),
     };
   }
 
@@ -192,7 +192,7 @@ export async function createShiprocketShipment({ order, pickupLocation = 'Primar
 export async function assignShiprocketAwb({ shipmentId, courierId }) {
   if (!hasShiprocketCredentials()) {
     return {
-      awbCode: `AWB${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+      awbCode: getNextMemorySequenceId('TG-AWB'),
       courierName: 'Sandbox Express',
     };
   }
@@ -273,8 +273,8 @@ export async function cancelShiprocketOrder(shiprocketOrderId) {
 export async function createShiprocketReversePickup({ order, returnRequest }) {
   if (!hasShiprocketCredentials()) {
     return {
-      reverseOrderId: `SR_RET_${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-      shipmentId: `SR_RSHP_${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+      reverseOrderId: getNextMemorySequenceId('TG-RET-ORD'),
+      shipmentId: getNextMemorySequenceId('TG-RSHP'),
     };
   }
 

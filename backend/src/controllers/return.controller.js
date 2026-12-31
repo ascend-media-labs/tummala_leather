@@ -1,5 +1,5 @@
-import crypto from 'node:crypto';
 import ApiError from '../utils/ApiError.js';
+import { getNextSequenceId } from '../utils/sequenceId.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import {
@@ -116,7 +116,11 @@ export const createReturnRequest = asyncHandler(async (req, res) => {
         .map((img) => (typeof img === 'string' ? { url: img.trim() } : img))
     : [];
 
-  const returnNumber = `RET-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const returnNumber = await getNextSequenceId({
+    model: ReturnRequest,
+    field: 'returnNumber',
+    prefix: 'TG-RET',
+  });
 
   const returnRequest = await ReturnRequest.create({
     returnNumber,
