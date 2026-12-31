@@ -52,6 +52,10 @@ function deleteByPath(obj, pathStr) {
 function normalizeVal(v) {
   if (v === null || v === undefined) return v;
   if (v instanceof Date) return v.getTime();
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
+    const ts = Date.parse(v);
+    if (!Number.isNaN(ts)) return ts;
+  }
   if (typeof v === 'object' && typeof v.toHexString === 'function') return v.toHexString();
   if (typeof v === 'object' && v._id && Object.keys(v).length === 1) return String(v._id);
   return v;
@@ -71,11 +75,19 @@ function evalExpr(doc, expr) {
   if (!expr || typeof expr !== 'object') return true;
   if (expr.$gte) {
     const [left, right] = expr.$gte;
-    return Number(resolveExprOperand(doc, left)) >= Number(resolveExprOperand(doc, right));
+    return Number(resolveExprOperand(doc, left) || 0) >= Number(resolveExprOperand(doc, right) || 0);
   }
   if (expr.$lte) {
     const [left, right] = expr.$lte;
-    return Number(resolveExprOperand(doc, left)) <= Number(resolveExprOperand(doc, right));
+    return Number(resolveExprOperand(doc, left) || 0) <= Number(resolveExprOperand(doc, right) || 0);
+  }
+  if (expr.$lt) {
+    const [left, right] = expr.$lt;
+    return Number(resolveExprOperand(doc, left) || 0) < Number(resolveExprOperand(doc, right) || 0);
+  }
+  if (expr.$gt) {
+    const [left, right] = expr.$gt;
+    return Number(resolveExprOperand(doc, left) || 0) > Number(resolveExprOperand(doc, right) || 0);
   }
   return true;
 }

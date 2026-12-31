@@ -203,11 +203,13 @@ export async function redeemCouponAtomically(code) {
       code: normalized,
       isActive: true,
       isArchived: { $ne: true },
-      validFrom: { $lte: now },
-      validUntil: { $gte: now },
-      $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }],
+      $and: [
+        { $or: [{ validFrom: null }, { validFrom: { $lte: now } }] },
+        { $or: [{ validUntil: null }, { validUntil: { $gte: now } }] },
+        { $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }] },
+      ],
     },
-    { $inc: { usedCount: 1 } },
+    { $inc: { usedCount: 1, usageCount: 1 } },
     { new: true }
   );
 
