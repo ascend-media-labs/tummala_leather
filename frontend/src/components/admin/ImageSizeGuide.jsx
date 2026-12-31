@@ -30,11 +30,11 @@ const sizes = {
   AntigravityHero3D: [1920, 1080, 'Keep details near the centre behind the showroom.'],
   SignatureCollections: [1200, 1600, 'Portrait collection cover. Leave space for the caption.'],
   instagramShowcase: [1080, 1080, 'Square post thumbnail.'],
-  imageImagesHeroHandbagJpg: [1960, 800, 'Handbag feature. Keep the left half clear for text.'],
-  imageImagesHeroEditorialBeltJpg: [1600, 800, 'Cognac belt. Place the product on the right.'],
-  imageImagesHeroEditorialBeltJpg2: [1600, 800, 'Ivory belt. Place the product on the right.'],
-  imageImagesHeroLaptopBagJpg: [1200, 1200, 'Centre the laptop bag on a light background.'],
-  imageImagesHeroEditorialBackpackJpg: [1200, 1200, 'Centre the backpack on a light background.'],
+  imageImagesHeroHandbagJpg: [1600, 800, 'Handbag feature. Place the product on the right, keep left clear for text.'],
+  imageImagesHeroEditorialBeltJpg: [1600, 800, 'Cognac belt. Place the product on the right, keep left clear for text.'],
+  imageImagesHeroEditorialBeltJpg2: [1600, 800, 'Ivory belt. Place the product on the right, keep left clear for text.'],
+  imageImagesHeroLaptopBagJpg: [1600, 800, 'Laptop bag. Place the product on the right, keep left clear for text.'],
+  imageImagesHeroEditorialBackpackJpg: [1600, 800, 'Backpack. Place the product on the right, keep left clear for text.'],
 };
 
 function ratio(width, height) {
