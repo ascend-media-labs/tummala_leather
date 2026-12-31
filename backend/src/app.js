@@ -11,6 +11,7 @@ import rateLimit from 'express-rate-limit';
 import env from './config/env.js';
 import apiRoutes from './routes/index.js';
 import seoRoutes from './routes/seo.routes.js';
+import { realtimeAdminSyncMiddleware } from './sockets/index.js';
 import ApiError from './utils/ApiError.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { sanitizeRequest } from './middleware/sanitize.js';
@@ -73,6 +74,7 @@ if (env.nodeEnv !== 'test') {
 }
 
 app.use('/', seoRoutes);
+app.use('/api/v1/admin', realtimeAdminSyncMiddleware);
 app.use('/api/v1', apiRoutes);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

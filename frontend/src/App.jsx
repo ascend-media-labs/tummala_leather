@@ -9,6 +9,7 @@ import { useRestoreSessionMutation } from './features/auth/authApi.js';
 import { selectIsAuthenticated } from './features/auth/authSlice.js';
 import { selectGuestCartItems } from './features/customer/guestCartSlice.js';
 import { useMergeGuestCartMutation } from './features/customer/catalogApi.js';
+import RealtimeSync from './components/RealtimeSync.jsx';
 
 const head = createHead();
 
@@ -116,6 +117,7 @@ export default function App() {
       <Provider store={store}>
         <BrowserRouter>
           <ScrollToTop />
+          <RealtimeSync />
           <RouteErrorBoundary>
             <SessionRestorer>
               <AppRoutes />
