@@ -33,14 +33,14 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
       transition={{ duration: 0.2 }}
       className="group relative flex flex-col"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-ivory-50">
+      <div className="relative aspect-square overflow-hidden bg-ivory-50">
         <Link to={`/product/${product?.slug || ''}`} className="relative block h-full w-full">
           <img
             src={primaryImage}
             alt={product?.images?.[0]?.alt || product.name}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-contain p-5 transition-all duration-500 group-hover:scale-105 group-hover:opacity-0"
+            className="h-full w-full object-contain p-3.5 transition-all duration-500 group-hover:scale-105 group-hover:opacity-0"
           />
           <img
             src={inStyleImage}
@@ -73,10 +73,10 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
         )}
       </div>
 
-      <div className="flex items-baseline justify-between gap-3 pt-2.5">
+      <div className="flex items-baseline justify-between gap-2 pt-2">
         <Link
           to={`/product/${product?.slug || ''}`}
-          className="min-w-0 truncate text-xs font-medium uppercase tracking-[0.08em] text-espresso-900 hover:text-leather-600"
+          className="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-espresso-900 hover:text-leather-600"
         >
           {product?.name?.replace('[DEV SAMPLE] ', '')}
         </Link>
@@ -93,7 +93,7 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
           e.stopPropagation();
           if (activeVariant) addProduct(product, activeVariant, 1);
         }}
-        className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-espresso-900 bg-espresso-900 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ivory-50 no-underline transition-colors hover:border-leather-700 hover:bg-leather-700 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
+        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-espresso-900 bg-espresso-900 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-ivory-50 no-underline transition-colors hover:border-leather-700 hover:bg-leather-700 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
       >
         <ShoppingBag className="h-3.5 w-3.5" />
         {isAdding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}

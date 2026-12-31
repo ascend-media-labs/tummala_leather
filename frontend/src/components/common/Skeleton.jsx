@@ -5,7 +5,7 @@ export function SkeletonBox({ className = '' }) {
 export function ProductCardSkeleton() {
   return (
     <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-4">
-      <SkeletonBox className="aspect-[4/5] w-full rounded-xl" />
+      <SkeletonBox className="aspect-square w-full rounded-xl" />
       <SkeletonBox className="mt-4 h-4 w-3/4" />
       <SkeletonBox className="mt-2 h-3 w-1/2" />
     </div>
