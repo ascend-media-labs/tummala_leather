@@ -71,9 +71,34 @@ export const listProducts = asyncHandler(async (req, res) => {
 
   const filter = { status: 'published' };
 
+  let qOr = null;
   if (q && q.trim()) {
     const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ name: regex }, { description: regex }, { leatherMaterial: regex }];
+    let matchingCatIds = [];
+    try {
+      const matchingCats = await Category.find({
+        isActive: true,
+        $or: [{ name: regex }, { slug: regex }],
+      })
+        .select('_id')
+        .lean();
+      matchingCatIds = (matchingCats || []).map((c) => c._id);
+    } catch {
+      // Fallback if Category.find is unavailable in unit tests
+    }
+    qOr = [
+      { name: regex },
+      { description: regex },
+      { shortDescription: regex },
+      { leatherMaterial: regex },
+      { brand: regex },
+      { tags: regex },
+      { productSku: regex },
+      ...(matchingCatIds.length
+        ? [{ category: { $in: matchingCatIds } }, { subcategory: { $in: matchingCatIds } }]
+        : []),
+    ];
+    filter.$or = qOr;
   }
 
   if (category) {
@@ -97,14 +122,12 @@ export const listProducts = asyncHandler(async (req, res) => {
         // Fallback to direct category match when Category.find is unavailable in unit tests
       }
       const idList = [...catIds];
-      filter.$or = [{ category: { $in: idList } }, { subcategory: catDoc._id }];
-      if (q && q.trim()) {
-        const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const catOr = [{ category: { $in: idList } }, { subcategory: catDoc._id }];
+      if (qOr) {
         delete filter.$or;
-        filter.$and = [
-          { $or: [{ name: regex }, { description: regex }, { leatherMaterial: regex }] },
-          { $or: [{ category: { $in: idList } }, { subcategory: catDoc._id }] },
-        ];
+        filter.$and = [{ $or: qOr }, { $or: catOr }];
+      } else {
+        filter.$or = catOr;
       }
     } else {
       return res.status(200).json(

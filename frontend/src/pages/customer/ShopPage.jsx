@@ -121,6 +121,11 @@ export default function ShopPage({ mode = 'shop' }) {
     if (key !== 'page') {
       next.delete('page');
     }
+    if (key === 'category' && routeCategorySlug) {
+      const qs = next.toString();
+      navigate(qs ? `/shop?${qs}` : '/shop');
+      return;
+    }
     setSearchParams(next);
   };
 
