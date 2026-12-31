@@ -228,14 +228,35 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
 
   const bannerColumns = [
     {
+      key: 'preview',
+      header: 'Preview',
+      render: (r) =>
+        r.image?.url ? (
+          <img
+            src={r.image.url}
+            alt={r.title || 'Banner'}
+            className="h-12 w-28 rounded border border-beige-200 bg-stone-100 object-cover"
+          />
+        ) : (
+          <span className="text-xs text-stone-400">No image</span>
+        ),
+    },
+    {
       key: 'title',
       header: 'Title',
       render: (r) => <span className="font-semibold">{r.title}</span>,
     },
     {
       key: 'placement',
-      header: 'Placement',
-      render: (r) => <Badge variant="tan">{r.placement}</Badge>,
+      header: 'Placement & Size',
+      render: (r) => (
+        <div className="space-y-1">
+          <Badge variant="tan">{r.placement}</Badge>
+          <p className="text-[11px] text-stone-500">
+            {r.placement === 'promo_strip' ? '400 × 400 px (1:1)' : '1920 × 540 px (32:9)'}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'isActive',
@@ -338,6 +359,21 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
               />
             </div>
             <div className="min-w-0 space-y-2">
+              <div className="rounded-xl border border-beige-200 bg-ivory-50 px-3.5 py-2.5 text-xs text-espresso-700">
+                <p className="font-semibold text-espresso-900">
+                  Banner Dimensions Guide
+                </p>
+                {bannerForm.placement === 'promo_strip' ? (
+                  <p className="mt-0.5">
+                    Promo Strip thumbnail: <strong>400 × 400 px</strong> (1:1 square).
+                  </p>
+                ) : (
+                  <p className="mt-0.5">
+                    Desktop: <strong>1920 × 540 px</strong> (32:9, max height 420 px) · Mobile:{' '}
+                    <strong>1080 × 720 px</strong> (3:2, height 260 px).
+                  </p>
+                )}
+              </div>
               <ShowroomImageField
                 label="Banner image URL"
                 kind={bannerForm.placement === 'promo_strip' ? 'promo' : 'desktop'}
@@ -350,8 +386,8 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
               {bannerForm.placement !== 'promo_strip' && (
                 <>
                   <p className="text-xs leading-5 text-stone-600">
-                    Use a JPG in sRGB under 500 KB. Desktop uploads are resized to a maximum width
-                    of 1920 px.
+                    Recommended 1920 × 540 px (32:9) in JPG/PNG/WebP under 500 KB. Desktop uploads
+                    are resized to a maximum width of 1920 px.
                   </p>
                   <ShowroomImageField
                     label="Mobile image URL (optional)"

@@ -1,12 +1,16 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 
 const sizes = {
   desktop: [
     1920,
-    700,
-    'Keep text and products inside the central 1600 × 600 px. Use the same ratio for every slide.',
+    540,
+    'Wide banner (32:9). Keep text and focal subject centred inside 1600 × 450 px. Displayed up to 420 px tall on desktop.',
   ],
-  mobile: [1080, 1350, 'Use a portrait image and keep important details clear of the edges.'],
+  mobile: [
+    1080,
+    720,
+    'Compact 3:2 mobile banner (displayed at ~260 px height). Keep focal subject centred.',
+  ],
   promo: [400, 400, 'Square thumbnail for the promo strip.'],
   showroom: [
     1200,

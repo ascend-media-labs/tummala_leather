@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 
@@ -8,8 +8,6 @@ export default function BannerCarousel({ banners, eyebrow, fallbackLabel }) {
   const count = banners.length;
   const index = slide % count;
   const banner = banners[index];
-  const portrait = banners.some((item) => item.image?.mobileUrl);
-  const frame = portrait ? 'aspect-[4/5] sm:aspect-[1920/700]' : 'aspect-[1920/700]';
   const responsiveImage = banner.image?.mobileUrl && (
     <source media="(max-width: 639px)" srcSet={banner.image.mobileUrl} />
   );
@@ -18,71 +16,39 @@ export default function BannerCarousel({ banners, eyebrow, fallbackLabel }) {
     <section
       aria-label={eyebrow || 'Featured promotions'}
       aria-roledescription="carousel"
-      className={
-        'relative mx-[calc(50%-50cqw)] mt-6 overflow-hidden bg-stone-900 text-white ' +
-        (count > 1 ? frame : '')
-      }
+      className="relative mx-[calc(50%-50cqw)] mt-6 h-[260px] overflow-hidden bg-stone-900 text-white sm:h-[340px] md:h-[380px] lg:h-[420px]"
     >
       <Link
         to={banner.ctaLink || '/shop'}
-        className={
-          'group block focus-visible:outline-offset-[-4px] ' +
-          (count > 1 ? 'absolute inset-0' : 'relative')
-        }
+        className="group relative block h-full w-full focus-visible:outline-offset-[-4px]"
       >
-        {/* A single slide follows its artwork. Multiple slides share one stable frame. */}
-        {count > 1 && (
-          <picture aria-hidden="true">
-            {responsiveImage}
-            <img
-              src={banner.image?.url}
-              alt=""
-              className="absolute inset-0 size-full scale-110 object-cover blur-xl"
-            />
-          </picture>
-        )}
-        <picture key={banner._id || index}>
+        <picture key={banner._id || index} className="block h-full w-full">
           {responsiveImage}
           <img
             src={banner.image?.url}
             alt={banner.image?.alt || ''}
-            className={
-              count > 1
-                ? 'absolute inset-0 size-full object-contain'
-                : 'block h-auto w-full object-contain ' +
-                  (portrait
-                    ? 'aspect-[auto_4/5] sm:aspect-[auto_1920/700]'
-                    : 'aspect-[auto_1920/700]')
-            }
+            className="size-full object-cover object-center"
           />
         </picture>
         <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/45 to-transparent" />
         <div
           aria-live="polite"
-          className="absolute inset-x-[8.333%] inset-y-[7.143%] flex flex-col items-start justify-center"
+          className="absolute inset-x-[6%] inset-y-0 flex flex-col items-start justify-center sm:inset-x-[8.333%]"
         >
           {eyebrow && (
-            <p className="mb-3 hidden text-[11px] uppercase tracking-[0.2em] md:block">{eyebrow}</p>
+            <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-white/85 sm:mb-3 sm:text-[11px]">
+              {eyebrow}
+            </p>
           )}
-          <h2
-            className={
-              'line-clamp-2 max-w-[20ch] break-words font-medium leading-[1.08] text-white sm:text-[4vw] ' +
-              (portrait ? 'text-3xl' : 'text-[4.6vw]')
-            }
-          >
+          <h2 className="line-clamp-2 max-w-[22ch] break-words text-2xl font-medium leading-[1.1] text-white sm:text-3xl md:text-4xl lg:text-[42px]">
             {banner.title}
           </h2>
           {banner.subtitle && (
-            <p
-              className={
-                'mt-1 max-w-lg break-words text-sm sm:mt-3 sm:line-clamp-2 lg:text-base ' +
-                (portrait ? 'line-clamp-3' : 'hidden')
-              }
-            >
+            <p className="mt-1.5 line-clamp-2 max-w-lg break-words text-xs text-white/90 sm:mt-2.5 sm:text-sm lg:text-base">
               {banner.subtitle}
             </p>
           )}
-          <span className="mt-2 inline-flex max-w-full items-center gap-2 rounded bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-stone-950 group-hover:bg-stone-200 sm:mt-5 sm:px-6 sm:py-3 sm:text-xs">
+          <span className="mt-3 inline-flex max-w-full items-center gap-2 rounded bg-white px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-stone-950 transition-colors group-hover:bg-stone-200 sm:mt-5 sm:px-6 sm:py-2.5 sm:text-xs">
             <span className="truncate">{banner.ctaLabel || fallbackLabel}</span>
             <ArrowUpRight size={14} aria-hidden="true" />
           </span>
