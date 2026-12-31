@@ -93,7 +93,7 @@
 }
 
 @layer base {
-  :is(button, a):hover:not(:disabled) {
+  a:hover:not(:disabled) {
     text-decoration: underline;
     text-underline-offset: 0.22em;
   }

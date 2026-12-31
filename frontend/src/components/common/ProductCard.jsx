@@ -93,7 +93,7 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
           e.stopPropagation();
           if (activeVariant) addProduct(product, activeVariant, 1);
         }}
-        className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-espresso-900 bg-espresso-900 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ivory-50 transition-colors hover:bg-leather-700 hover:border-leather-700 disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
+        className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-espresso-900 bg-espresso-900 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ivory-50 no-underline transition-colors hover:border-leather-700 hover:bg-leather-700 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
       >
         <ShoppingBag className="h-3.5 w-3.5" />
         {isAdding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}
