@@ -36,7 +36,7 @@ export default function ProductGridSection({
       </div>
 
       {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
@@ -62,7 +62,7 @@ export default function ProductGridSection({
             hidden: {},
             visible: { transition: { staggerChildren: 0.08 } },
           }}
-          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4"
         >
           {products.slice(0, 4).map((product) => (
             <motion.div

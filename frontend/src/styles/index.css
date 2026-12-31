@@ -3,7 +3,7 @@
 @import '@fontsource-variable/inter/wght-italic.css';
 
 @utility storefront-width {
-  @apply mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8;
+  @apply mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-8 xl:px-10;
 }
 
 @theme {
@@ -49,12 +49,14 @@
   html {
     accent-color: var(--color-ink);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--color-ivory-100);
     color: var(--color-espresso-900);
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 
   h1,

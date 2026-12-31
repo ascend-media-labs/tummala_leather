@@ -47,7 +47,7 @@ export default function CustomerLayout() {
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}
-          className="block border-b border-beige-200 bg-espresso-900 py-1.5 text-center text-[11px] font-medium tracking-wider text-ivory-50"
+          className="block border-b border-beige-200 bg-espresso-900 px-3 py-1.5 text-center text-[10px] font-medium tracking-wider text-ivory-50 sm:text-[11px]"
         >
           <span className="storefront-width block">
             {settings?.announcementBar?.text ||
@@ -70,7 +70,7 @@ export default function CustomerLayout() {
             <BrandLogo />
           </div>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-5 md:flex lg:gap-8">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}

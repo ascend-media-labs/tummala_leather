@@ -506,7 +506,7 @@ export default function ShopPage({ mode = 'shop' }) {
 
         <div className="lg:col-span-9">
           {isLoading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <ProductCardSkeleton key={idx} />
               ))}
@@ -529,7 +529,7 @@ export default function ShopPage({ mode = 'shop' }) {
             />
           ) : (
             <div className="space-y-8">
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => (
                   <div key={product._id} className="min-w-0">
                     <div className="relative">
