@@ -206,7 +206,7 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     ]),
     Payment.countDocuments({ status: 'captured', ...dateFilter }),
     Payment.countDocuments({ status: 'failed', ...dateFilter }),
-    Payment.find(dateFilter).select('method status amountPaise').lean(),
+    Payment.find(dateFilter).select('method status amountPaise createdAt').lean(),
     Refund.aggregate([
       { $match: { status: 'processed', ...dateFilter } },
       { $group: { _id: null, total: { $sum: '$amountPaise' } } },
@@ -368,27 +368,37 @@ export const getAdminAnalyticsOverview = asyncHandler(async (req, res) => {
     totalOrders > 0 ? Math.round(grossRevenuePaise / totalOrders) : 0;
 
   const anchorDate = req.query.to ? new Date(req.query.to) : new Date();
+  const seriesSource =
+    allOrdersForStats.length > 0
+      ? allOrdersForStats
+      : allPayments
+          .filter((p) => p.status === 'captured')
+          .map((p) => ({
+            createdAt: p.createdAt,
+            pricing: { grandTotalPaise: p.amountPaise, discountPaise: 0 },
+          }));
+
   const salesByPeriod = {
     daily: buildSalesSeries(
-      allOrdersForStats,
+      seriesSource,
       (dt) => dt.toISOString().slice(0, 10),
       14,
       buildRecentKeys('daily', 7, anchorDate)
     ),
     weekly: buildSalesSeries(
-      allOrdersForStats,
+      seriesSource,
       (dt) => getIsoWeekKey(dt),
       12,
       buildRecentKeys('weekly', 6, anchorDate)
     ),
     monthly: buildSalesSeries(
-      allOrdersForStats,
+      seriesSource,
       (dt) => dt.toISOString().slice(0, 7),
       12,
       buildRecentKeys('monthly', 6, anchorDate)
     ),
     yearly: buildSalesSeries(
-      allOrdersForStats,
+      seriesSource,
       (dt) => String(dt.getUTCFullYear()),
       6,
       buildRecentKeys('yearly', 3, anchorDate)

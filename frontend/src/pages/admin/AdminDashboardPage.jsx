@@ -538,12 +538,9 @@ export default function AdminDashboardPage() {
                   dataKey="value"
                   nameKey="name"
                   innerRadius={48}
-                  outerRadius={80}
+                  outerRadius={78}
                   paddingAngle={revenueGrowthPieData.length > 1 ? 2 : 0}
                   stroke="#FAF7F2"
-                  label={({ name, payload }) =>
-                    `${name}: ${payload?.growthPct >= 0 ? '+' : ''}${payload?.growthPct ?? 0}%`
-                  }
                 >
                   {revenueGrowthPieData.map((_, idx) => (
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
