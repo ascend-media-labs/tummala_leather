@@ -112,6 +112,10 @@ export const catalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Cart'],
     }),
+    getPublicCoupons: builder.query({
+      query: () => '/storefront/coupons',
+      providesTags: ['Coupon'],
+    }),
     getAdminCoupons: builder.query({
       query: () => '/admin/coupons',
       providesTags: ['Coupon'],
@@ -178,6 +182,7 @@ export const {
   useMergeGuestCartMutation,
   useApplyCartCouponMutation,
   useRemoveCartCouponMutation,
+  useGetPublicCouponsQuery,
   useGetAdminCouponsQuery,
   useCreateCouponMutation,
   useUpdateCouponMutation,

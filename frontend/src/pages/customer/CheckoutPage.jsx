@@ -23,6 +23,7 @@ import { selectCurrentUser } from '../../features/auth/authSlice.js';
 import {
   useApplyCartCouponMutation,
   useGetCartQuery,
+  useGetPublicCouponsQuery,
   useLazyCheckPincodeQuery,
   useRemoveCartCouponMutation,
 } from '../../features/customer/catalogApi.js';
@@ -70,7 +71,10 @@ export default function CheckoutPage() {
   const [placeOrder, { isLoading: placingOrder }] = usePlaceOrderMutation();
   const [applyCartCoupon, { isLoading: applyingCoupon }] = useApplyCartCouponMutation();
   const [removeCartCoupon, { isLoading: removingCoupon }] = useRemoveCartCouponMutation();
+  const { data: publicCouponsData } = useGetPublicCouponsQuery();
   const [checkPincode, { data: pincodeData, isFetching: checkingPin }] = useLazyCheckPincodeQuery();
+
+  const availableCoupons = publicCouponsData?.data?.coupons || [];
 
   const addresses = addrData?.data?.addresses || [];
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -134,7 +138,7 @@ export default function CheckoutPage() {
       return;
     }
     try {
-      await applyCartCoupon({ code }).unwrap();
+      await applyCartCoupon(code).unwrap();
       setCouponInput('');
       if (selectedAddress?.pincode) {
         getCheckoutQuote({ pincode: selectedAddress.pincode });
@@ -670,34 +674,44 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              <div className="space-y-2">
-                {[
-                  { code: 'TUMMALA10', desc: '10% off on orders above ₹1,999' },
-                  { code: 'ATELIER500', desc: 'Flat ₹500 off on orders above ₹3,999' },
-                ].map((c) => {
-                  const isApplied = cart?.appliedCouponCode === c.code;
-                  return (
-                    <div
-                      key={c.code}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-beige-200 bg-[#FAF6F0]/60 px-3 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold tracking-wide text-espresso-900">{c.code}</p>
-                        <p className="truncate text-[11px] text-espresso-600">{c.desc}</p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant={isApplied ? 'secondary' : 'outline'}
-                        size="sm"
-                        disabled={isApplied || applyingCoupon}
-                        onClick={() => handleApplyCoupon(c.code)}
+              {availableCoupons.length > 0 && (
+                <div className="space-y-2">
+                  {availableCoupons.map((c) => {
+                    const isApplied = cart?.appliedCouponCode === c.code;
+                    const minInr = Math.round((c.minPurchasePaise || 0) / 100);
+                    const fallbackDesc =
+                      c.discountType === 'flat'
+                        ? `Flat ₹${Math.round((c.discountValue || 0) / 100)} off${minInr > 0 ? ` on orders above ₹${minInr.toLocaleString('en-IN')}` : ''}`
+                        : c.discountType === 'free_shipping'
+                        ? `Free shipping${minInr > 0 ? ` on orders above ₹${minInr.toLocaleString('en-IN')}` : ''}`
+                        : `${c.discountValue || 0}% off${minInr > 0 ? ` on orders above ₹${minInr.toLocaleString('en-IN')}` : ''}`;
+                    return (
+                      <div
+                        key={c._id || c.code}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-beige-200 bg-[#FAF6F0]/60 px-3 py-2.5"
                       >
-                        {isApplied ? 'Applied' : 'Apply'}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold tracking-wide text-espresso-900">
+                            {c.code}
+                          </p>
+                          <p className="truncate text-[11px] text-espresso-600">
+                            {c.description || fallbackDesc}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant={isApplied ? 'secondary' : 'outline'}
+                          size="sm"
+                          disabled={isApplied || applyingCoupon}
+                          onClick={() => handleApplyCoupon(c.code)}
+                        >
+                          {isApplied ? 'Applied' : 'Apply'}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 border-t border-beige-200 pt-3 text-sm">

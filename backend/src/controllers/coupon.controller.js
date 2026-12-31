@@ -3,6 +3,37 @@ import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { AuditLog, Coupon, Order } from '../models/index.js';
 
+export const listPublicCoupons = asyncHandler(async (_req, res) => {
+  const now = new Date();
+  const coupons = await Coupon.find({ isActive: true, isArchived: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const activeCoupons = coupons
+    .filter((c) => {
+      if (c.validFrom && new Date(c.validFrom) > now) return false;
+      if (c.validUntil && new Date(c.validUntil) < now) return false;
+      if (typeof c.usageLimit === 'number' && Number(c.usageCount || 0) >= c.usageLimit) {
+        return false;
+      }
+      if (Array.isArray(c.applicableUsers) && c.applicableUsers.length > 0) return false;
+      if (Array.isArray(c.applicableEmails) && c.applicableEmails.length > 0) return false;
+      return true;
+    })
+    .map((c) => ({
+      _id: c._id,
+      code: c.code,
+      description: c.description || '',
+      discountType: c.discountType,
+      discountValue: c.discountValue,
+      minPurchasePaise: c.minPurchasePaise ?? c.minOrderPaise ?? 0,
+      maxDiscountPaise: c.maxDiscountPaise ?? null,
+      firstOrderOnly: Boolean(c.firstOrderOnly),
+    }));
+
+  return res.status(200).json(new ApiResponse(200, { coupons: activeCoupons }, 'Public coupons'));
+});
+
 export const listCoupons = asyncHandler(async (_req, res) => {
   const coupons = await Coupon.find().sort({ createdAt: -1 }).lean();
 
@@ -108,6 +139,9 @@ export const createCoupon = asyncHandler(async (req, res) => {
     requestId: req.id,
   });
 
+  const io = req.app.get('io');
+  if (io) io.emit('storefront:updated', { type: 'coupons' });
+
   return res.status(201).json(new ApiResponse(201, { coupon }, 'Coupon created'));
 });
 
@@ -133,6 +167,9 @@ export const updateCoupon = asyncHandler(async (req, res) => {
     requestId: req.id,
   });
 
+  const io = req.app.get('io');
+  if (io) io.emit('storefront:updated', { type: 'coupons' });
+
   return res.status(200).json(new ApiResponse(200, { coupon }, 'Coupon updated'));
 });
 
@@ -144,6 +181,9 @@ export const toggleCouponStatus = asyncHandler(async (req, res) => {
 
   coupon.isActive = !coupon.isActive;
   await coupon.save();
+
+  const io = req.app.get('io');
+  if (io) io.emit('storefront:updated', { type: 'coupons' });
 
   return res.status(200).json(new ApiResponse(200, { coupon }, 'Coupon status updated'));
 });
@@ -164,6 +204,9 @@ export const deleteCoupon = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
     requestId: req.id,
   });
+
+  const io = req.app.get('io');
+  if (io) io.emit('storefront:updated', { type: 'coupons' });
 
   return res.status(200).json(new ApiResponse(200, null, 'Coupon deleted'));
 });
