@@ -20,6 +20,7 @@ export const quoteSchema = z.object({
     .trim()
     .regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required')
     .optional(),
+  state: z.string().trim().max(120).optional(),
 });
 
 export const checkoutSchema = z.object({

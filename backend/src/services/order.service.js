@@ -5,6 +5,7 @@ import { isDbReady, withTransaction } from '../config/db.js';
 import {
   Address,
   Cart,
+  DeliveryCharge,
   InventoryMovement,
   Notification,
   Order,
@@ -30,15 +31,33 @@ async function runWithOptionalTransaction(work) {
   return work(null);
 }
 
-export async function calculateCheckoutQuote({ userId, pincode }) {
+export async function calculateCheckoutQuote({ userId, pincode, state }) {
   const cart = await Cart.findOne({ user: userId });
   if (!cart || cart.items.length === 0) {
     throw new ApiError(400, 'Your shopping bag is empty');
   }
 
-  const cartState = await revalidateAndSummarizeCart(cart);
+  const cartState = await revalidateAndSummarizeCart(cart, { state });
   if (cartState.items.length === 0) {
     throw new ApiError(400, 'No available items in your bag');
+  }
+
+  let estimatedDaysMin = 3;
+  let estimatedDaysMax = 6;
+  const stateInput = String(state || '').trim();
+  if (stateInput) {
+    try {
+      const allCharges = await DeliveryCharge.find({ isActive: true }).lean();
+      const matched = allCharges.find(
+        (c) => String(c.stateName || '').trim().toLowerCase() === stateInput.toLowerCase()
+      );
+      if (matched) {
+        estimatedDaysMin = Number(matched.estimatedDaysMin ?? 3);
+        estimatedDaysMax = Number(matched.estimatedDaysMax ?? 6);
+      }
+    } catch {
+      // ignore
+    }
   }
 
   const settings = await SiteSettings.findOne({ key: 'default' }).lean();
@@ -70,8 +89,8 @@ export async function calculateCheckoutQuote({ userId, pincode }) {
       ? {
           pincode,
           serviceable: true,
-          estimatedDaysMin: 3,
-          estimatedDaysMax: 6,
+          estimatedDaysMin,
+          estimatedDaysMax,
         }
       : null,
     summary: {
@@ -111,11 +130,6 @@ export async function placeOrderFromCart({
     throw new ApiError(400, 'Your shopping bag is empty');
   }
 
-  const cartState = await revalidateAndSummarizeCart(cart);
-  if (cartState.items.length === 0) {
-    throw new ApiError(400, 'No available items in your bag to checkout');
-  }
-
   let addressSnapshot;
   if (addressId) {
     const saved = await Address.findOne({ _id: addressId, user: user._id }).lean();
@@ -137,6 +151,11 @@ export async function placeOrderFromCart({
     addressSnapshot = { ...shippingAddressInput, country: 'India' };
   } else {
     throw new ApiError(400, 'Shipping address is required');
+  }
+
+  const cartState = await revalidateAndSummarizeCart(cart, { state: addressSnapshot.state });
+  if (cartState.items.length === 0) {
+    throw new ApiError(400, 'No available items in your bag to checkout');
   }
 
   const isCod = paymentMethod === 'cod';

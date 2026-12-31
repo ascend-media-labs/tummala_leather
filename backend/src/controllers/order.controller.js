@@ -26,6 +26,7 @@ export const getCheckoutQuote = asyncHandler(async (req, res) => {
   const quote = await calculateCheckoutQuote({
     userId: req.user._id,
     pincode: req.body.pincode,
+    state: req.body.state,
   });
   return res.status(200).json(new ApiResponse(200, quote, 'Checkout quote calculated'));
 });

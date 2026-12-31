@@ -94,7 +94,7 @@ export default function CheckoutPage() {
     if (addresses.length > 0 && !selectedAddressId) {
       setSelectedAddressId(addresses[0]._id);
       checkPincode(addresses[0].pincode);
-      getCheckoutQuote({ pincode: addresses[0].pincode });
+      getCheckoutQuote({ pincode: addresses[0].pincode, state: addresses[0].state });
     }
   }, [addresses, selectedAddressId, checkPincode, getCheckoutQuote]);
 
@@ -127,7 +127,7 @@ export default function CheckoutPage() {
       return;
     }
     checkPincode(selectedAddress.pincode);
-    getCheckoutQuote({ pincode: selectedAddress.pincode });
+    getCheckoutQuote({ pincode: selectedAddress.pincode, state: selectedAddress.state });
     setCheckoutStep('payment');
   };
 
@@ -166,6 +166,7 @@ export default function CheckoutPage() {
       const res = await createAddress({ ...values, isDefault: addresses.length === 0 }).unwrap();
       setSelectedAddressId(res.data.address._id);
       checkPincode(res.data.address.pincode);
+      getCheckoutQuote({ pincode: res.data.address.pincode, state: res.data.address.state });
       setShowNewAddressForm(false);
       reset();
       toast.success('Shipping address saved');
@@ -358,7 +359,7 @@ export default function CheckoutPage() {
                           setShowAllAddresses(false);
                           setShowNewAddressForm(false);
                           checkPincode(addr.pincode);
-                          getCheckoutQuote({ pincode: addr.pincode });
+                          getCheckoutQuote({ pincode: addr.pincode, state: addr.state });
                         }}
                         className={`rounded-xl border p-4 text-left text-xs transition-all ${
                           selected

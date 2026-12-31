@@ -316,6 +316,18 @@ const TABLE_DEFINITIONS = [
     updated_at DATETIME(3) NOT NULL,
     UNIQUE INDEX idx_webhook_provider_event (provider, event_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS delivery_charges (
+    id VARCHAR(24) PRIMARY KEY,
+    state_name VARCHAR(120) NOT NULL UNIQUE,
+    charge_paise INT NOT NULL DEFAULT 9900,
+    free_above_paise INT NULL,
+    estimated_days_min INT NOT NULL DEFAULT 3,
+    estimated_days_max INT NOT NULL DEFAULT 6,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    data JSON NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL
+  )`,
 ];
 
 const RELATIONAL_COLUMNS = {

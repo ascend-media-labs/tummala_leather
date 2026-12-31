@@ -1,10 +1,10 @@
-import { Cart, Product, SiteSettings } from '../models/index.js';
+import { Cart, DeliveryCharge, Product, SiteSettings } from '../models/index.js';
 import { findBestAutomaticCoupon, validateCouponForItems } from './coupon.service.js';
 
 const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 199900;
 const DEFAULT_SHIPPING_FEE_PAISE = 9900;
 
-export async function revalidateAndSummarizeCart(cartDoc) {
+export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
   if (!cartDoc) {
     return {
       items: [],
@@ -128,9 +128,27 @@ export async function revalidateAndSummarizeCart(cartDoc) {
   }
 
   const settings = await SiteSettings.findOne({ key: 'default' }).lean();
-  const freeThreshold =
+  let freeThreshold =
     settings?.freeShippingThresholdPaise ?? DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE;
-  const defaultFee = settings?.defaultShippingFeePaise ?? DEFAULT_SHIPPING_FEE_PAISE;
+  let defaultFee = settings?.defaultShippingFeePaise ?? DEFAULT_SHIPPING_FEE_PAISE;
+
+  const stateInput = String(options?.state || '').trim();
+  if (stateInput) {
+    try {
+      const allCharges = await DeliveryCharge.find({ isActive: true }).lean();
+      const matched = allCharges.find(
+        (c) => String(c.stateName || '').trim().toLowerCase() === stateInput.toLowerCase()
+      );
+      if (matched) {
+        defaultFee = Number(matched.chargePaise ?? defaultFee);
+        if (matched.freeAbovePaise !== null && matched.freeAbovePaise !== undefined) {
+          freeThreshold = Number(matched.freeAbovePaise);
+        }
+      }
+    } catch {
+      // Fallback to default shipping settings if delivery_charges lookup fails
+    }
+  }
 
   const netSubtotal = Math.max(0, subtotalPaise - discountPaise);
   const shippingFeePaise =

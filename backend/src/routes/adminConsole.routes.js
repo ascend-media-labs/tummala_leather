@@ -11,10 +11,12 @@ import {
   createAdminRefund,
   createAdminSizeChart,
   createAdminStaff,
+  createDeliveryCharge,
   deleteAdminCategory,
   deleteAdminProduct,
   deleteAdminReview,
   deleteAdminSizeChart,
+  deleteDeliveryCharge,
   duplicateAdminProduct,
   getAdminAnalyticsOverview,
   getAdminCustomerDetails,
@@ -34,6 +36,7 @@ import {
   listAdminReviews,
   listAdminSizeCharts,
   listAdminStaff,
+  listDeliveryCharges,
   listInventoryMovements,
   markAdminNotificationRead,
   markAdminNotificationsRead,
@@ -48,6 +51,7 @@ import {
   updateAdminSettings,
   updateAdminSizeChart,
   updateAdminStaffRole,
+  updateDeliveryCharge,
   updateRolePermissions,
 } from '../controllers/adminConsole.controller.js';
 
@@ -113,5 +117,10 @@ router.patch('/staff/:id/role', authorizeRoles('superadmin'), updateAdminStaffRo
 router.get('/notifications', listAdminNotifications);
 router.patch('/notifications/read-all', markAdminNotificationsRead);
 router.patch('/notifications/:id/read', markAdminNotificationRead);
+
+router.get('/delivery-charges', listDeliveryCharges);
+router.post('/delivery-charges', createDeliveryCharge);
+router.patch('/delivery-charges/:id', updateDeliveryCharge);
+router.delete('/delivery-charges/:id', deleteDeliveryCharge);
 
 export default router;

@@ -21,6 +21,7 @@ import SiteSettings from './SiteSettings.js';
 import AuditLog from './AuditLog.js';
 import WebhookEvent from './WebhookEvent.js';
 import NewsletterSubscriber from './NewsletterSubscriber.js';
+import DeliveryCharge from './DeliveryCharge.js';
 
 export {
   User,
@@ -43,6 +44,7 @@ export {
   Notification,
   Banner,
   SiteSettings,
+  DeliveryCharge,
   AuditLog,
   WebhookEvent,
   NewsletterSubscriber,

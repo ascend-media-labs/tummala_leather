@@ -321,6 +321,22 @@ export const adminApi = baseApi.injectEndpoints({
       query: () => ({ url: '/admin/notifications/read-all', method: 'PATCH' }),
       invalidatesTags: ['Notification'],
     }),
+    getDeliveryCharges: builder.query({
+      query: () => '/admin/delivery-charges',
+      providesTags: ['Settings'],
+    }),
+    createDeliveryCharge: builder.mutation({
+      query: (body) => ({ url: '/admin/delivery-charges', method: 'POST', body }),
+      invalidatesTags: ['Settings'],
+    }),
+    updateDeliveryCharge: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/delivery-charges/${id}`, method: 'PATCH', body }),
+      invalidatesTags: ['Settings'],
+    }),
+    deleteDeliveryCharge: builder.mutation({
+      query: (id) => ({ url: `/admin/delivery-charges/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Settings'],
+    }),
   }),
 });
 
@@ -375,4 +391,8 @@ export const {
   useGetAdminNotificationsQuery,
   useMarkAdminNotificationReadMutation,
   useMarkAdminNotificationsReadMutation,
+  useGetDeliveryChargesQuery,
+  useCreateDeliveryChargeMutation,
+  useUpdateDeliveryChargeMutation,
+  useDeleteDeliveryChargeMutation,
 } = adminApi;

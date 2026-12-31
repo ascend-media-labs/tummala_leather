@@ -21,6 +21,7 @@ import {
   Address,
   AuditLog,
   Category,
+  DeliveryCharge,
   InventoryMovement,
   NewsletterSubscriber,
   Notification,
@@ -2814,4 +2815,78 @@ export const getAdminSalesReports = asyncHandler(async (req, res) => {
       'Sales reports fetched'
     )
   );
+});
+
+export const listDeliveryCharges = asyncHandler(async (_req, res) => {
+  const charges = await DeliveryCharge.find({}).sort({ stateName: 1 }).lean();
+  return res.status(200).json(new ApiResponse(200, { charges }, 'Delivery charges fetched'));
+});
+
+export const createDeliveryCharge = asyncHandler(async (req, res) => {
+  const stateName = String(req.body.stateName || '').trim();
+  if (!stateName) {
+    throw new ApiError(400, 'State name is required');
+  }
+  const existing = (await DeliveryCharge.find({}).lean()).find(
+    (c) => String(c.stateName || '').trim().toLowerCase() === stateName.toLowerCase()
+  );
+  if (existing) {
+    throw new ApiError(409, `Delivery charge for "${stateName}" already exists`);
+  }
+
+  const charge = await DeliveryCharge.create({
+    stateName,
+    chargePaise: Math.max(0, Math.round(Number(req.body.chargeInr ?? 99) * 100)),
+    freeAbovePaise:
+      req.body.freeAboveInr === '' || req.body.freeAboveInr === null || req.body.freeAboveInr === undefined
+        ? null
+        : Math.max(0, Math.round(Number(req.body.freeAboveInr) * 100)),
+    estimatedDaysMin: Math.max(1, Number(req.body.estimatedDaysMin ?? 3)),
+    estimatedDaysMax: Math.max(1, Number(req.body.estimatedDaysMax ?? 6)),
+    isActive: req.body.isActive !== false,
+  });
+
+  return res.status(201).json(new ApiResponse(201, { charge }, 'Delivery charge created'));
+});
+
+export const updateDeliveryCharge = asyncHandler(async (req, res) => {
+  const charge = await DeliveryCharge.findById(req.params.id);
+  if (!charge) {
+    throw new ApiError(404, 'Delivery charge not found');
+  }
+
+  if (req.body.stateName !== undefined) {
+    const stateName = String(req.body.stateName).trim();
+    if (!stateName) throw new ApiError(400, 'State name cannot be empty');
+    charge.stateName = stateName;
+  }
+  if (req.body.chargeInr !== undefined) {
+    charge.chargePaise = Math.max(0, Math.round(Number(req.body.chargeInr) * 100));
+  }
+  if (req.body.freeAboveInr !== undefined) {
+    charge.freeAbovePaise =
+      req.body.freeAboveInr === '' || req.body.freeAboveInr === null
+        ? null
+        : Math.max(0, Math.round(Number(req.body.freeAboveInr) * 100));
+  }
+  if (req.body.estimatedDaysMin !== undefined) {
+    charge.estimatedDaysMin = Math.max(1, Number(req.body.estimatedDaysMin));
+  }
+  if (req.body.estimatedDaysMax !== undefined) {
+    charge.estimatedDaysMax = Math.max(1, Number(req.body.estimatedDaysMax));
+  }
+  if (req.body.isActive !== undefined) {
+    charge.isActive = Boolean(req.body.isActive);
+  }
+
+  await charge.save();
+  return res.status(200).json(new ApiResponse(200, { charge }, 'Delivery charge updated'));
+});
+
+export const deleteDeliveryCharge = asyncHandler(async (req, res) => {
+  const deleted = await DeliveryCharge.findByIdAndDelete(req.params.id);
+  if (!deleted) {
+    throw new ApiError(404, 'Delivery charge not found');
+  }
+  return res.status(200).json(new ApiResponse(200, null, 'Delivery charge deleted'));
 });

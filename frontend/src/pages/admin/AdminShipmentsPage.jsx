@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Eye,
+  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -28,10 +29,14 @@ import {
   useScheduleShipmentPickupMutation,
 } from '../../features/customer/orderApi.js';
 import {
+  useCreateDeliveryChargeMutation,
+  useDeleteDeliveryChargeMutation,
   useGetAdminReturnsQuery,
   useGetAdminSettingsQuery,
+  useGetDeliveryChargesQuery,
   useUpdateAdminReturnStatusMutation,
   useUpdateAdminSettingsMutation,
+  useUpdateDeliveryChargeMutation,
 } from '../../features/admin/adminApi.js';
 
 const SHIPMENT_STATUS_OPTIONS = [
@@ -53,6 +58,89 @@ export default function AdminShipmentsPage() {
   const [selectedShipment, setSelectedShipment] = useState(null);
 
   const { data, isLoading } = useGetAdminShipmentsQuery(status);
+  const { data: deliveryChargesData, isLoading: loadingDeliveryCharges } = useGetDeliveryChargesQuery();
+  const [createDeliveryCharge, { isLoading: creatingDeliveryCharge }] = useCreateDeliveryChargeMutation();
+  const [updateDeliveryCharge, { isLoading: updatingDeliveryCharge }] = useUpdateDeliveryChargeMutation();
+  const [deleteDeliveryCharge] = useDeleteDeliveryChargeMutation();
+
+  const [editingChargeId, setEditingChargeId] = useState(null);
+  const [chargeFormOpen, setChargeFormOpen] = useState(false);
+  const [chargeForm, setChargeForm] = useState({
+    stateName: '',
+    chargeInr: 99,
+    freeAboveInr: '',
+    estimatedDaysMin: 3,
+    estimatedDaysMax: 6,
+    isActive: true,
+  });
+
+  const deliveryCharges = deliveryChargesData?.data?.charges || [];
+
+  const openAddCharge = () => {
+    setEditingChargeId(null);
+    setChargeForm({
+      stateName: '',
+      chargeInr: 99,
+      freeAboveInr: '',
+      estimatedDaysMin: 3,
+      estimatedDaysMax: 6,
+      isActive: true,
+    });
+    setChargeFormOpen(true);
+  };
+
+  const openEditCharge = (c) => {
+    setEditingChargeId(c._id);
+    setChargeForm({
+      stateName: c.stateName || '',
+      chargeInr: Math.round((c.chargePaise ?? 9900) / 100),
+      freeAboveInr:
+        c.freeAbovePaise !== null && c.freeAbovePaise !== undefined
+          ? Math.round(c.freeAbovePaise / 100)
+          : '',
+      estimatedDaysMin: c.estimatedDaysMin ?? 3,
+      estimatedDaysMax: c.estimatedDaysMax ?? 6,
+      isActive: c.isActive !== false,
+    });
+    setChargeFormOpen(true);
+  };
+
+  const handleSaveDeliveryCharge = async (e) => {
+    e.preventDefault();
+    if (!chargeForm.stateName.trim()) {
+      toast.error('State name is required');
+      return;
+    }
+    try {
+      const payload = {
+        stateName: chargeForm.stateName.trim(),
+        chargeInr: Number(chargeForm.chargeInr || 0),
+        freeAboveInr: chargeForm.freeAboveInr === '' ? null : Number(chargeForm.freeAboveInr),
+        estimatedDaysMin: Number(chargeForm.estimatedDaysMin || 3),
+        estimatedDaysMax: Number(chargeForm.estimatedDaysMax || 6),
+        isActive: Boolean(chargeForm.isActive),
+      };
+      if (editingChargeId) {
+        await updateDeliveryCharge({ id: editingChargeId, ...payload }).unwrap();
+        toast.success('State delivery charge updated');
+      } else {
+        await createDeliveryCharge(payload).unwrap();
+        toast.success('State delivery charge added');
+      }
+      setChargeFormOpen(false);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to save delivery charge');
+    }
+  };
+
+  const handleDeleteDeliveryCharge = async (c) => {
+    try {
+      await deleteDeliveryCharge(c._id).unwrap();
+      toast.success(`Removed delivery charge for ${c.stateName}`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to delete delivery charge');
+    }
+  };
   const { data: returnsData, isLoading: loadingReturns } = useGetAdminReturnsQuery(undefined, {
     skip: tab !== 'returns',
   });
@@ -544,89 +632,179 @@ export default function AdminShipmentsPage() {
 
           {/* Location-wise & Weight-based Shipping Charges */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-3 rounded-2xl border border-beige-200 bg-white p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-espresso-900">
-                  Location-Wise Shipping Charges
-                </h2>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setRules((prev) => ({
-                      ...prev,
-                      locationRates: [
-                        ...prev.locationRates,
-                        { stateOrRegion: '', feeInr: 99, estimatedDaysMin: 3, estimatedDaysMax: 6 },
-                      ],
-                    }))
-                  }
-                >
+            <div className="space-y-4 rounded-2xl border border-beige-200 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-espresso-900">
+                    State-Wise Delivery Charges
+                  </h2>
+                  <p className="text-xs text-espresso-600">
+                    Saved in database (<code className="font-mono">delivery_charges</code>) and applied automatically at checkout by customer state.
+                  </p>
+                </div>
+                <Button type="button" variant="secondary" size="sm" onClick={openAddCharge}>
                   <Plus className="h-3.5 w-3.5" />
-                  Add Region
+                  Add State
                 </Button>
               </div>
-              {rules.locationRates.length === 0 && (
-                <p className="text-xs text-espresso-600">
-                  No regional overrides configured. Default shipping charge applies.
-                </p>
-              )}
-              {rules.locationRates.map((lr, idx) => (
-                <div key={idx} className="grid grid-cols-[1.5fr_1fr_1fr_auto] items-end gap-2">
+
+              {chargeFormOpen && (
+                <form
+                  onSubmit={handleSaveDeliveryCharge}
+                  className="grid gap-3 rounded-xl border border-beige-200 bg-[#FAF6F0]/60 p-4 sm:grid-cols-2"
+                >
                   <Input
-                    label="State / Region"
-                    value={lr.stateOrRegion}
-                    onChange={(e) =>
-                      setRules((prev) => ({
-                        ...prev,
-                        locationRates: prev.locationRates.map((x, i) =>
-                          i === idx ? { ...x, stateOrRegion: e.target.value } : x
-                        ),
-                      }))
-                    }
+                    label="State Name"
+                    value={chargeForm.stateName}
+                    onChange={(e) => setChargeForm({ ...chargeForm, stateName: e.target.value })}
                     placeholder="e.g. Telangana"
+                    required
                   />
                   <Input
-                    label="Fee (₹)"
+                    label="Delivery Charge (₹)"
                     type="number"
-                    value={lr.feeInr}
-                    onChange={(e) =>
-                      setRules((prev) => ({
-                        ...prev,
-                        locationRates: prev.locationRates.map((x, i) =>
-                          i === idx ? { ...x, feeInr: e.target.value } : x
-                        ),
-                      }))
-                    }
+                    min={0}
+                    value={chargeForm.chargeInr}
+                    onChange={(e) => setChargeForm({ ...chargeForm, chargeInr: e.target.value })}
+                    required
                   />
                   <Input
-                    label="Max Days"
+                    label="Free Shipping Above (₹, optional)"
                     type="number"
-                    value={lr.estimatedDaysMax}
+                    min={0}
+                    value={chargeForm.freeAboveInr}
                     onChange={(e) =>
-                      setRules((prev) => ({
-                        ...prev,
-                        locationRates: prev.locationRates.map((x, i) =>
-                          i === idx ? { ...x, estimatedDaysMax: e.target.value } : x
-                        ),
-                      }))
+                      setChargeForm({ ...chargeForm, freeAboveInr: e.target.value })
                     }
+                    placeholder="Uses default if empty"
                   />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRules((prev) => ({
-                        ...prev,
-                        locationRates: prev.locationRates.filter((_, i) => i !== idx),
-                      }))
-                    }
-                    className="mb-1 rounded-lg p-2 text-red-600 hover:bg-beige-100"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      label="Min Days"
+                      type="number"
+                      min={1}
+                      value={chargeForm.estimatedDaysMin}
+                      onChange={(e) =>
+                        setChargeForm({ ...chargeForm, estimatedDaysMin: e.target.value })
+                      }
+                    />
+                    <Input
+                      label="Max Days"
+                      type="number"
+                      min={1}
+                      value={chargeForm.estimatedDaysMax}
+                      onChange={(e) =>
+                        setChargeForm({ ...chargeForm, estimatedDaysMax: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center justify-between sm:col-span-2">
+                    <label className="flex items-center gap-2 text-xs text-espresso-800">
+                      <input
+                        type="checkbox"
+                        checked={chargeForm.isActive}
+                        onChange={(e) =>
+                          setChargeForm({ ...chargeForm, isActive: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded border-beige-300"
+                      />
+                      Active
+                    </label>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setChargeFormOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        isLoading={creatingDeliveryCharge || updatingDeliveryCharge}
+                      >
+                        {editingChargeId ? 'Update State' : 'Save State'}
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              <div className="overflow-x-auto rounded-xl border border-beige-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-beige-200 bg-[#FAF6F0] text-[11px] uppercase tracking-wider text-espresso-600">
+                    <tr>
+                      <th className="px-3 py-2.5">State</th>
+                      <th className="px-3 py-2.5">Charge</th>
+                      <th className="px-3 py-2.5">Free Above</th>
+                      <th className="px-3 py-2.5">ETA</th>
+                      <th className="px-3 py-2.5">Status</th>
+                      <th className="px-3 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-beige-200 bg-white">
+                    {loadingDeliveryCharges ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-6 text-center text-espresso-500">
+                          Loading state delivery charges...
+                        </td>
+                      </tr>
+                    ) : deliveryCharges.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-6 text-center text-espresso-500">
+                          No state delivery charges configured yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      deliveryCharges.map((c) => (
+                        <tr key={c._id} className="hover:bg-ivory-50">
+                          <td className="px-3 py-2.5 font-medium text-espresso-900">
+                            {c.stateName}
+                          </td>
+                          <td className="px-3 py-2.5 font-semibold text-espresso-900">
+                            ₹{Math.round((c.chargePaise ?? 0) / 100)}
+                          </td>
+                          <td className="px-3 py-2.5 text-espresso-700">
+                            {c.freeAbovePaise != null
+                              ? `₹${Math.round(c.freeAbovePaise / 100).toLocaleString('en-IN')}`
+                              : 'Default'}
+                          </td>
+                          <td className="px-3 py-2.5 text-espresso-700">
+                            {c.estimatedDaysMin ?? 3}–{c.estimatedDaysMax ?? 6}d
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <Badge variant={c.isActive !== false ? 'sage' : 'tan'}>
+                              {c.isActive !== false ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <div className="flex justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditCharge(c)}
+                                title="Edit"
+                                className="rounded-lg p-1.5 text-espresso-700 hover:bg-beige-100"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDeliveryCharge(c)}
+                                title="Delete"
+                                className="rounded-lg p-1.5 text-red-600 hover:bg-beige-100"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <div className="space-y-3 rounded-2xl border border-beige-200 bg-white p-5">
