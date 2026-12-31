@@ -180,16 +180,18 @@ export default function ShopPage({ mode = 'shop' }) {
           {copy.categories}
         </h3>
         <div className="mt-3 space-y-2.5">
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs lowercase">
+          <label className="flex min-w-0 cursor-pointer items-start gap-2.5 text-xs lowercase">
             <input
               type="checkbox"
               checked={!filters.category}
               onChange={() => updateFilter('category', '')}
-              className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-none border-espresso-700 accent-espresso-900"
             />
             <span
               className={
-                !filters.category ? 'font-semibold text-espresso-900' : 'text-espresso-700'
+                !filters.category
+                  ? 'min-w-0 break-words font-semibold text-espresso-900'
+                  : 'min-w-0 break-words text-espresso-700'
               }
             >
               {copy.allItems}
@@ -198,7 +200,7 @@ export default function ShopPage({ mode = 'shop' }) {
           {categories.map((cat) => (
             <label
               key={cat._id}
-              className="flex cursor-pointer items-center gap-2.5 text-xs lowercase"
+              className="flex min-w-0 cursor-pointer items-start gap-2.5 text-xs lowercase"
             >
               <input
                 type="checkbox"
@@ -206,13 +208,13 @@ export default function ShopPage({ mode = 'shop' }) {
                 onChange={() =>
                   updateFilter('category', filters.category === cat.slug ? '' : cat.slug)
                 }
-                className="h-3.5 w-3.5 rounded-none border-espresso-700 accent-espresso-900"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-none border-espresso-700 accent-espresso-900"
               />
               <span
                 className={
                   filters.category === cat.slug
-                    ? 'font-semibold text-espresso-900'
-                    : 'text-espresso-700'
+                    ? 'min-w-0 break-words font-semibold text-espresso-900'
+                    : 'min-w-0 break-words text-espresso-700'
                 }
               >
                 {cat.name}
@@ -497,14 +499,14 @@ export default function ShopPage({ mode = 'shop' }) {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <aside className="hidden lg:col-span-3 lg:block">
-          <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <aside className="hidden min-w-0 lg:col-span-3 lg:block">
+          <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:pr-2">
             {filterSidebarContent}
           </div>
         </aside>
 
-        <div className="lg:col-span-9">
+        <div className="min-w-0 lg:col-span-9">
           {isLoading ? (
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 6 }).map((_, idx) => (
