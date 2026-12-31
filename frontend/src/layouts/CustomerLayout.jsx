@@ -24,7 +24,6 @@ export default function CustomerLayout() {
     { to: copy.routeShop, label: copy.shop },
     { to: copy.routeAbout || '/about', label: copy.about || 'About' },
     { to: copy.routeContact || '/contact', label: copy.contact || 'Contact' },
-    { to: copy.routeTrackOrder, label: copy.trackOrder },
   ];
 
   const [mobileOpen, setMobileOpen] = useState(false);
