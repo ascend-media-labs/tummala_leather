@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Backpack, BriefcaseBusiness, ShoppingBag } from 'lucide-react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
@@ -114,6 +114,15 @@ function BeltSpotlight({ products, copy }) {
 export default function EditorialBagsBeltsSection({ products = [] }) {
   const copy = useStoreCopy('EditorialBagsBelts');
   const [selected, select] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return undefined;
+    const timer = window.setInterval(() => {
+      select((prev) => (prev + 1) % 4);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [paused]);
   const collections = [
     [
       copy.shoulderToteBags,
@@ -144,7 +153,11 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
   const split = copy.ofStyle.lastIndexOf(' ') + 1;
   return (
     <section className="style-editorial mx-[calc(50%-50cqw)] mt-6" aria-labelledby="style-title">
-      <div className="style-hero" onMouseLeave={() => select(0)}>
+      <div
+        className="style-hero"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
         <Link to={to} className="style-art" aria-label={label}>
           <img
             loading="lazy"
@@ -174,10 +187,6 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           <nav
             aria-label={copy.categories}
             className="style-tabs pointer-events-auto"
-
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) select(0);
-            }}
           >
             {collections.map(([name, href, , Icon], i) => (
               <Link
