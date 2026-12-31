@@ -57,7 +57,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-beige-100 via-ivory-100 to-ivory-50/70 px-4">
+    <div className="admin-theme flex min-h-screen items-center justify-center bg-gradient-to-br from-[#EFE7DC] via-[#F6F3EE] to-[#FFFFFF] px-4">
       <SeoHead title="Admin Sign In — Tummala Group" noindex />
       <div className="card-pastel w-full max-w-md p-8">
         <div className="mb-6 flex justify-center">

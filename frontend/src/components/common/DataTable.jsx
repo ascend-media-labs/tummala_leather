@@ -18,9 +18,9 @@ export default function DataTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-beige-200 bg-ivory-50 shadow-soft">
+    <div className="overflow-x-auto rounded-2xl border border-beige-200/90 bg-ivory-50 shadow-soft">
       <table className="w-full min-w-[600px] text-left text-sm">
-        <thead className="border-b border-beige-200 bg-beige-100/60 text-xs font-semibold uppercase tracking-wider text-espresso-700">
+        <thead className="border-b border-beige-200 bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-wider text-espresso-700">
           <tr>
             {columns.map((col) => (
               <th key={col.key} className={`px-5 py-3.5 ${col.headerClassName || ''}`}>
@@ -29,11 +29,11 @@ export default function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-beige-200/70">
+        <tbody className="divide-y divide-beige-200/60">
           {data.map((row, idx) => (
             <tr
               key={keyExtractor(row, idx)}
-              className="transition-colors hover:bg-beige-100/40"
+              className="transition-colors hover:bg-[#FAF7F2]"
             >
               {columns.map((col) => (
                 <td key={col.key} className={`px-5 py-3.5 text-espresso-900 ${col.cellClassName || ''}`}>
