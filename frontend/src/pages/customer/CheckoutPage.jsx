@@ -59,6 +59,7 @@ export default function CheckoutPage() {
   const addresses = addrData?.data?.addresses || [];
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [checkoutStep, setCheckoutStep] = useState('address'); // 'address' | 'payment'
+  const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [notes, setNotes] = useState('');
@@ -240,46 +241,67 @@ export default function CheckoutPage() {
                   <MapPin className="h-4 w-4 text-leather-600" />
                   {copy.text2ShippingAddressPanIndia}
                 </h2>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowNewAddressForm((prev) => !prev)}
-                >
-                  {showNewAddressForm ? copy.cancel : '+ Add New Address'}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {addresses.length > 1 && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowAllAddresses((prev) => !prev)}
+                    >
+                      {showAllAddresses ? 'Done' : 'Change Address'}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowNewAddressForm((prev) => !prev)}
+                  >
+                    {showNewAddressForm ? copy.cancel : '+ Add New Address'}
+                  </Button>
+                </div>
               </div>
 
               {addresses.length > 0 && (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {addresses.map((addr) => {
-                    const selected = selectedAddressId === addr._id;
-                    return (
-                      <button
-                        key={addr._id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedAddressId(addr._id);
-                          checkPincode(addr.pincode);
-                          getCheckoutQuote({ pincode: addr.pincode });
-                        }}
-                        className={`rounded-xl border p-4 text-left text-xs transition-all ${
-                          selected
-                            ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
-                            : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
-                        }`}
-                      >
-                        <p className="font-semibold text-espresso-900">
-                          {addr.fullName} ({addr.label})
-                        </p>
-                        <p className="mt-1 text-espresso-700">
-                          {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
-                        </p>
-                        <p className="mt-1 text-espresso-700">
-                          {copy.mobile} {addr.phone}
-                        </p>
-                      </button>
-                    );
-                  })}
+                  {(showAllAddresses || !selectedAddress ? addresses : [selectedAddress]).map(
+                    (addr) => {
+                      const selected = selectedAddressId === addr._id;
+                      return (
+                        <button
+                          key={addr._id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedAddressId(addr._id);
+                            setShowAllAddresses(false);
+                            checkPincode(addr.pincode);
+                            getCheckoutQuote({ pincode: addr.pincode });
+                          }}
+                          className={`rounded-xl border p-4 text-left text-xs transition-all ${
+                            selected
+                              ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
+                              : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-espresso-900">
+                              {addr.fullName} ({addr.label})
+                            </p>
+                            {selected && (
+                              <span className="rounded-full bg-espresso-900 px-2 py-0.5 text-[10px] font-medium text-ivory-50">
+                                Selected
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-espresso-700">
+                            {addr.line1}, {addr.city}, {addr.state} — {addr.pincode}
+                          </p>
+                          <p className="mt-1 text-espresso-700">
+                            {copy.mobile} {addr.phone}
+                          </p>
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
               )}
 
@@ -328,7 +350,7 @@ export default function CheckoutPage() {
                   <span>
                     {checkingPin
                       ? copy.checkingDelivery
-                      : `Delivery available to ${pincodeData.data.pincode} in ${pincodeData.data.estimatedDaysMin}–${pincodeData.data.estimatedDaysMax} business days.`}
+                      : `Delivery available to ${pincodeData.data.pincode || selectedAddress?.pincode || ''} in ${pincodeData.data.estimatedDaysMin}–${pincodeData.data.estimatedDaysMax} business days.`}
                   </span>
                 </div>
               )}
