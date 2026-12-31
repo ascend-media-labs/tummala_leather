@@ -312,7 +312,7 @@ export default function AdminCmsPage({ title = 'CMS & Storefront Banners' }) {
             disabled={uploadingImage || creatingBanner || updatingBanner}
             className="grid min-w-0 items-start gap-5 p-1 md:grid-cols-2"
           >
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 md:sticky md:top-20">
               <div className="sm:col-span-2">
                 <Input
                   label="Title"

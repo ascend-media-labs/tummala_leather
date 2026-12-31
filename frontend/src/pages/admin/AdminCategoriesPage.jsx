@@ -323,7 +323,7 @@ export default function AdminCategoriesPage() {
             </div>
           </fieldset>
 
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-4 md:sticky md:top-20">
             <Input
               label="Category Name"
               value={name}
