@@ -1,8 +1,9 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { Badge } from './Card.jsx';
+import WishlistHeartButton from './WishlistHeartButton.jsx';
 import { resolveInStyleImage, resolveLeatherImage } from '../../utils/productImageFallback.js';
 import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
 
@@ -62,14 +63,13 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
         </div>
 
         {onWishlistToggle && (
-          <button
-            type="button"
-            onClick={() => onWishlistToggle(product)}
-            aria-label="Toggle wishlist"
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-espresso-900 text-ivory-50 shadow-sm transition-transform hover:scale-105"
-          >
-            <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-ivory-50 text-ivory-50' : ''}`} />
-          </button>
+          <div className="absolute right-3 top-3">
+            <WishlistHeartButton
+              isWishlisted={isWishlisted}
+              onClick={() => onWishlistToggle(product)}
+              variant="card"
+            />
+          </div>
         )}
       </div>
 

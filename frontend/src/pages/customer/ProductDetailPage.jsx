@@ -5,7 +5,6 @@ import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Check,
-  Heart,
   MessageCircle,
   Minus,
   Plus,
@@ -16,6 +15,7 @@ import {
   Truck,
   ZoomIn,
 } from 'lucide-react';
+import WishlistHeartButton from '../../components/common/WishlistHeartButton.jsx';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -699,16 +699,11 @@ export default function ProductDetailPage() {
                 <h1 className="font-sans text-3xl font-semibold tracking-tight text-espresso-900 sm:text-4xl">
                   {product.name?.replace('[DEV SAMPLE] ', '')}
                 </h1>
-                <button
-                  type="button"
+                <WishlistHeartButton
+                  isWishlisted={isWishlisted}
                   onClick={handleWishlist}
-                  aria-label="Toggle wishlist"
-                  className="rounded-full border border-beige-200 p-2.5 text-espresso-800 transition-colors hover:bg-beige-100"
-                >
-                  <Heart
-                    className={`h-5 w-5 ${isWishlisted ? 'fill-leather-600 text-leather-600' : ''}`}
-                  />
-                </button>
+                  variant="detail"
+                />
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-baseline gap-3">
