@@ -1,7 +1,8 @@
 import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchDocumentWithReauth } from '../../utils/fetchDocument.js';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -41,7 +42,9 @@ export default function OrderDetailPage() {
   ];
 
   const { id } = useParams();
+  const dispatch = useDispatch();
   const accessToken = useSelector(selectAccessToken);
+  const csrfToken = useSelector((state) => state.auth?.csrfToken);
   const { data, isLoading, isError, refetch } = useGetOrderByIdQuery(id);
   const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
   const [createReturn, { isLoading: submittingReturn }] = useCreateReturnRequestMutation();
@@ -67,23 +70,23 @@ export default function OrderDetailPage() {
 
   const handleDownloadInvoice = async () => {
     try {
-      const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-      const res = await fetch(`${baseUrl}/orders/${id}/invoice`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        credentials: 'include',
+      const html = await fetchDocumentWithReauth(`/orders/${id}/invoice`, {
+        accessToken,
+        csrfToken,
+        dispatch,
       });
-      if (!res.ok) throw new Error('Unable to generate invoice');
-      const html = await res.text();
-      const blob = new Blob([html], { type: 'text/html' });
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `Invoice-${order.orderNumber}.html`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success('Invoice downloaded');
-    } catch {
-      toast.error('Unable to download invoice');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to download invoice');
     }
   };
 

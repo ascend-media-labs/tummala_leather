@@ -5,7 +5,8 @@ import ActionPage, {
 } from '../../components/common/ActionPage.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchDocumentWithReauth } from '../../utils/fetchDocument.js';
 import {
   Bell,
   Download,
@@ -202,7 +203,9 @@ export default function AdminOrdersPage() {
   const [params, setParams] = useSearchParams();
   const statusFilter = params.get('status') || '';
   const { action, id, openPage, back } = useActionPage();
+  const dispatch = useDispatch();
   const accessToken = useSelector((state) => state.auth?.accessToken);
+  const csrfToken = useSelector((state) => state.auth?.csrfToken);
 
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
@@ -260,22 +263,20 @@ export default function AdminOrdersPage() {
 
   const openOrderDocument = async (orderId, type, download = false) => {
     try {
-      const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-      const headers = {};
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-      const res = await fetch(`${baseUrl}/admin/orders/${orderId}/${type}`, {
-        credentials: 'include',
-        headers,
+      const html = await fetchDocumentWithReauth(`/admin/orders/${orderId}/${type}`, {
+        accessToken,
+        csrfToken,
+        dispatch,
       });
-      if (!res.ok) throw new Error('Unable to generate document');
-      const html = await res.text();
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       if (download) {
         const a = document.createElement('a');
         a.href = url;
         a.download = `${type}-${selectedOrder?.orderNumber || orderId}.html`;
+        document.body.appendChild(a);
         a.click();
+        a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');

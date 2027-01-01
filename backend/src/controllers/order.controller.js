@@ -688,8 +688,8 @@ export const getAdminOrderInvoice = asyncHandler(async (req, res) => {
     <div style="margin-top:16px;text-align:right;font-size:13px;">
       <p>Subtotal: ${formatInrVal(order.pricing?.subtotalPaise)}</p>
       <p>Discount: -${formatInrVal(order.pricing?.discountPaise)}</p>
-      <p>Tax (GST): ${formatInrVal(order.pricing?.taxPaise)}</p>
-      <p>Shipping: ${formatInrVal(order.pricing?.shippingPaise)}</p>
+      <p>Tax (GST): ${formatInrVal(order.pricing?.taxTotalPaise ?? order.pricing?.taxPaise)}</p>
+      <p>Shipping: ${formatInrVal(order.pricing?.shippingFeePaise ?? order.pricing?.shippingPaise)}</p>
       <p style="font-size:16px;"><strong>Grand Total: ${formatInrVal(order.pricing?.grandTotalPaise)}</strong></p>
     </div>
   </div>
