@@ -161,7 +161,33 @@ export default function CheckoutPage() {
   const cart = cartData?.data;
   const items = cart?.items || [];
   const summary = quoteData?.data?.summary || cart?.summary || {};
+  const codCfg = quoteData?.data?.cod || {
+    enabled: true,
+    advancePercent: 20,
+    minOrderPaise: 0,
+    maxOrderPaise: 0,
+    feePaise: 0,
+    excludedPincodes: [],
+  };
+  const codEnabled = codCfg.enabled !== false;
+  const isCod = paymentMethod === 'cod';
+  const codFeePaise = isCod ? Math.max(0, Number(codCfg.feePaise || 0)) : 0;
+  const payableTotalPaise = (summary.grandTotalPaise || 0) + codFeePaise;
+  const codAdvancePercent = isCod
+    ? Math.min(100, Math.max(0, Number(codCfg.advancePercent ?? 20)))
+    : 0;
+  const codAdvancePaise =
+    isCod && codAdvancePercent > 0
+      ? Math.round((payableTotalPaise * codAdvancePercent) / 100)
+      : 0;
+  const codBalancePaise = isCod ? Math.max(0, payableTotalPaise - codAdvancePaise) : 0;
   const selectedAddress = addresses.find((a) => a._id === selectedAddressId) || null;
+
+  useEffect(() => {
+    if (!codEnabled && paymentMethod === 'cod') {
+      setPaymentMethod('upi');
+    }
+  }, [codEnabled, paymentMethod]);
 
   const handleContinueToPayment = () => {
     if (!selectedAddressId || !selectedAddress) {
@@ -240,14 +266,18 @@ export default function CheckoutPage() {
 
       const { order } = res.data;
 
-      if (paymentMethod === 'cod') {
+      if (order.status === 'confirmed') {
         toast.success(`Order ${order.orderNumber} confirmed!`);
         navigate(`/order-confirmation/${order._id}`, { replace: true });
         return;
       }
 
-      // Online payment: order stays pending_payment until gateway verification completes
-      toast('Order created! Complete payment to confirm.');
+      // Online payment or COD advance: order stays pending_payment until gateway verification completes
+      toast(
+        paymentMethod === 'cod'
+          ? `Order created! Pay ${codAdvancePercent}% COD advance to confirm.`
+          : 'Order created! Complete payment to confirm.'
+      );
       navigate(`/payment-pending/${order._id}`, { replace: true });
     } catch (err) {
       setTruckRolling(false);
@@ -605,48 +635,53 @@ export default function CheckoutPage() {
                   </button>
 
                   {/* Cash on Delivery (COD) */}
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('cod')}
-                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                      paymentMethod === 'cod'
-                        ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
-                        : 'border-beige-200 bg-white hover:border-beige-300'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-leather-600">
-                          <Banknote className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-espresso-900">
-                              Cash on Delivery (COD)
-                            </span>
-                            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
-                              Pay on Delivery
-                            </span>
+                  {codEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('cod')}
+                      className={`w-full rounded-2xl border p-4 text-left transition-all ${
+                        paymentMethod === 'cod'
+                          ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
+                          : 'border-beige-200 bg-white hover:border-beige-300'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-leather-600">
+                            <Banknote className="h-5 w-5" />
                           </div>
-                          <p className="mt-1 text-xs text-espresso-600">
-                            Pay in cash or via UPI at your doorstep when your handcrafted parcel is
-                            delivered.
-                          </p>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-espresso-900">
+                                Cash on Delivery (COD)
+                              </span>
+                              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
+                                {Number(codCfg.advancePercent ?? 20) > 0
+                                  ? `${Number(codCfg.advancePercent ?? 20)}% Advance Online`
+                                  : 'Pay on Delivery'}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-espresso-600">
+                              {Number(codCfg.advancePercent ?? 20) > 0
+                                ? `Pay ${Number(codCfg.advancePercent ?? 20)}% advance online via Razorpay now and the remaining ${100 - Number(codCfg.advancePercent ?? 20)}% on delivery.`
+                                : 'Pay in cash or via UPI at your doorstep when your handcrafted parcel is delivered.'}
+                            </p>
+                          </div>
                         </div>
+                        <span
+                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                            paymentMethod === 'cod'
+                              ? 'border-espresso-900'
+                              : 'border-beige-300'
+                          }`}
+                        >
+                          {paymentMethod === 'cod' && (
+                            <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
+                          )}
+                        </span>
                       </div>
-                      <span
-                        className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                          paymentMethod === 'cod'
-                            ? 'border-espresso-900'
-                            : 'border-beige-300'
-                        }`}
-                      >
-                        {paymentMethod === 'cod' && (
-                          <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
-                        )}
-                      </span>
-                    </div>
-                  </button>
+                    </button>
+                  )}
                 </div>
 
                 <div className="mt-5">
@@ -783,10 +818,28 @@ export default function CheckoutPage() {
                   )}
                 </span>
               </div>
+              {codFeePaise > 0 && (
+                <div className="flex justify-between text-espresso-700">
+                  <span>COD Handling Fee</span>
+                  <span>{formatInr(codFeePaise)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
                 <span>{copy.grandTotal}</span>
-                <span>{formatInr(summary.grandTotalPaise)}</span>
+                <span>{formatInr(payableTotalPaise)}</span>
               </div>
+              {isCod && codAdvancePaise > 0 && (
+                <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+                  <div className="flex justify-between font-semibold">
+                    <span>{codAdvancePercent}% COD Advance Due Now</span>
+                    <span>{formatInr(codAdvancePaise)}</span>
+                  </div>
+                  <div className="flex justify-between text-amber-900">
+                    <span>Balance Payable on Delivery</span>
+                    <span>{formatInr(codBalancePaise)}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {checkoutStep === 'address' ? (
@@ -832,9 +885,11 @@ export default function CheckoutPage() {
                   <span className="inline-flex items-center gap-2.5">
                     <LeatherTruckIcon className="h-5 w-7 transition-transform duration-300 group-hover:translate-x-1" />
                     <span>
-                      {paymentMethod === 'cod'
-                        ? `Place COD Order · ${formatInr(summary.grandTotalPaise)}`
-                        : `Pay with Razorpay · ${formatInr(summary.grandTotalPaise)}`}
+                      {isCod
+                        ? codAdvancePaise > 0
+                          ? `Pay ${codAdvancePercent}% COD Advance · ${formatInr(codAdvancePaise)}`
+                          : `Place COD Order · ${formatInr(payableTotalPaise)}`
+                        : `Pay with Razorpay · ${formatInr(payableTotalPaise)}`}
                     </span>
                   </span>
                 )}

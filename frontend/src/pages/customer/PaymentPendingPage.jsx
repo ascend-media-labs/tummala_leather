@@ -210,11 +210,23 @@ export default function PaymentPendingPage() {
               <div className="flex items-center justify-between rounded-xl border border-beige-200 bg-[#FCF9F4] px-5 py-4">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-espresso-500">
-                    Total Amount Due
+                    {order.pricing?.codAdvancePaise > 0
+                      ? `${order.pricing.codAdvancePercent}% COD Advance Due Now`
+                      : 'Total Amount Due'}
                   </p>
                   <p className="mt-0.5 text-2xl font-bold tracking-tight text-espresso-900">
-                    {formatInr(order.pricing?.grandTotalPaise)}
+                    {formatInr(
+                      order.pricing?.codAdvancePaise > 0
+                        ? order.pricing.codAdvancePaise
+                        : order.pricing?.grandTotalPaise
+                    )}
                   </p>
+                  {order.pricing?.codAdvancePaise > 0 && (
+                    <p className="mt-1 text-xs text-espresso-600">
+                      Order Total: {formatInr(order.pricing?.grandTotalPaise)} • Balance on
+                      Delivery: {formatInr(order.pricing?.codBalancePaise)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
                   <Lock className="h-3.5 w-3.5" />

@@ -73,6 +73,7 @@ const SiteSettings = createMySqlModel({
         { maxGrams: 2500, feePaise: 17900 },
       ],
       codEnabled: true,
+      codAdvancePercent: 20,
       codMinOrderPaise: 0,
       codMaxOrderPaise: 1500000,
       codFeePaise: 0,

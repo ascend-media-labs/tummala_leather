@@ -28,8 +28,12 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
   let payment = await Payment.findOne({ order: order._id, status: 'created' });
 
   if (!payment) {
+    const payablePaise =
+      order.pricing?.codAdvancePaise > 0
+        ? order.pricing.codAdvancePaise
+        : order.pricing.grandTotalPaise;
     const gatewayOrder = await createRazorpayTestOrder({
-      amountPaise: order.pricing.grandTotalPaise,
+      amountPaise: payablePaise,
       receipt: order.orderNumber,
     });
 
@@ -37,8 +41,8 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
       order: order._id,
       user: req.user._id,
       gateway: 'razorpay',
-      method: req.body?.method || 'upi',
-      amountPaise: order.pricing.grandTotalPaise,
+      method: order.pricing?.codAdvancePaise > 0 ? 'cod' : req.body?.method || 'upi',
+      amountPaise: payablePaise,
       currency: 'INR',
       status: 'created',
       razorpayOrderId: gatewayOrder.id,

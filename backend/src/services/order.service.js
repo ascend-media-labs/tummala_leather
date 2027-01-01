@@ -62,6 +62,7 @@ export async function calculateCheckoutQuote({ userId, pincode, state }) {
 
   const settings = await SiteSettings.findOne({ key: 'default' }).lean();
   const taxRateBps = settings?.taxRateBps ?? 1800;
+  const shipCfg = settings?.shippingConfig || {};
 
   const items = cartState.items.map((item) => {
     const lineTotalPaise = item.unitPricePaise * item.quantity;
@@ -96,6 +97,14 @@ export async function calculateCheckoutQuote({ userId, pincode, state }) {
     summary: {
       ...cartState.summary,
       taxTotalPaise,
+    },
+    cod: {
+      enabled: shipCfg.codEnabled !== false,
+      advancePercent: Math.min(100, Math.max(0, Number(shipCfg.codAdvancePercent ?? 20))),
+      minOrderPaise: Number(shipCfg.codMinOrderPaise || 0),
+      maxOrderPaise: Number(shipCfg.codMaxOrderPaise || 0),
+      feePaise: Number(shipCfg.codFeePaise || 0),
+      excludedPincodes: shipCfg.codExcludedPincodes || [],
     },
   };
 }
@@ -220,10 +229,20 @@ export async function placeOrderFromCart({
   const taxTotalPaise = orderItems.reduce((sum, i) => sum + i.taxAmountPaise, 0);
   const orderNumber = await generateOrderNumber();
 
+  const codFeePaise = isCod ? Math.max(0, Number(shipCfg.codFeePaise || 0)) : 0;
+  const grandTotalPaise = (cartState.summary.grandTotalPaise || 0) + codFeePaise;
+  const codAdvancePercent = isCod
+    ? Math.min(100, Math.max(0, Number(shipCfg.codAdvancePercent ?? 20)))
+    : 0;
+  const codAdvancePaise =
+    isCod && codAdvancePercent > 0 ? Math.round((grandTotalPaise * codAdvancePercent) / 100) : 0;
+  const codBalancePaise = isCod ? Math.max(0, grandTotalPaise - codAdvancePaise) : 0;
+  const requiresOnlinePayment = !isCod || codAdvancePaise > 0;
+
   let gatewayOrder = null;
-  if (!isCod) {
+  if (requiresOnlinePayment) {
     gatewayOrder = await createRazorpayTestOrder({
-      amountPaise: cartState.summary.grandTotalPaise,
+      amountPaise: isCod ? codAdvancePaise : grandTotalPaise,
       receipt: orderNumber,
     });
   }
@@ -233,7 +252,7 @@ export async function placeOrderFromCart({
 
     const updatedProductsMap = new Map();
     for (const item of cartState.items) {
-      const updateOp = isCod
+      const updateOp = !requiresOnlinePayment
         ? { $inc: { 'variants.$.stock': -item.quantity } }
         : { $inc: { 'variants.$.reservedStock': item.quantity } };
 
@@ -282,19 +301,29 @@ export async function placeOrderFromCart({
             discountPaise: cartState.summary.discountPaise,
             couponCode: cartState.appliedCouponCode,
             shippingFeePaise: cartState.summary.shippingFeePaise,
+            codFeePaise,
             taxTotalPaise,
-            grandTotalPaise: cartState.summary.grandTotalPaise,
+            grandTotalPaise,
+            ...(isCod
+              ? {
+                  codAdvancePercent,
+                  codAdvancePaise,
+                  codBalancePaise,
+                }
+              : {}),
           },
-          status: isCod ? 'confirmed' : 'pending_payment',
+          status: requiresOnlinePayment ? 'pending_payment' : 'confirmed',
           paymentStatus: 'created',
           shipmentStatus: 'pending',
           refundStatus: 'none',
           timeline: [
             {
-              status: isCod ? 'confirmed' : 'pending_payment',
-              note: isCod
+              status: requiresOnlinePayment ? 'pending_payment' : 'confirmed',
+              note: !requiresOnlinePayment
                 ? 'Order confirmed (Cash on Delivery)'
-                : 'Stock reserved for 15 minutes awaiting payment',
+                : isCod
+                  ? `Stock reserved for 15 minutes awaiting ${codAdvancePercent}% COD advance payment`
+                  : 'Stock reserved for 15 minutes awaiting payment',
               updatedBy: user._id,
             },
           ],
@@ -304,7 +333,7 @@ export async function placeOrderFromCart({
       sessionOpts
     );
 
-    if (!isCod) {
+    if (requiresOnlinePayment) {
       const expiresAt = new Date(Date.now() + RESERVATION_TTL_MINUTES * 60 * 1000);
       for (const item of cartState.items) {
         await StockReservation.create(
@@ -354,9 +383,9 @@ export async function placeOrderFromCart({
         {
           order: createdOrder._id,
           user: user._id,
-          gateway: isCod ? 'cod' : 'razorpay',
+          gateway: requiresOnlinePayment ? 'razorpay' : 'cod',
           method: paymentMethod,
-          amountPaise: createdOrder.pricing.grandTotalPaise,
+          amountPaise: isCod && codAdvancePaise > 0 ? codAdvancePaise : grandTotalPaise,
           currency: 'INR',
           status: 'created',
           ...(gatewayOrder?.id ? { razorpayOrderId: gatewayOrder.id } : {}),

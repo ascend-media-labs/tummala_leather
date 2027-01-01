@@ -169,6 +169,7 @@ export default function AdminShipmentsPage() {
       { maxGrams: 2500, feeInr: 179 },
     ],
     codEnabled: true,
+    codAdvancePercent: 20,
     codMinOrderInr: 0,
     codMaxOrderInr: 15000,
     codFeeInr: 0,
@@ -205,6 +206,7 @@ export default function AdminShipmentsPage() {
         feeInr: Math.round((w.feePaise || 0) / 100),
       })),
       codEnabled: cfg.codEnabled !== false,
+      codAdvancePercent: cfg.codAdvancePercent ?? 20,
       codMinOrderInr: Math.round((cfg.codMinOrderPaise ?? 0) / 100),
       codMaxOrderInr: Math.round((cfg.codMaxOrderPaise ?? 1500000) / 100),
       codFeeInr: Math.round((cfg.codFeePaise ?? 0) / 100),
@@ -327,6 +329,7 @@ export default function AdminShipmentsPage() {
             feePaise: Math.round(Number(w.feeInr || 0) * 100),
           })),
           codEnabled: Boolean(rules.codEnabled),
+          codAdvancePercent: Math.min(100, Math.max(0, Number(rules.codAdvancePercent ?? 20))),
           codMinOrderPaise: Math.round(Number(rules.codMinOrderInr || 0) * 100),
           codMaxOrderPaise: Math.round(Number(rules.codMaxOrderInr || 0) * 100),
           codFeePaise: Math.round(Number(rules.codFeeInr || 0) * 100),
@@ -888,7 +891,15 @@ export default function AdminShipmentsPage() {
                 Enable COD
               </label>
             </div>
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-5">
+              <Input
+                label="COD Advance (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={rules.codAdvancePercent}
+                onChange={(e) => setRules({ ...rules, codAdvancePercent: e.target.value })}
+              />
               <Input
                 label="COD Min Order (₹)"
                 type="number"
