@@ -67,8 +67,8 @@ export const catalogApi = baseApi.injectEndpoints({
       invalidatesTags: ['Cart'],
     }),
     updateCartQuantity: builder.mutation({
-      query: ({ sku, quantity }) => ({
-        url: `/cart/items/${encodeURIComponent(sku)}`,
+      query: ({ sku, variantSku, quantity }) => ({
+        url: `/cart/items/${encodeURIComponent(sku ?? variantSku)}`,
         method: 'PATCH',
         body: { quantity },
       }),

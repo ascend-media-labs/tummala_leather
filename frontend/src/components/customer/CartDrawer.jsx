@@ -52,9 +52,9 @@ export default function CartDrawer({ open, onClose }) {
       return;
     }
     try {
-      await updateCartQuantity({ variantSku: sku, quantity: nextQty }).unwrap();
+      await updateCartQuantity({ sku, quantity: nextQty }).unwrap();
     } catch (err) {
-      toast.error(err?.data?.message || 'Unable to update quantity');
+      toast.error(err?.data?.message || 'Unable to update quantity', { id: 'cart-qty-error' });
     }
   };
 
