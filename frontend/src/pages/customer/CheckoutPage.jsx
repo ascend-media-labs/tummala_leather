@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Banknote,
   CheckCircle2,
   CreditCard,
   MapPin,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import LeatherIcon from '../../components/common/LeatherIcon.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
@@ -590,8 +590,8 @@ export default function CheckoutPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-[11px] font-bold tracking-wider text-espresso-900">
-                          RZP
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8A4820]/30 bg-[#FAF4EC]">
+                          <LeatherIcon name="card" className="h-6 w-6" />
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -647,8 +647,8 @@ export default function CheckoutPage() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-beige-200 bg-white text-leather-600">
-                            <Banknote className="h-5 w-5" />
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8A4820]/30 bg-[#FAF4EC]">
+                            <LeatherIcon name="cod" className="h-6 w-6" />
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">

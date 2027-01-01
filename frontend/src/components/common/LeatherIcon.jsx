@@ -317,6 +317,68 @@ export default function LeatherIcon({ name, className = 'h-5 w-5', ...props }) {
           />
         </g>
       )}
+
+      {name === 'card' && (
+        <g>
+          <rect
+            x="4"
+            y="7.5"
+            width="24"
+            height="17"
+            rx="3"
+            fill={`url(#${gradId})`}
+            stroke="#4F240B"
+            strokeWidth="1"
+          />
+          <rect x="5.8" y="9.3" width="20.4" height="13.4" rx="1.8" {...stitchProps} />
+          <rect x="4" y="11.5" width="24" height="3.2" fill={`url(#${darkGradId})`} />
+          <rect
+            x="7.5"
+            y="17"
+            width="5.5"
+            height="4"
+            rx="0.9"
+            fill={`url(#${brassId})`}
+            stroke="#4F240B"
+            strokeWidth="0.6"
+          />
+          <path d="M16 19.2H24" stroke="#F7E7D4" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+      )}
+
+      {name === 'cod' && (
+        <g>
+          <rect
+            x="4.5"
+            y="7.5"
+            width="21"
+            height="17"
+            rx="3"
+            fill={`url(#${gradId})`}
+            stroke="#4F240B"
+            strokeWidth="1"
+          />
+          <rect x="6.5" y="9.5" width="17" height="13" rx="1.6" {...stitchProps} />
+          <rect
+            x="19"
+            y="13"
+            width="8.5"
+            height="6"
+            rx="2"
+            fill={`url(#${darkGradId})`}
+            stroke="#4F240B"
+            strokeWidth="0.9"
+          />
+          <circle cx="22.8" cy="16" r="1.5" fill={`url(#${brassId})`} />
+          <path
+            d="M10.5 13H15.5M10.5 15.5H15M11.5 13C13.2 13 14.2 13.8 14.2 15C14.2 16.2 13.2 17 11.5 17L15 20.2"
+            stroke="#F7E7D4"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      )}
     </svg>
   );
 }
