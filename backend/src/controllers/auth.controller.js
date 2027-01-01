@@ -153,15 +153,19 @@ async function handleLogin(req, res, { adminOnly = false } = {}) {
     throw new ApiError(401, 'Invalid email or password');
   }
 
-  if (!user.isActive) {
+  if (user.isActive === false) {
     throw new ApiError(403, 'Account is deactivated. Please contact support.');
   }
 
-  if (user.lockedUntil && user.lockedUntil > new Date()) {
+  if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
     throw new ApiError(
       423,
       'Account temporarily locked due to repeated failed attempts. Please try again later.'
     );
+  }
+
+  if (!user.passwordHash) {
+    throw new ApiError(401, 'Invalid email or password');
   }
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
@@ -177,7 +181,7 @@ async function handleLogin(req, res, { adminOnly = false } = {}) {
         entityId: user._id.toString(),
         ipAddress: req.ip,
         requestId: req.id,
-      });
+      }).catch(() => {});
     }
     if (typeof user.save === 'function') {
       await user.save();
@@ -231,7 +235,7 @@ async function handleLogin(req, res, { adminOnly = false } = {}) {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
       requestId: req.id,
-    });
+    }).catch(() => {});
   }
 
   return res.status(200).json(
