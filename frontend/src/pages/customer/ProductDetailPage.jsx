@@ -16,6 +16,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import WishlistHeartButton from '../../components/common/WishlistHeartButton.jsx';
+import AddToCartButton from '../../components/common/AddToCartButton.jsx';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -455,6 +456,7 @@ export default function ProductDetailPage() {
   const handleAddToCart = async (redirectToCart = false) => {
     const added = await addProduct(product, activeVariant, quantity);
     if (added && redirectToCart) navigate('/cart');
+    return added;
   };
 
   const handleWishlist = async () => {
@@ -808,19 +810,15 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={availableStock < 1 || addingToCart}
-                  onClick={() => handleAddToCart(false)}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-espresso-900 px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-leather-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  {addingToCart
-                    ? copy.adding
-                    : availableStock < 1
-                      ? copy.outOfStock
-                      : copy.addToCart}
-                </button>
+                <AddToCartButton
+                  variant="detail"
+                  inStock={availableStock > 0}
+                  isAdding={addingToCart}
+                  addLabel={copy.addToCart}
+                  addingLabel={copy.adding}
+                  outOfStockLabel={copy.outOfStock}
+                  onAdd={() => handleAddToCart(false)}
+                />
               </div>
 
               <button

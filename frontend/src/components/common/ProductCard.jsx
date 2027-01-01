@@ -1,9 +1,9 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ShoppingBag } from 'lucide-react';
 import { Badge } from './Card.jsx';
 import WishlistHeartButton from './WishlistHeartButton.jsx';
+import AddToCartButton from './AddToCartButton.jsx';
 import { resolveInStyleImage, resolveLeatherImage } from '../../utils/productImageFallback.js';
 import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
 
@@ -85,19 +85,12 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
         </span>
       </div>
 
-      <button
-        type="button"
-        disabled={!inStock || isAdding}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (activeVariant) addProduct(product, activeVariant, 1);
-        }}
-        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-espresso-900 bg-espresso-900 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-ivory-50 no-underline transition-colors hover:border-leather-700 hover:bg-leather-700 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700"
-      >
-        <ShoppingBag className="h-3.5 w-3.5" />
-        {isAdding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}
-      </button>
+      <AddToCartButton
+        variant="card"
+        inStock={inStock}
+        isAdding={isAdding}
+        onAdd={() => (activeVariant ? addProduct(product, activeVariant, 1) : false)}
+      />
     </motion.article>
   );
 }
