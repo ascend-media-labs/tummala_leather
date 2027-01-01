@@ -33,7 +33,7 @@ export default function LoginPage() {
       const destination = location.state?.from?.pathname || '/';
       navigate(destination, { replace: true });
     } catch (err) {
-      toast.error(err?.data?.message || 'Unable to sign in');
+      toast.error(err?.data?.message || 'Unable to sign in', { id: 'login-error' });
     }
   };
 
