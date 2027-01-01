@@ -4,10 +4,6 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import toast from 'react-hot-toast';
 import {
   ArrowRight,
   ChevronDown,
@@ -32,14 +28,7 @@ import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 const AntigravityHero3D = lazy(
   () => import('../../components/customer/hero3d/AntigravityHero3D.jsx')
 );
-import {
-  useGetHomepageDataQuery,
-  useSubscribeNewsletterMutation,
-} from '../../features/customer/storefrontApi.js';
-
-const newsletterFormSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
-});
+import { useGetHomepageDataQuery } from '../../features/customer/storefrontApi.js';
 
 export default function HomePage() {
   const copy = useStoreCopy('Home');
@@ -48,7 +37,6 @@ export default function HomePage() {
   const [showAllCategories, setShowAllCategories] = useState(false);
 
   const { data, isLoading, isError, refetch } = useGetHomepageDataQuery();
-  const [subscribeNewsletter, { isLoading: subscribing }] = useSubscribeNewsletterMutation();
 
   const home = data?.data || {};
   const categories = home.categories || [];
@@ -64,26 +52,6 @@ export default function HomePage() {
     if (!el) return;
     const step = Math.max(280, el.clientWidth * 0.75);
     el.scrollBy({ left: dir * step, behavior: 'smooth' });
-  };
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(newsletterFormSchema),
-    defaultValues: { email: '' },
-  });
-
-  const onSubscribe = async (values) => {
-    try {
-      await subscribeNewsletter({ email: values.email, source: 'homepage' }).unwrap();
-      toast.success('Subscribed to Tummala Group updates');
-      reset();
-    } catch (err) {
-      toast.error(err?.data?.message || 'Unable to subscribe right now');
-    }
   };
 
   return (
@@ -519,45 +487,6 @@ export default function HomePage() {
             </div>
           )}
         </section>
-      )}
-
-      {/* 11. Newsletter Subscription */}
-      {copy.showNewsletter && (
-        <ScrollReveal direction="top">
-        <section className="mt-6 text-left">
-          <Card className="bg-beige-100/60 p-6 sm:p-8">
-            <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
-              {copy.joinTheAtelier}
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-espresso-900 sm:text-3xl">
-              {copy.receiveNewCollectionNotes}
-            </h2>
-            <p className="mt-2 text-sm text-espresso-700">{copy.beTheFirstToKnowAbout}</p>
-
-            <form
-              onSubmit={handleSubmit(onSubscribe)}
-              className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row"
-              noValidate
-            >
-              <div className="flex-1 text-left">
-                <input
-                  type="email"
-                  {...register('email')}
-                  placeholder={copy.youExampleCom}
-                  aria-label="Email address for newsletter"
-                  className="w-full rounded-xl border border-beige-200 bg-ivory-50 px-4 py-3 text-sm focus:border-leather-500 focus:outline-none"
-                />
-                {errors.email && (
-                  <p className="mt-1 text-xs text-pastel-terracotta">{errors.email.message}</p>
-                )}
-              </div>
-              <Button type="submit" variant="editorial" size="lg" isLoading={subscribing}>
-                {copy.subscribe}
-              </Button>
-            </form>
-          </Card>
-        </section>
-        </ScrollReveal>
       )}
     </div>
   );
