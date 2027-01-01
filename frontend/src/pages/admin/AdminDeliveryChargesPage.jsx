@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, Input } from '../../components/common/index.js';
+import { Badge, Button, Input, SelectDropdown } from '../../components/common/index.js';
 import {
   useCreateDeliveryChargeMutation,
   useDeleteDeliveryChargeMutation,
@@ -21,7 +21,10 @@ export default function AdminDeliveryChargesPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     stateName: '',
+    chargeMode: 'flat',
     chargeInr: 99,
+    baseWeightGrams: 500,
+    extraPerKgInr: 0,
     freeAboveInr: '',
     estimatedDaysMin: 3,
     estimatedDaysMax: 6,
@@ -39,7 +42,10 @@ export default function AdminDeliveryChargesPage() {
     setEditingId(null);
     setForm({
       stateName: '',
+      chargeMode: 'flat',
       chargeInr: 99,
+      baseWeightGrams: 500,
+      extraPerKgInr: 0,
       freeAboveInr: '',
       estimatedDaysMin: 3,
       estimatedDaysMax: 6,
@@ -52,7 +58,10 @@ export default function AdminDeliveryChargesPage() {
     setEditingId(c._id);
     setForm({
       stateName: c.stateName || '',
+      chargeMode: c.chargeMode === 'weight' ? 'weight' : 'flat',
       chargeInr: Math.round((c.chargePaise ?? 9900) / 100),
+      baseWeightGrams: c.baseWeightGrams ?? 500,
+      extraPerKgInr: Math.round((c.extraPerKgPaise ?? 0) / 100),
       freeAboveInr:
         c.freeAbovePaise !== null && c.freeAbovePaise !== undefined
           ? Math.round(c.freeAbovePaise / 100)
@@ -73,7 +82,10 @@ export default function AdminDeliveryChargesPage() {
     try {
       const payload = {
         stateName: form.stateName.trim(),
+        chargeMode: form.chargeMode,
         chargeInr: Number(form.chargeInr || 0),
+        baseWeightGrams: Number(form.baseWeightGrams || 500),
+        extraPerKgInr: form.chargeMode === 'weight' ? Number(form.extraPerKgInr || 0) : 0,
         freeAboveInr: form.freeAboveInr === '' ? null : Number(form.freeAboveInr),
         estimatedDaysMin: Number(form.estimatedDaysMin || 3),
         estimatedDaysMax: Number(form.estimatedDaysMax || 6),
@@ -144,14 +156,41 @@ export default function AdminDeliveryChargesPage() {
             placeholder="e.g. Telangana"
             required
           />
+          <SelectDropdown
+            label="Charge Type"
+            value={form.chargeMode}
+            onChange={(e) => setForm({ ...form, chargeMode: e.target.value })}
+            options={[
+              { value: 'flat', label: 'Fixed State Rate' },
+              { value: 'weight', label: 'According to Weight (Per Kg)' },
+            ]}
+          />
           <Input
-            label="Delivery Charge (₹)"
+            label={form.chargeMode === 'weight' ? 'Base Charge (₹)' : 'Delivery Charge (₹)'}
             type="number"
             min={0}
             value={form.chargeInr}
             onChange={(e) => setForm({ ...form, chargeInr: e.target.value })}
             required
           />
+          {form.chargeMode === 'weight' && (
+            <>
+              <Input
+                label="Base Weight Included (grams)"
+                type="number"
+                min={100}
+                value={form.baseWeightGrams}
+                onChange={(e) => setForm({ ...form, baseWeightGrams: e.target.value })}
+              />
+              <Input
+                label="Extra Charge per Kg (₹)"
+                type="number"
+                min={0}
+                value={form.extraPerKgInr}
+                onChange={(e) => setForm({ ...form, extraPerKgInr: e.target.value })}
+              />
+            </>
+          )}
           <Input
             label="Free Shipping Above (₹, optional)"
             type="number"
@@ -215,6 +254,7 @@ export default function AdminDeliveryChargesPage() {
           <thead className="border-b border-beige-200 bg-[#FAF6F0] text-xs uppercase tracking-wider text-espresso-600">
             <tr>
               <th className="px-4 py-3">State</th>
+              <th className="px-4 py-3">Charge Type</th>
               <th className="px-4 py-3">Delivery Charge</th>
               <th className="px-4 py-3">Free Shipping Above</th>
               <th className="px-4 py-3">Estimated Delivery</th>
@@ -225,13 +265,13 @@ export default function AdminDeliveryChargesPage() {
           <tbody className="divide-y divide-beige-200">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-sm text-espresso-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-sm text-espresso-500">
                   Loading delivery charges...
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-sm text-espresso-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-sm text-espresso-500">
                   No state delivery charges found.
                 </td>
               </tr>
@@ -243,6 +283,15 @@ export default function AdminDeliveryChargesPage() {
                       <MapPin className="h-4 w-4 text-leather-600" />
                       {c.stateName}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-espresso-700">
+                    {c.chargeMode === 'weight' ? (
+                      <Badge variant="tan">
+                        Weight ({c.baseWeightGrams ?? 500}g + ₹{Math.round((c.extraPerKgPaise ?? 0) / 100)}/kg)
+                      </Badge>
+                    ) : (
+                      <Badge variant="ivory">Fixed Rate</Badge>
+                    )}
                   </td>
                   <td className="px-4 py-3 font-semibold text-espresso-900">
                     ₹{Math.round((c.chargePaise ?? 0) / 100)}

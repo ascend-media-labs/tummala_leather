@@ -2836,7 +2836,10 @@ export const createDeliveryCharge = asyncHandler(async (req, res) => {
 
   const charge = await DeliveryCharge.create({
     stateName,
+    chargeMode: req.body.chargeMode === 'weight' ? 'weight' : 'flat',
     chargePaise: Math.max(0, Math.round(Number(req.body.chargeInr ?? 99) * 100)),
+    baseWeightGrams: Math.max(100, Number(req.body.baseWeightGrams ?? 500)),
+    extraPerKgPaise: Math.max(0, Math.round(Number(req.body.extraPerKgInr ?? 0) * 100)),
     freeAbovePaise:
       req.body.freeAboveInr === '' || req.body.freeAboveInr === null || req.body.freeAboveInr === undefined
         ? null
@@ -2860,8 +2863,17 @@ export const updateDeliveryCharge = asyncHandler(async (req, res) => {
     if (!stateName) throw new ApiError(400, 'State name cannot be empty');
     charge.stateName = stateName;
   }
+  if (req.body.chargeMode !== undefined) {
+    charge.chargeMode = req.body.chargeMode === 'weight' ? 'weight' : 'flat';
+  }
   if (req.body.chargeInr !== undefined) {
     charge.chargePaise = Math.max(0, Math.round(Number(req.body.chargeInr) * 100));
+  }
+  if (req.body.baseWeightGrams !== undefined) {
+    charge.baseWeightGrams = Math.max(100, Number(req.body.baseWeightGrams));
+  }
+  if (req.body.extraPerKgInr !== undefined) {
+    charge.extraPerKgPaise = Math.max(0, Math.round(Number(req.body.extraPerKgInr) * 100));
   }
   if (req.body.freeAboveInr !== undefined) {
     charge.freeAbovePaise =

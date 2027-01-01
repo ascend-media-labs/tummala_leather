@@ -132,6 +132,11 @@ export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
     settings?.freeShippingThresholdPaise ?? DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE;
   let defaultFee = settings?.defaultShippingFeePaise ?? DEFAULT_SHIPPING_FEE_PAISE;
 
+  const totalWeightGrams = validItems.reduce(
+    (sum, i) => sum + Number(i.product?.weightGrams || 500) * i.quantity,
+    0
+  );
+
   const stateInput = String(options?.state || '').trim();
   if (stateInput) {
     try {
@@ -140,7 +145,14 @@ export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
         (c) => String(c.stateName || '').trim().toLowerCase() === stateInput.toLowerCase()
       );
       if (matched) {
-        defaultFee = Number(matched.chargePaise ?? defaultFee);
+        let computedFee = Number(matched.chargePaise ?? defaultFee);
+        if (matched.chargeMode === 'weight' && Number(matched.extraPerKgPaise || 0) > 0) {
+          const baseGrams = Number(matched.baseWeightGrams ?? 500);
+          const extraGrams = Math.max(0, totalWeightGrams - baseGrams);
+          const extraKg = extraGrams > 0 ? Math.ceil(extraGrams / 1000) : 0;
+          computedFee += extraKg * Number(matched.extraPerKgPaise);
+        }
+        defaultFee = computedFee;
         if (matched.freeAbovePaise !== null && matched.freeAbovePaise !== undefined) {
           freeThreshold = Number(matched.freeAbovePaise);
         }

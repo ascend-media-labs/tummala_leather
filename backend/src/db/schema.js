@@ -319,7 +319,10 @@ const TABLE_DEFINITIONS = [
   `CREATE TABLE IF NOT EXISTS delivery_charges (
     id VARCHAR(24) PRIMARY KEY,
     state_name VARCHAR(120) NOT NULL UNIQUE,
+    charge_mode VARCHAR(24) NOT NULL DEFAULT 'flat',
     charge_paise INT NOT NULL DEFAULT 9900,
+    base_weight_grams INT NOT NULL DEFAULT 500,
+    extra_per_kg_paise INT NOT NULL DEFAULT 0,
     free_above_paise INT NULL,
     estimated_days_min INT NOT NULL DEFAULT 3,
     estimated_days_max INT NOT NULL DEFAULT 6,
@@ -437,6 +440,11 @@ const RELATIONAL_COLUMNS = {
     ['user_email', 'VARCHAR(255) NULL'],
     ['item_count', 'INT NOT NULL DEFAULT 0'],
     ['product_skus', 'TEXT NULL'],
+  ],
+  delivery_charges: [
+    ['charge_mode', "VARCHAR(24) NOT NULL DEFAULT 'flat'"],
+    ['base_weight_grams', 'INT NOT NULL DEFAULT 500'],
+    ['extra_per_kg_paise', 'INT NOT NULL DEFAULT 0'],
   ],
 };
 
