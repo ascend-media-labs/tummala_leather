@@ -66,9 +66,17 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="password" className="block font-medium uppercase">
-            {copy.password}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="password" className="block font-medium uppercase">
+              {copy.password}
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-medium text-[#705e52] underline underline-offset-4 hover:text-[#2c1c12]"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <div className="relative mt-1.5">
             <input
               type={showPassword ? 'text' : 'password'}

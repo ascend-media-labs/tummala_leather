@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
+import * as db from '../src/config/db.js';
 import * as models from '../src/models/index.js';
 
 const oid = () => new mongoose.Types.ObjectId();
@@ -193,5 +194,54 @@ describe('Mongoose Models & Schema Validations (22 Models)', () => {
       validUntil: new Date('2026-02-01'),
     });
     await expect(badCoupon.validate()).rejects.toThrow(/cannot exceed 100/i);
+  });
+
+  it('preserves User hiddenFields (passwordHash, mfaSecret) when saving a doc loaded without +select', async () => {
+    const storedRow = {
+      id: 'user-hidden-test-1',
+      data: JSON.stringify({
+        name: 'Sravani',
+        email: 'sravani@example.com',
+        role: 'customer',
+        isActive: true,
+        passwordHash: '$2a$10$preservedHashValue1234567890',
+        mfaSecret: 'SECRET_MFA_KEY',
+      }),
+      created_at: new Date('2027-01-01T00:00:00Z'),
+      updated_at: new Date('2027-01-01T00:00:00Z'),
+    };
+
+    const queryMock = vi.fn(async (sql, params) => {
+      if (sql.startsWith('SELECT * FROM `users`')) {
+        return [[storedRow]];
+      }
+      if (sql.startsWith('SELECT data FROM `users`')) {
+        return [[{ data: storedRow.data }]];
+      }
+      if (sql.startsWith('INSERT INTO `users`')) {
+        const dataIndex = params.length - 3;
+        storedRow.data = params[dataIndex];
+        return [{ affectedRows: 1 }];
+      }
+      return [[]];
+    });
+
+    const getPoolSpy = vi.spyOn(db, 'getPool').mockReturnValue({ query: queryMock });
+    try {
+      const user = await models.User.findById('user-hidden-test-1');
+      expect(user).toBeTruthy();
+      expect(user.passwordHash).toBeUndefined();
+      expect(user.mfaSecret).toBeUndefined();
+
+      user.name = 'Sravani Updated';
+      await user.save();
+
+      const savedData = JSON.parse(storedRow.data);
+      expect(savedData.name).toBe('Sravani Updated');
+      expect(savedData.passwordHash).toBe('$2a$10$preservedHashValue1234567890');
+      expect(savedData.mfaSecret).toBe('SECRET_MFA_KEY');
+    } finally {
+      getPoolSpy.mockRestore();
+    }
   });
 });
