@@ -1,11 +1,19 @@
+import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
+import toast from 'react-hot-toast';
 import Button from '../common/Button.jsx';
 import ProductCard from '../common/ProductCard.jsx';
 import { ProductCardSkeleton } from '../common/Skeleton.jsx';
 import { EmptyState } from '../FeedbackStates.jsx';
 import ScrollReveal from '../common/ScrollReveal.jsx';
+import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
+import {
+  useGetWishlistQuery,
+  useToggleWishlistMutation,
+} from '../../features/customer/catalogApi.js';
 
 export default function ProductGridSection({
   eyebrow,
@@ -17,6 +25,29 @@ export default function ProductGridSection({
   emptyDescription = 'Published leather pieces will appear here once added in the admin catalog.',
 }) {
   const copy = useStoreCopy('ProductGrid');
+  const navigate = useNavigate();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
+  const [toggleWishlist] = useToggleWishlistMutation();
+
+  const wishlistedIds = useMemo(
+    () => new Set((wishlistData?.data?.items || []).map((i) => i.product?._id || i.product)),
+    [wishlistData]
+  );
+
+  const handleWishlistToggle = async (product) => {
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await toggleWishlist({ productId: product._id }).unwrap();
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update wishlist');
+    }
+  };
 
   const prefersReduced = useReducedMotion();
 
@@ -77,7 +108,11 @@ export default function ProductGridSection({
                     }
               }
             >
-              <ProductCard product={product} />
+              <ProductCard
+                product={product}
+                isWishlisted={wishlistedIds.has(product._id)}
+                onWishlistToggle={handleWishlistToggle}
+              />
             </motion.div>
           ))}
         </motion.div>
