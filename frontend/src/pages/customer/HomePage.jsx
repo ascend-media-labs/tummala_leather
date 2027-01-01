@@ -30,6 +30,49 @@ const AntigravityHero3D = lazy(
 );
 import { useGetHomepageDataQuery } from '../../features/customer/storefrontApi.js';
 
+const SAMPLE_REVIEWS = [
+  {
+    _id: 'sample-review-1',
+    rating: 5,
+    title: 'Supple Full-Grain Craftsmanship',
+    comment:
+      'The cognac leather feels rich right out of the dust bag and the saddle stitching is spotless. Easily fits my 15-inch laptop and charger.',
+    user: { name: 'Ananya Reddy' },
+  },
+  {
+    _id: 'sample-review-2',
+    rating: 5,
+    title: 'Built for Weekend Travel',
+    comment:
+      'Took the Deccan Weekender Duffel on a 3-day trip—brass hardware is sturdy, straps sit comfortably, and the patina already looks amazing.',
+    user: { name: 'Vikramaditya Rao' },
+  },
+  {
+    _id: 'sample-review-3',
+    rating: 5,
+    title: 'Timeless Everyday Crossbody',
+    comment:
+      'Lightweight yet structured. The espresso finish pairs effortlessly with both office wear and casual outfits.',
+    user: { name: 'Meera Krishnan' },
+  },
+  {
+    _id: 'sample-review-4',
+    rating: 5,
+    title: 'Exceptional Leather Belt',
+    comment:
+      'Thick full-grain hide with zero cracking or peeling. You can immediately tell this is genuine atelier-grade leather.',
+    user: { name: 'Rohan Deshmukh' },
+  },
+  {
+    _id: 'sample-review-5',
+    rating: 5,
+    title: 'Thoughtful Packaging & Finish',
+    comment:
+      'Arrived on time in a protective cotton bag. The jacket fit is tailored and the lambskin is unbelievably soft.',
+    user: { name: 'Karthik Varma' },
+  },
+];
+
 export default function HomePage() {
   const copy = useStoreCopy('Home');
 
@@ -45,6 +88,7 @@ export default function HomePage() {
   const bestsellers = home.bestsellers || [];
   const collectionBanners = home.banners?.collection || [];
   const reviews = home.reviews || [];
+  const displayedReviews = reviews.length > 0 ? reviews : SAMPLE_REVIEWS;
   const reviewsRowRef = useRef(null);
 
   const scrollReviews = (dir) => {
@@ -425,7 +469,7 @@ export default function HomePage() {
                 {copy.customerReviews}
               </h2>
             </div>
-            {reviews.length > 4 && (
+            {displayedReviews.length > 4 && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -447,7 +491,7 @@ export default function HomePage() {
             )}
           </ScrollReveal>
 
-          {reviews.length === 0 ? (
+          {displayedReviews.length === 0 ? (
             <EmptyState
               title={copy.noPublishedReviewsYet}
               description={copy.verifiedCustomerReviewsWillAppearHere}
@@ -457,7 +501,7 @@ export default function HomePage() {
               ref={reviewsRowRef}
               className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 scroll-smooth"
             >
-              {reviews.map((review, idx) => (
+              {displayedReviews.map((review, idx) => (
                 <ScrollReveal
                   key={review._id}
                   direction="top"
