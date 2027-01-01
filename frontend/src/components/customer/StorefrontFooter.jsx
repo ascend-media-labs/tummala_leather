@@ -22,15 +22,6 @@ const SHOP_LINKS = [
   ['Leather Jackets', '/shop?category=leather-jackets'],
 ];
 
-const PAYMENT_BADGES = [
-  { label: 'VISA', className: 'text-[#1A1F71] font-extrabold italic tracking-tight' },
-  { label: 'Mastercard', className: 'text-[#EB001B] font-bold' },
-  { label: 'AMEX', className: 'text-[#006FCF] font-extrabold tracking-tight' },
-  { label: 'UPI', className: 'text-[#097939] font-extrabold italic' },
-  { label: 'G Pay', className: 'text-[#3C4043] font-semibold' },
-  { label: 'Pay', prefix: ' ', className: 'text-[#111111] font-semibold' },
-];
-
 export default function StorefrontFooter({ settings }) {
   const copy = useStoreCopy('StorefrontFooter');
   const [email, setEmail] = useState('');
@@ -274,18 +265,6 @@ export default function StorefrontFooter({ settings }) {
             <Link to={copy.routePrivacyPolicy || '/policies/privacy'} className="hover:text-white">
               {copy.privacyPolicy || 'Privacy Policy'}
             </Link>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {PAYMENT_BADGES.map((badge) => (
-              <span
-                key={badge.label}
-                className={`inline-flex h-6 items-center rounded bg-white px-2 text-[10px] shadow-xs ${badge.className}`}
-              >
-                {badge.prefix || ''}
-                {badge.label}
-              </span>
-            ))}
           </div>
         </div>
       </div>
