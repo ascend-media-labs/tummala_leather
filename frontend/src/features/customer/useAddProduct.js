@@ -1,4 +1,4 @@
-﻿import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { selectIsAuthenticated } from '../auth/authSlice.js';
 import { useAddToCartMutation } from './catalogApi.js';
@@ -23,6 +23,11 @@ export function useAddProduct() {
       toast.error('Not enough stock for this selection');
       return false;
     }
+    const imageUrl =
+      variant.images?.[0]?.url ||
+      product.images?.[0]?.url ||
+      product.image?.url ||
+      product.imageUrl;
     const line = { productId: product._id, variantSku: variant.sku, quantity };
     if (signedIn) {
       try {
@@ -41,13 +46,16 @@ export function useAddProduct() {
         addGuestItem({
           ...line,
           productName: product.name,
-          imageUrl:
-            variant.images?.[0]?.url ||
-            product.images?.[0]?.url ||
-            product.image?.url ||
-            product.imageUrl,
+          imageUrl,
           productSlug: product.slug,
           unitPricePaise: variant.sellingPricePaise,
+        })
+      );
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('tg:cart-added', {
+          detail: { imageUrl, productName: product.name },
         })
       );
     }
