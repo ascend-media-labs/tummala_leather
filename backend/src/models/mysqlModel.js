@@ -494,6 +494,29 @@ export function createMySqlModel({
       delete payload._id;
       delete payload.id;
 
+      // Preserve hiddenFields (e.g., passwordHash, mfaSecret) if this instance was loaded without +select
+      if (hiddenFields.length > 0 && hiddenFields.some((f) => payload[f] === undefined)) {
+        try {
+          const [existingRows] = await pool.query(
+            `SELECT data FROM \`${tableName}\` WHERE id = ? LIMIT 1`,
+            [id]
+          );
+          if (existingRows?.[0]?.data) {
+            const existingData =
+              typeof existingRows[0].data === 'string'
+                ? JSON.parse(existingRows[0].data)
+                : existingRows[0].data;
+            for (const f of hiddenFields) {
+              if (payload[f] === undefined && existingData?.[f] !== undefined) {
+                payload[f] = existingData[f];
+              }
+            }
+          }
+        } catch {
+          // ignore if row doesn't exist yet
+        }
+      }
+
       const allCols = {
         id,
         ...cols,
