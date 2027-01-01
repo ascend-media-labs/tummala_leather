@@ -1,7 +1,7 @@
 import BannerCarousel from '../../components/customer/BannerCarousel.jsx';
 import AtelierBox from '../../components/customer/AtelierBox.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -11,6 +11,8 @@ import toast from 'react-hot-toast';
 import {
   ArrowRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Crown,
   ShieldCheck,
@@ -55,6 +57,14 @@ export default function HomePage() {
   const bestsellers = home.bestsellers || [];
   const collectionBanners = home.banners?.collection || [];
   const reviews = home.reviews || [];
+  const reviewsRowRef = useRef(null);
+
+  const scrollReviews = (dir) => {
+    const el = reviewsRowRef.current;
+    if (!el) return;
+    const step = Math.max(280, el.clientWidth * 0.75);
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
 
   const {
     register,
@@ -435,13 +445,38 @@ export default function HomePage() {
       {/* 9. Customer Reviews (Real DB-Backed Only) */}
       {copy.showReviews && (
         <section className="mt-6">
-          <ScrollReveal direction="left" className="mb-4 border-b border-beige-200 pb-3">
-            <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
-              {copy.verifiedVoices}
-            </p>
-            <h2 className="mt-1 text-3xl font-semibold text-espresso-900">
-              {copy.customerReviews}
-            </h2>
+          <ScrollReveal
+            direction="left"
+            className="mb-4 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-3"
+          >
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
+                {copy.verifiedVoices}
+              </p>
+              <h2 className="mt-1 text-3xl font-semibold text-espresso-900">
+                {copy.customerReviews}
+              </h2>
+            </div>
+            {reviews.length > 4 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollReviews(-1)}
+                  aria-label="Scroll reviews left"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollReviews(1)}
+                  aria-label="Scroll reviews right"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </ScrollReveal>
 
           {reviews.length === 0 ? (
@@ -450,21 +485,31 @@ export default function HomePage() {
               description={copy.verifiedCustomerReviewsWillAppearHere}
             />
           ) : (
-            <div className="grid gap-6 md:grid-cols-3">
+            <div
+              ref={reviewsRowRef}
+              className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 scroll-smooth"
+            >
               {reviews.map((review, idx) => (
-                <ScrollReveal key={review._id} direction="top" delay={idx * 0.08}>
-                  <Card className="h-full p-6">
-                    <div className="flex items-center gap-1 text-leather-500">
-                      {Array.from({ length: review.rating || 5 }).map((_, i) => (
-                        <Star key={i} className="h-4 w-4 fill-current" />
-                      ))}
+                <ScrollReveal
+                  key={review._id}
+                  direction="top"
+                  delay={Math.min(idx, 3) * 0.08}
+                  className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.33px)] lg:w-[calc(25%-15px)]"
+                >
+                  <Card className="flex h-full flex-col justify-between p-6">
+                    <div>
+                      <div className="flex items-center gap-1 text-leather-500">
+                        {Array.from({ length: review.rating || 5 }).map((_, i) => (
+                          <Star key={i} className="h-4 w-4 fill-current" />
+                        ))}
+                      </div>
+                      {review.title && (
+                        <h3 className="mt-3 font-serif text-lg font-semibold text-espresso-900">
+                          {review.title}
+                        </h3>
+                      )}
+                      <p className="mt-2 text-sm text-espresso-700">{review.comment}</p>
                     </div>
-                    {review.title && (
-                      <h3 className="mt-3 font-serif text-lg font-semibold text-espresso-900">
-                        {review.title}
-                      </h3>
-                    )}
-                    <p className="mt-2 text-sm text-espresso-700">{review.comment}</p>
                     <p className="mt-4 text-xs font-medium text-espresso-900">
                       — {review.user?.name || 'Verified Customer'}
                     </p>

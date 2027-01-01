@@ -84,7 +84,7 @@ export const getHomepageData = asyncHandler(async (_req, res) => {
       .populate('user', 'name')
       .populate('product', 'name slug')
       .sort({ createdAt: -1 })
-      .limit(6)
+      .limit(12)
       .lean(),
     SiteSettings.findOne({ key: 'default' }).lean(),
   ]);
