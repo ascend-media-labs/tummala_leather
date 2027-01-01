@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { ShieldCheck, Trash2 } from 'lucide-react';
+import { Pencil, ShieldCheck, Trash2, X } from 'lucide-react';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
 import {
   useGetSessionsQuery,
@@ -17,6 +18,7 @@ export default function ProfilePage() {
   const copy = useStoreCopy('Profile');
 
   const user = useSelector(selectCurrentUser);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [updateProfile, { isLoading: savingProfile }] = useUpdateProfileMutation();
   const { data: sessionsData, isLoading: loadingSessions } = useGetSessionsQuery();
   const [revokeSession] = useRevokeSessionMutation();
@@ -33,9 +35,18 @@ export default function ProfilePage() {
     try {
       await updateProfile(values).unwrap();
       toast.success('Profile updated');
+      setIsEditingProfile(false);
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to update profile');
     }
+  };
+
+  const handleCancelEdit = () => {
+    profileForm.reset({
+      name: user?.name || '',
+      phone: user?.phone || '',
+    });
+    setIsEditingProfile(false);
   };
 
   const handleRevokeSession = async (id) => {
@@ -71,11 +82,9 @@ export default function ProfilePage() {
         </span>
       </div>
 
-      <form
-        onSubmit={profileForm.handleSubmit(onSaveProfile)}
-        className="space-y-4 rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft"
-      >
-          <div className="border-b border-[#EFE6DA] pb-3">
+      <div className="space-y-4 rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DA] pb-3">
+          <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
               Personal Info
             </p>
@@ -83,47 +92,101 @@ export default function ProfilePage() {
               {copy.profileDetails}
             </h2>
           </div>
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
-              {copy.fullName}
-            </label>
-            <input
-              type="text"
-              {...profileForm.register('name')}
-              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
-            />
-            {profileForm.formState.errors.name && (
-              <p className="mt-1 text-xs text-red-700">
-                {profileForm.formState.errors.name.message}
-              </p>
-            )}
-          </div>
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
-              {copy.mobileNumber}
-            </label>
-            <input
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              {...profileForm.register('phone')}
-              placeholder={copy.text9876543210}
-              className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
-            />
-            {profileForm.formState.errors.phone && (
-              <p className="mt-1 text-xs text-red-700">
-                {profileForm.formState.errors.phone.message}
-              </p>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={savingProfile}
-            className="inline-flex items-center justify-center rounded-full bg-[#241611] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#3D281F] disabled:opacity-60"
-          >
-            {savingProfile ? copy.saving : copy.saveProfile}
-          </button>
-      </form>
+          {!isEditingProfile && (
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD2C3] bg-[#FAF6F0] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#241611] transition-colors hover:border-[#7A4928] hover:bg-white"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </button>
+          )}
+        </div>
+
+        {!isEditingProfile ? (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
+                {copy.fullName}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-[#1E140F]">
+                {user?.name || '—'}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
+                {copy.mobileNumber}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-[#1E140F]">
+                {user?.phone || 'Not added'}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3 sm:col-span-2">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
+                Email Address
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-[#1E140F]">
+                {user?.email || '—'}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
+                {copy.fullName}
+              </label>
+              <input
+                type="text"
+                {...profileForm.register('name')}
+                className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
+              />
+              {profileForm.formState.errors.name && (
+                <p className="mt-1 text-xs text-red-700">
+                  {profileForm.formState.errors.name.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-wider text-[#4A372D]">
+                {copy.mobileNumber}
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                {...profileForm.register('phone')}
+                placeholder={copy.text9876543210}
+                className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
+              />
+              {profileForm.formState.errors.phone && (
+                <p className="mt-1 text-xs text-red-700">
+                  {profileForm.formState.errors.phone.message}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="inline-flex items-center justify-center rounded-full bg-[#241611] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#3D281F] disabled:opacity-60"
+              >
+                {savingProfile ? copy.saving : copy.saveProfile}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                disabled={savingProfile}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD2C3] bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#4A372D] transition-colors hover:bg-[#FAF6F0] disabled:opacity-60"
+              >
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
 
       <div className="rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft">
         <div className="border-b border-[#EFE6DA] pb-3">
