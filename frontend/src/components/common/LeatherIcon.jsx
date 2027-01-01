@@ -78,6 +78,25 @@ export default function LeatherIcon({ name, className = 'h-5 w-5', ...props }) {
         </g>
       )}
 
+      {name === 'wishlist-outline' && (
+        <g>
+          <path
+            d="M16 27.5C16 27.5 4.5 20.4 4.5 11.8C4.5 7.9 7.5 5 11.2 5C13.4 5 15.1 6.1 16 7.6C16.9 6.1 18.6 5 20.8 5C24.5 5 27.5 7.9 27.5 11.8C27.5 20.4 16 27.5 16 27.5Z"
+            fill="#F7EDE2"
+            stroke="#8A4820"
+            strokeWidth="1.35"
+          />
+          <path
+            d="M16 25.2C16 25.2 6.5 19.2 6.5 11.9C6.5 9 8.7 6.9 11.3 6.9C13.2 6.9 14.9 8.1 16 9.8C17.1 8.1 18.8 6.9 20.7 6.9C23.3 6.9 25.5 9 25.5 11.9C25.5 19.2 16 25.2 16 25.2Z"
+            fill="none"
+            stroke="#B67649"
+            strokeWidth="0.9"
+            strokeDasharray="1.8 1.5"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
+
       {name === 'account' && (
         <g>
           <circle cx="16" cy="10.2" r="5.2" fill={`url(#${gradId})`} stroke="#4F240B" strokeWidth="1" />

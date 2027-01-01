@@ -50,15 +50,15 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
             decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-all duration-500 group-hover:scale-105 group-hover:opacity-100"
           />
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#4F240B] bg-gradient-to-br from-[#5A311B] via-[#3A1D0E] to-[#231007] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#F7E7D4] opacity-0 shadow-sm outline-dashed outline-1 outline-[#F7E7D4]/65 -outline-offset-[3px] transition-opacity duration-300 group-hover:opacity-100">
             {copy.inStyle}
           </span>
         </Link>
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {product?.isBestseller && <Badge variant="espresso">{copy.bestseller}</Badge>}
+          {product?.isBestseller && <Badge variant="leather-dark">{copy.bestseller}</Badge>}
           {product?.isFeatured && !product?.isBestseller && (
-            <Badge variant="rose">{copy.featured}</Badge>
+            <Badge variant="leather">{copy.featured}</Badge>
           )}
         </div>
 

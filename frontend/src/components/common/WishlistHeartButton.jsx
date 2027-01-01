@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Heart } from 'lucide-react';
+import LeatherIcon from './LeatherIcon.jsx';
 
 const BURST_ANGLES = [0, 60, 120, 180, 240, 300];
 
@@ -32,15 +32,15 @@ export default function WishlistHeartButton({
 
   const isCard = variant === 'card';
   const baseButtonClasses = isCard
-    ? `relative flex h-8 w-8 items-center justify-center rounded-full shadow-sm backdrop-blur-sm transition-colors duration-300 ${
+    ? `relative flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-all duration-300 ${
         isWishlisted
-          ? 'bg-[#2C1810] text-[#F4D8C6] ring-1 ring-[#D4A373]/60'
-          : 'bg-espresso-900/90 text-ivory-50 hover:bg-espresso-900'
+          ? 'border-[#4F240B] bg-gradient-to-br from-[#5A311B] to-[#2C1509] ring-1 ring-[#D4A373]/70'
+          : 'border-[#8A4820]/35 bg-[#FBF5EE]/95 hover:border-[#8A4820] hover:bg-[#F7EDE2]'
       }`
-    : `relative flex items-center justify-center rounded-full border p-2.5 transition-colors duration-300 ${
+    : `relative flex items-center justify-center rounded-full border p-2.5 transition-all duration-300 ${
         isWishlisted
-          ? 'border-[#C95B48]/45 bg-[#FDF4F1] text-[#B84A39] shadow-sm'
-          : 'border-beige-200 bg-white text-espresso-800 hover:bg-beige-100'
+          ? 'border-[#4F240B] bg-gradient-to-br from-[#5A311B] to-[#2C1509] ring-1 ring-[#D4A373]/60 shadow-sm'
+          : 'border-[#8A4820]/35 bg-[#FBF5EE] hover:border-[#8A4820] hover:bg-[#F7EDE2]'
       }`;
 
   return (
@@ -96,14 +96,9 @@ export default function WishlistHeartButton({
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="relative flex items-center justify-center"
       >
-        <Heart
-          className={`${isCard ? 'h-4 w-4' : 'h-5 w-5'} transition-colors duration-300 ${
-            isWishlisted
-              ? isCard
-                ? 'fill-[#E06D53] text-[#E06D53]'
-                : 'fill-[#B84A39] text-[#B84A39]'
-              : ''
-          }`}
+        <LeatherIcon
+          name={isWishlisted ? 'wishlist' : 'wishlist-outline'}
+          className={isCard ? 'h-4 w-4' : 'h-5 w-5'}
         />
       </motion.span>
     </motion.button>

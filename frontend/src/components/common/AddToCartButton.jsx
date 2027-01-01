@@ -47,8 +47,8 @@ export default function AddToCartButton({
   const stateClasses = justAdded
     ? 'border-[#2E4A36] bg-[#243B2B] text-[#F5EFE6] ring-1 ring-[#D4A373]/70 shadow-sm'
     : isCard
-      ? 'border-espresso-900 bg-espresso-900 text-ivory-50 hover:border-leather-700 hover:bg-leather-700'
-      : 'bg-espresso-900 text-ivory-50 hover:bg-leather-800';
+      ? 'border-[#4F240B] bg-gradient-to-r from-[#3A1D0E] via-[#4F240B] to-[#3A1D0E] text-[#FBF5EE] hover:border-[#6B3312] hover:from-[#7A3F1C] hover:via-[#9A5226] hover:to-[#6B3312]'
+      : 'border-[#4F240B] bg-gradient-to-r from-[#3A1D0E] via-[#4F240B] to-[#3A1D0E] text-[#FBF5EE] hover:from-[#7A3F1C] hover:via-[#9A5226] hover:to-[#6B3312]';
 
   const iconSize = isCard ? 'h-3.5 w-3.5' : 'h-4 w-4';
   const label = !inStock
