@@ -71,7 +71,6 @@ export default function AdminCategoriesPage() {
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
-  const [icon, setIcon] = useState('');
   const [parentCategory, setParentCategory] = useState('');
   const [sortOrder, setSortOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
@@ -108,7 +107,6 @@ export default function AdminCategoriesPage() {
   const initializeCreate = () => {
     setImageUrl('');
     setBannerUrl('');
-    setIcon('');
     setUploading(false);
     setName('');
     setSlug('');
@@ -126,7 +124,6 @@ export default function AdminCategoriesPage() {
   const initializeEdit = (cat) => {
     setImageUrl(cat.image?.url || cat.imageUrl || '');
     setBannerUrl(cat.bannerUrl || '');
-    setIcon(cat.icon || '');
     setUploading(false);
     setName(cat.name || '');
     setSlug(cat.slug || '');
@@ -154,7 +151,6 @@ export default function AdminCategoriesPage() {
         imageUrl && imageUrl === editing?.image?.url ? editing.image : { url: imageUrl, alt: name },
       ...(editing?.imageUrl || imageUrl ? { imageUrl } : {}),
       bannerUrl: bannerUrl.trim(),
-      icon: icon.trim(),
       name,
       slug: computedSlug,
       description,
@@ -301,7 +297,6 @@ export default function AdminCategoriesPage() {
 
             <div className="space-y-4 md:col-span-8">
               <div className="flex flex-wrap items-center gap-2">
-                {viewing.icon && <span className="text-xl">{viewing.icon}</span>}
                 <h2 className="text-xl font-semibold text-espresso-900">{viewing.name}</h2>
                 {viewing.isArchived ? (
                   <Badge variant="danger">Archived</Badge>
@@ -583,20 +578,12 @@ export default function AdminCategoriesPage() {
               onChange={(e) => setParentCategory(e.target.value)}
               options={parentOptions}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Display Order"
-                type="number"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-              />
-              <Input
-                label="Category Icon (Emoji / Name)"
-                value={icon}
-                onChange={(e) => setIcon(e.target.value)}
-                placeholder="e.g. 👜 or briefcase"
-              />
-            </div>
+            <Input
+              label="Display Order"
+              type="number"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            />
             <Input
               label="Description"
               value={description}
@@ -740,17 +727,14 @@ export default function AdminCategoriesPage() {
                     </button>
                   </td>
                   <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      {cat.icon && <span className="text-base">{cat.icon}</span>}
-                      <div>
-                        <p className="font-semibold text-espresso-900">
-                          {'— '.repeat(cat.depth)}
-                          {cat.name}
-                        </p>
-                        {cat.depth > 0 && (
-                          <p className="text-xs text-espresso-600">{cat.hierarchyPath}</p>
-                        )}
-                      </div>
+                    <div>
+                      <p className="font-semibold text-espresso-900">
+                        {'— '.repeat(cat.depth)}
+                        {cat.name}
+                      </p>
+                      {cat.depth > 0 && (
+                        <p className="text-xs text-espresso-600">{cat.hierarchyPath}</p>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-3 font-mono text-xs text-espresso-700">{cat.slug}</td>
