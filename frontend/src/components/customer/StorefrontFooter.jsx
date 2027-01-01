@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSubscribeNewsletterMutation } from '../../features/customer/storefrontApi.js';
 import LeatherIcon from '../common/LeatherIcon.jsx';
+import ScrollReveal from '../common/ScrollReveal.jsx';
 import emblem from '../../assets/tummala-logo.svg';
 import instagramIcon from '../../assets/instagram-icon.svg';
 import facebookIcon from '../../assets/facebook.svg';
@@ -90,7 +91,7 @@ export default function StorefrontFooter({ settings }) {
         className="pointer-events-none absolute inset-0 bg-[#F8EDE0]/82 lg:bg-gradient-to-r lg:from-transparent lg:via-[#F8EDE0]/55 lg:to-transparent"
       />
 
-      <div className="storefront-width relative z-10 py-10 sm:py-12 lg:pt-14 lg:pb-10">
+      <ScrollReveal direction="top" className="storefront-width relative z-10 py-10 sm:py-12 lg:pt-14 lg:pb-10">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10">
           {/* Brand Column */}
           <div>
@@ -216,7 +217,7 @@ export default function StorefrontFooter({ settings }) {
         </div>
 
         {/* Trust Strip Row */}
-        <div className="mt-10 grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20">
+        <ScrollReveal direction="left" className="mt-10 grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20">
           <div className="flex items-center justify-center gap-2.5 px-3 text-left">
             <LeatherIcon name="hide" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
@@ -252,8 +253,8 @@ export default function StorefrontFooter({ settings }) {
               Payments
             </span>
           </div>
-        </div>
-      </div>
+        </ScrollReveal>
+      </ScrollReveal>
 
       {/* Bottom Espresso Bar */}
       <div className="relative z-10 bg-[#321C13] text-[#EFE6DC]">

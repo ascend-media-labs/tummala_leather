@@ -22,6 +22,7 @@ import {
 import instagramIcon from '../../assets/instagram-icon.svg';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
+import ScrollReveal from '../../components/common/ScrollReveal.jsx';
 import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
 import ProductGridSection from '../../components/customer/ProductGridSection.jsx';
 import EditorialBagsBeltsSection from '../../components/customer/EditorialBagsBeltsSection.jsx';
@@ -144,14 +145,14 @@ export default function HomePage() {
       {copy.showCategories && (
         <section className="pt-4">
           <div className="overflow-hidden rounded-3xl bg-ivory-50/95 px-6 py-6 shadow-soft sm:px-10 sm:py-7">
-            <div className="mb-5 text-left">
+            <ScrollReveal direction="left" className="mb-5 text-left">
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
                 {copy.curatedCategories}
               </p>
               <h2 className="mt-1 font-serif text-3xl font-semibold text-espresso-900">
                 {copy.shopByCategory}
               </h2>
-            </div>
+            </ScrollReveal>
 
             {isLoading ? (
               <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8">
@@ -183,7 +184,7 @@ export default function HomePage() {
                           prefersReduced ? false : { x: -70, y: 14, scale: 0.35, opacity: 0 }
                         }
                         whileInView={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-                        viewport={{ once: true, amount: 0.15 }}
+                        viewport={{ once: false, amount: 0.15 }}
                         transition={{
                           type: 'spring',
                           stiffness: 165,
@@ -248,11 +249,17 @@ export default function HomePage() {
 
       {/* 2.5 Editorial Bags & Belts Showcase */}
       {copy.showEditorial && (
-        <EditorialBagsBeltsSection products={[...featuredProducts, ...bestsellers]} />
+        <ScrollReveal direction="left">
+          <EditorialBagsBeltsSection products={[...featuredProducts, ...bestsellers]} />
+        </ScrollReveal>
       )}
 
       {/* 2.6 Signature Collections (Men's, Women's & Travel Lookbook) */}
-      {copy.showCollections && <SignatureCollectionsSection />}
+      {copy.showCollections && (
+        <ScrollReveal direction="top">
+          <SignatureCollectionsSection />
+        </ScrollReveal>
+      )}
 
       {/* 3. Featured Products */}
       {copy.showFeatured && (
@@ -267,11 +274,13 @@ export default function HomePage() {
 
       {/* 4. Promotional Collection Banners */}
       {copy.showBanners && (
-        <BannerCarousel
-          banners={collectionBanners}
-          eyebrow={copy.collectionSpotlight}
-          fallbackLabel={copy.exploreCollection}
-        />
+        <ScrollReveal direction="right">
+          <BannerCarousel
+            banners={collectionBanners}
+            eyebrow={copy.collectionSpotlight}
+            fallbackLabel={copy.exploreCollection}
+          />
+        </ScrollReveal>
       )}
 
       {/* 5. New Arrivals */}
@@ -300,7 +309,7 @@ export default function HomePage() {
       {copy.showCraftsmanship && (
         <section className="mt-6">
           <div className="grid overflow-hidden border border-beige-200 bg-beige-100/60 lg:grid-cols-12">
-            <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-6">
+            <ScrollReveal direction="left" className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-6">
               <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
                 {copy.ourHeritageOfArtistry}
               </p>
@@ -318,8 +327,8 @@ export default function HomePage() {
                   </Button>
                 </Link>
               </div>
-            </div>
-            <div className="relative min-h-[280px] overflow-hidden border-t border-beige-200 bg-espresso-900 lg:col-span-6 lg:min-h-[360px] lg:border-l lg:border-t-0">
+            </ScrollReveal>
+            <ScrollReveal direction="right" className="relative min-h-[280px] overflow-hidden border-t border-beige-200 bg-espresso-900 lg:col-span-6 lg:min-h-[360px] lg:border-l lg:border-t-0">
               {/* Slow cinematic Ken Burns camera pan across the leather atelier */}
               <motion.img
                 src={copy.imageImagesHeroAtelierCraftJpg}
@@ -388,7 +397,7 @@ export default function HomePage() {
                   </span>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
       )}
@@ -412,16 +421,19 @@ export default function HomePage() {
               title: copy.upiCardCheckout,
               desc: copy.secureRazorpayPaymentsAndHassleFree,
             },
-          ].map((item) => {
+          ].map((item, idx) => {
             const Icon = item.icon;
+            const dirs = ['left', 'top', 'right'];
             return (
-              <Card key={item.title} className="p-6">
-                <div className="inline-flex rounded-xl bg-beige-100 p-3 text-leather-600">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-xl font-semibold text-espresso-900">{item.title}</h3>
-                <p className="mt-2 text-sm text-espresso-700">{item.desc}</p>
-              </Card>
+              <ScrollReveal key={item.title} direction={dirs[idx % 3]} delay={idx * 0.08}>
+                <Card className="h-full p-6">
+                  <div className="inline-flex rounded-xl bg-beige-100 p-3 text-leather-600">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 text-xl font-semibold text-espresso-900">{item.title}</h3>
+                  <p className="mt-2 text-sm text-espresso-700">{item.desc}</p>
+                </Card>
+              </ScrollReveal>
             );
           })}
         </section>
@@ -430,14 +442,14 @@ export default function HomePage() {
       {/* 9. Customer Reviews (Real DB-Backed Only) */}
       {copy.showReviews && (
         <section className="mt-6">
-          <div className="mb-4 border-b border-beige-200 pb-3">
+          <ScrollReveal direction="left" className="mb-4 border-b border-beige-200 pb-3">
             <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
               {copy.verifiedVoices}
             </p>
             <h2 className="mt-1 text-3xl font-semibold text-espresso-900">
               {copy.customerReviews}
             </h2>
-          </div>
+          </ScrollReveal>
 
           {reviews.length === 0 ? (
             <EmptyState
@@ -446,23 +458,25 @@ export default function HomePage() {
             />
           ) : (
             <div className="grid gap-6 md:grid-cols-3">
-              {reviews.map((review) => (
-                <Card key={review._id} className="p-6">
-                  <div className="flex items-center gap-1 text-leather-500">
-                    {Array.from({ length: review.rating || 5 }).map((_, idx) => (
-                      <Star key={idx} className="h-4 w-4 fill-current" />
-                    ))}
-                  </div>
-                  {review.title && (
-                    <h3 className="mt-3 font-serif text-lg font-semibold text-espresso-900">
-                      {review.title}
-                    </h3>
-                  )}
-                  <p className="mt-2 text-sm text-espresso-700">{review.comment}</p>
-                  <p className="mt-4 text-xs font-medium text-espresso-900">
-                    — {review.user?.name || 'Verified Customer'}
-                  </p>
-                </Card>
+              {reviews.map((review, idx) => (
+                <ScrollReveal key={review._id} direction="top" delay={idx * 0.08}>
+                  <Card className="h-full p-6">
+                    <div className="flex items-center gap-1 text-leather-500">
+                      {Array.from({ length: review.rating || 5 }).map((_, i) => (
+                        <Star key={i} className="h-4 w-4 fill-current" />
+                      ))}
+                    </div>
+                    {review.title && (
+                      <h3 className="mt-3 font-serif text-lg font-semibold text-espresso-900">
+                        {review.title}
+                      </h3>
+                    )}
+                    <p className="mt-2 text-sm text-espresso-700">{review.comment}</p>
+                    <p className="mt-4 text-xs font-medium text-espresso-900">
+                      — {review.user?.name || 'Verified Customer'}
+                    </p>
+                  </Card>
+                </ScrollReveal>
               ))}
             </div>
           )}
@@ -471,6 +485,7 @@ export default function HomePage() {
 
       {/* 10. Instagram Showcase */}
       {copy.showInstagram && (
+        <ScrollReveal direction="left">
         <section className="mt-6">
           <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-6 text-left shadow-soft">
             <img src={instagramIcon} alt="Instagram" className="h-7 w-7 object-contain" />
@@ -518,10 +533,12 @@ export default function HomePage() {
             </a>
           </div>
         </section>
+        </ScrollReveal>
       )}
 
       {/* 11. Newsletter Subscription */}
       {copy.showNewsletter && (
+        <ScrollReveal direction="top">
         <section className="mt-6 text-left">
           <Card className="bg-beige-100/60 p-6 sm:p-8">
             <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
@@ -555,6 +572,7 @@ export default function HomePage() {
             </form>
           </Card>
         </section>
+        </ScrollReveal>
       )}
     </div>
   );

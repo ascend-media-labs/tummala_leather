@@ -5,6 +5,7 @@ import Button from '../common/Button.jsx';
 import ProductCard from '../common/ProductCard.jsx';
 import { ProductCardSkeleton } from '../common/Skeleton.jsx';
 import { EmptyState } from '../FeedbackStates.jsx';
+import ScrollReveal from '../common/ScrollReveal.jsx';
 
 export default function ProductGridSection({
   eyebrow,
@@ -21,7 +22,7 @@ export default function ProductGridSection({
 
   return (
     <section className="pt-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-3">
+      <ScrollReveal direction="left" className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-widest text-leather-500">
             {eyebrow}
@@ -33,7 +34,7 @@ export default function ProductGridSection({
             {copy.viewAll}
           </Button>
         </Link>
-      </div>
+      </ScrollReveal>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
@@ -57,7 +58,7 @@ export default function ProductGridSection({
         <motion.div
           initial={prefersReduced ? false : 'hidden'}
           whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: false, amount: 0.1 }}
           variants={{
             hidden: {},
             visible: { transition: { staggerChildren: 0.08 } },
