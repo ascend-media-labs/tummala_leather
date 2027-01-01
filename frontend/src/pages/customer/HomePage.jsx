@@ -10,7 +10,6 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   Crown,
@@ -19,7 +18,6 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import instagramIcon from '../../assets/instagram-icon.svg';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button, Card } from '../../components/common/index.js';
 import ScrollReveal from '../../components/common/ScrollReveal.jsx';
@@ -57,11 +55,6 @@ export default function HomePage() {
   const bestsellers = home.bestsellers || [];
   const collectionBanners = home.banners?.collection || [];
   const reviews = home.reviews || [];
-  const instagramHandle =
-    home.settings?.instagramHandle || import.meta.env.VITE_INSTAGRAM_HANDLE || 'tummalagroup';
-  const instagramUrl =
-    home.settings?.socialLinks?.instagramUrl || `https://instagram.com/${instagramHandle}`;
-  const instagramShowcase = home.settings?.instagramShowcase || [];
 
   const {
     register,
@@ -481,59 +474,6 @@ export default function HomePage() {
             </div>
           )}
         </section>
-      )}
-
-      {/* 10. Instagram Showcase */}
-      {copy.showInstagram && (
-        <ScrollReveal direction="left">
-        <section className="mt-6">
-          <div className="rounded-2xl border border-beige-200 bg-ivory-50 p-6 text-left shadow-soft">
-            <img src={instagramIcon} alt="Instagram" className="h-7 w-7 object-contain" />
-            <h2 className="mt-3 text-2xl font-semibold text-espresso-900">
-              {copy.follow}
-              {instagramHandle}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-espresso-700">
-              {copy.dailyAtelierStoriesPastelLeatherStyling}
-            </p>
-
-            {instagramShowcase.length > 0 && (
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {instagramShowcase.slice(0, 4).map((post, idx) => (
-                  <a
-                    key={idx}
-                    href={post.postUrl || instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group overflow-hidden rounded-xl border border-beige-200 bg-ivory-100 text-left"
-                  >
-                    <img
-                      src={post.imageUrl}
-                      alt={post.caption || 'Tummala Instagram post'}
-                      className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    {post.caption && (
-                      <p className="line-clamp-2 p-3 text-xs text-espresso-700">{post.caption}</p>
-                    )}
-                  </a>
-                ))}
-              </div>
-            )}
-
-            <a
-              href={instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-block"
-            >
-              <Button variant="secondary" size="sm">
-                {copy.visitInstagram}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Button>
-            </a>
-          </div>
-        </section>
-        </ScrollReveal>
       )}
 
       {/* 11. Newsletter Subscription */}
