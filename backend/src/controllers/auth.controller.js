@@ -165,7 +165,10 @@ async function handleLogin(req, res, { adminOnly = false } = {}) {
   }
 
   if (!user.passwordHash) {
-    throw new ApiError(401, 'Invalid email or password');
+    throw new ApiError(
+      401,
+      'Account password needs to be reset. Please reset your password or create a new account.'
+    );
   }
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
