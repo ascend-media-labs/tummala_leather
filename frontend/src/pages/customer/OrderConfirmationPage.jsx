@@ -7,6 +7,7 @@ import { Badge, Button } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { useGetOrderByIdQuery } from '../../features/customer/orderApi.js';
 import { trackPurchase } from '../../utils/analytics.js';
+import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise = 0) {
   return new Intl.NumberFormat('en-IN', {
@@ -164,7 +165,15 @@ export default function OrderConfirmationPage() {
             {items.length > 0 && (
               <ul className="mt-4 divide-y divide-beige-200">
                 {items.map((item, idx) => {
-                  const thumb = item.image || item.productImage || item.product?.images?.[0]?.url;
+                  const thumb =
+                    item.imageUrl ||
+                    item.image ||
+                    item.productImage ||
+                    item.product?.images?.[0]?.url ||
+                    resolveLeatherImage({
+                      name: item.productName || item.title || item.name,
+                      slug: item.productSlug,
+                    });
                   const title = item.title || item.productName || item.name || 'Leather Piece';
                   const qty = item.quantity || 1;
                   const lineTotal =
