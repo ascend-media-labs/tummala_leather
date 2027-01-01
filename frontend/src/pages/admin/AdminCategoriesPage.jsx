@@ -5,9 +5,12 @@ import ActionPage, {
   RecordUnavailable,
 } from '../../components/common/ActionPage.jsx';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Archive,
+  Eye,
   GripVertical,
+  Package,
   Pencil,
   Plus,
   Power,
@@ -28,6 +31,7 @@ import {
   useCreateAdminCategoryMutation,
   useDeleteAdminCategoryMutation,
   useGetAdminCategoriesQuery,
+  useGetAdminProductsQuery,
   useReorderAdminCategoriesMutation,
   useUpdateAdminCategoryMutation,
 } from '../../features/admin/adminApi.js';
@@ -93,6 +97,13 @@ export default function AdminCategoriesPage() {
   );
 
   const editing = action === 'edit' ? categories.find((item) => String(item._id) === id) : null;
+  const viewing = action === 'view' ? categories.find((item) => String(item._id) === id) : null;
+  const { data: categoryProductsData, isLoading: loadingCategoryProducts } =
+    useGetAdminProductsQuery(
+      { category: viewing?._id, limit: 100 },
+      { skip: !viewing?._id }
+    );
+  const categoryProducts = categoryProductsData?.data?.products || [];
 
   const initializeCreate = () => {
     setImageUrl('');
@@ -242,6 +253,236 @@ export default function AdminCategoriesPage() {
   );
 
   if (action === 'edit' && !editing) return <RecordUnavailable loading={isLoading} back={back} />;
+  if (action === 'view' && !viewing) return <RecordUnavailable loading={isLoading} back={back} />;
+
+  if (action === 'view' && viewing) {
+    const parentCat = viewing.parentCategory
+      ? categories.find(
+          (c) => String(c._id) === String(viewing.parentCategory?._id || viewing.parentCategory)
+        )
+      : null;
+
+    return (
+      <ActionPage
+        onBack={back}
+        title={`Category: ${viewing.name}`}
+        description="Complete category details, SEO metadata, and all products assigned to this category."
+        actions={
+          <Button variant="primary" size="sm" onClick={() => openPage('edit', viewing._id)}>
+            <Pencil className="h-3.5 w-3.5" />
+            Edit Category
+          </Button>
+        }
+      >
+        <div className="space-y-6">
+          {/* Category Overview */}
+          <div className="grid gap-6 rounded-2xl border border-beige-200 bg-white p-6 md:grid-cols-12">
+            <div className="space-y-3 md:col-span-4">
+              <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-beige-200 bg-ivory-50 p-4">
+                <img
+                  src={resolveLeatherImage(viewing)}
+                  alt={viewing.name}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              {viewing.bannerUrl && (
+                <div className="overflow-hidden rounded-xl border border-beige-200 bg-ivory-50">
+                  <p className="border-b border-beige-200 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-espresso-700">
+                    Category Banner
+                  </p>
+                  <img
+                    src={viewing.bannerUrl}
+                    alt={`${viewing.name} banner`}
+                    className="h-28 w-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4 md:col-span-8">
+              <div className="flex flex-wrap items-center gap-2">
+                {viewing.icon && <span className="text-xl">{viewing.icon}</span>}
+                <h2 className="text-xl font-semibold text-espresso-900">{viewing.name}</h2>
+                {viewing.isArchived ? (
+                  <Badge variant="danger">Archived</Badge>
+                ) : (
+                  <Badge variant={viewing.isActive !== false ? 'sage' : 'danger'}>
+                    {viewing.isActive !== false ? 'Active' : 'Inactive'}
+                  </Badge>
+                )}
+                {viewing.isFeatured && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                    <Star className="h-3 w-3" />
+                    Featured
+                  </span>
+                )}
+              </div>
+
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-2.5">
+                  <dt className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                    Slug
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-xs font-semibold text-espresso-900">
+                    {viewing.slug || '—'}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-2.5">
+                  <dt className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                    Hierarchy / Parent
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-espresso-900">
+                    {parentCat ? `${parentCat.name} › ${viewing.name}` : 'Top-Level Category'}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-2.5">
+                  <dt className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                    Display Order
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-espresso-900">
+                    {Number(viewing.sortOrder ?? 0) + 1}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-2.5">
+                  <dt className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                    Products Count
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-medium text-espresso-900">
+                    {viewing.productCount ?? categoryProducts.length} total (
+                    {viewing.activeProductCount ??
+                      categoryProducts.filter((p) => p.status === 'published').length}{' '}
+                    active)
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                  Description
+                </p>
+                <p className="mt-1 text-sm text-espresso-800">
+                  {viewing.description || 'No description added.'}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-beige-200 bg-ivory-50/70 px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-espresso-600">
+                  SEO Metadata
+                </p>
+                <div className="mt-1.5 space-y-1 text-xs text-espresso-800">
+                  <p>
+                    <span className="font-semibold">Title:</span> {viewing.seo?.title || '—'}
+                  </p>
+                  <p>
+                    <span className="font-semibold">Description:</span>{' '}
+                    {viewing.seo?.description || '—'}
+                  </p>
+                  <p>
+                    <span className="font-semibold">Canonical URL:</span>{' '}
+                    {viewing.seo?.canonicalUrl || '—'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Products in this Category */}
+          <div className="rounded-2xl border border-beige-200 bg-white p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-beige-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-leather-600" />
+                <h3 className="text-lg font-semibold text-espresso-900">
+                  Products in {viewing.name} ({categoryProducts.length})
+                </h3>
+              </div>
+              <Link to="/admin/products">
+                <Button variant="secondary" size="sm">
+                  Manage All Products
+                </Button>
+              </Link>
+            </div>
+
+            {loadingCategoryProducts ? (
+              <p className="py-6 text-center text-sm text-espresso-700">Loading products...</p>
+            ) : categoryProducts.length === 0 ? (
+              <p className="py-6 text-center text-sm text-espresso-700">
+                No products assigned to this category yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-beige-200 bg-ivory-50 text-xs uppercase tracking-wider text-espresso-700">
+                    <tr>
+                      <th className="px-3 py-2.5">Product</th>
+                      <th className="px-3 py-2.5">Variants</th>
+                      <th className="px-3 py-2.5">Price</th>
+                      <th className="px-3 py-2.5">Stock</th>
+                      <th className="px-3 py-2.5">Status</th>
+                      <th className="px-3 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-beige-100">
+                    {categoryProducts.map((product) => {
+                      const variants = product.variants || [];
+                      const firstPrice = variants[0]?.sellingPricePaise;
+                      const totalStock = variants.reduce(
+                        (sum, v) => sum + Math.max(0, (v.stock || 0) - (v.reservedStock || 0)),
+                        0
+                      );
+                      return (
+                        <tr key={product._id} className="hover:bg-ivory-50/70">
+                          <td className="px-3 py-2.5">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={resolveLeatherImage(product)}
+                                alt={product.name}
+                                className="h-10 w-10 rounded-lg border border-beige-200 bg-ivory-50 object-contain p-1"
+                              />
+                              <div>
+                                <p className="font-medium text-espresso-900">
+                                  {product.name?.replace('[DEV SAMPLE] ', '')}
+                                </p>
+                                <p className="font-mono text-[11px] text-espresso-600">
+                                  {product.productCode || variants[0]?.sku || product.slug}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-espresso-700">
+                            {variants.length} variant{variants.length === 1 ? '' : 's'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs font-semibold text-espresso-900">
+                            {typeof firstPrice === 'number'
+                              ? `₹${Math.round(firstPrice / 100).toLocaleString('en-IN')}`
+                              : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-espresso-800">{totalStock}</td>
+                          <td className="px-3 py-2.5">
+                            <Badge variant={product.status === 'published' ? 'sage' : 'danger'}>
+                              {product.status || 'draft'}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2.5 text-right">
+                            <Link
+                              to={`/admin/products?action=edit&id=${product._id}`}
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-leather-700 hover:bg-beige-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </ActionPage>
+    );
+  }
 
   if (action === 'add' || action === 'edit') {
     const parentOptions = [
@@ -538,6 +779,15 @@ export default function AdminCategoriesPage() {
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openPage('view', cat._id)}
+                        title="View Category Details & Products"
+                        aria-label={`View ${cat.name}`}
+                        className="rounded-lg p-1.5 text-espresso-800 hover:bg-beige-100"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => openPage('edit', cat._id)}
