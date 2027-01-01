@@ -4,13 +4,9 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { Pencil, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Pencil, ShieldCheck, X } from 'lucide-react';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
-import {
-  useGetSessionsQuery,
-  useRevokeSessionMutation,
-  useUpdateProfileMutation,
-} from '../../features/auth/authApi.js';
+import { useUpdateProfileMutation } from '../../features/auth/authApi.js';
 import { profileFormSchema } from '../../features/auth/authSchemas.js';
 import SeoHead from '../../components/common/SeoHead.jsx';
 
@@ -20,8 +16,6 @@ export default function ProfilePage() {
   const user = useSelector(selectCurrentUser);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [updateProfile, { isLoading: savingProfile }] = useUpdateProfileMutation();
-  const { data: sessionsData, isLoading: loadingSessions } = useGetSessionsQuery();
-  const [revokeSession] = useRevokeSessionMutation();
 
   const profileForm = useForm({
     resolver: zodResolver(profileFormSchema),
@@ -48,17 +42,6 @@ export default function ProfilePage() {
     });
     setIsEditingProfile(false);
   };
-
-  const handleRevokeSession = async (id) => {
-    try {
-      await revokeSession(id).unwrap();
-      toast.success('Session revoked');
-    } catch (err) {
-      toast.error(err?.data?.message || 'Could not revoke session');
-    }
-  };
-
-  const sessions = sessionsData?.data?.sessions || [];
 
   return (
     <div className="space-y-6">
@@ -185,56 +168,6 @@ export default function ProfilePage() {
               </button>
             </div>
           </form>
-        )}
-      </div>
-
-      <div className="rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft">
-        <div className="border-b border-[#EFE6DA] pb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
-            Devices
-          </p>
-          <h2 className="mt-0.5 font-serif text-xl font-semibold text-[#1E140F]">
-            {copy.activeSessions}
-          </h2>
-          <p className="mt-1 text-xs text-[#5C463A]">
-            {copy.manageDevicesCurrentlySignedIntoYour}
-          </p>
-        </div>
-
-        {loadingSessions ? (
-          <p className="mt-4 text-sm text-espresso-700">{copy.loadingSessions}</p>
-        ) : sessions.length === 0 ? (
-          <p className="mt-4 text-sm text-espresso-700">{copy.noActiveSessionsFound}</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-beige-200">
-            {sessions.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-espresso-900">
-                    {s.userAgent || 'Browser Session'}{' '}
-                    {s.isCurrent && (
-                      <span className="ml-2 rounded-full bg-pastel-sage/20 px-2 py-0.5 text-[11px] font-medium text-pastel-sage">
-                        {copy.current}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-espresso-700">
-                    {copy.ip} {s.ipAddress || 'Unknown'}
-                  </p>
-                </div>
-                {!s.isCurrent && (
-                  <button
-                    type="button"
-                    onClick={() => handleRevokeSession(s.id)}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-pastel-terracotta hover:bg-beige-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {copy.revoke}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </div>
