@@ -53,7 +53,7 @@ export default function AddToCartButton({
 
   const isCard = variant === 'card';
   const baseClasses = isCard
-    ? 'group/btn relative mt-2 inline-flex h-[32px] w-full items-center justify-center gap-1.5 overflow-hidden border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] no-underline transition-all duration-300 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700'
+    ? 'group/btn relative mt-2 inline-flex h-[36px] w-full items-center justify-center gap-2 overflow-hidden border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] no-underline transition-all duration-300 hover:no-underline disabled:cursor-not-allowed disabled:border-beige-300 disabled:bg-beige-100 disabled:text-espresso-700'
     : 'group/btn relative inline-flex h-12 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-6 text-sm font-medium transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60';
 
   const stateClasses =
@@ -65,8 +65,9 @@ export default function AddToCartButton({
           ? 'border-[#4F240B] bg-gradient-to-r from-[#3A1D0E] via-[#4F240B] to-[#3A1D0E] text-[#FBF5EE] hover:border-[#6B3312] hover:from-[#7A3F1C] hover:via-[#9A5226] hover:to-[#6B3312]'
           : 'border-[#4F240B] bg-gradient-to-r from-[#3A1D0E] via-[#4F240B] to-[#3A1D0E] text-[#FBF5EE] hover:from-[#7A3F1C] hover:via-[#9A5226] hover:to-[#6B3312]';
 
-  const iconSize = isCard ? 'h-4 w-4' : 'h-5 w-5';
-  const checkSize = isCard ? 'h-3.5 w-3.5' : 'h-4 w-4';
+  const iconSize = isCard ? 'h-[18px] w-[18px]' : 'h-5 w-5';
+  const dropIconSize = isCard ? 'h-6 w-6' : 'h-7 w-7';
+  const checkSize = isCard ? 'h-4 w-4' : 'h-4 w-4';
   const label = !inStock
     ? outOfStockLabel
     : isAdding
@@ -108,15 +109,15 @@ export default function AddToCartButton({
             {/* Mini leather parcel dropping into the centered trolley */}
             <motion.span
               aria-hidden="true"
-              initial={{ y: -22, x: 1, scale: 0.95, opacity: 1, rotate: -8 }}
+              initial={{ y: -24, x: 1, scale: 1, opacity: 1, rotate: -8 }}
               animate={{
-                y: [-22, -4, 2],
-                scale: [0.95, 0.85, 0.35],
+                y: [-24, -5, 3],
+                scale: [1, 0.9, 0.4],
                 opacity: [1, 1, 0],
                 rotate: [-8, 4, 0],
               }}
               transition={{ duration: 0.45, delay: 0.18, ease: 'easeIn' }}
-              className="pointer-events-none absolute z-20 h-2.5 w-2.5 rounded-[2px] border border-[#4F240B] bg-gradient-to-br from-[#F5D38A] to-[#C87D4B] shadow-xs"
+              className="pointer-events-none absolute z-20 h-3 w-3 rounded-[2px] border border-[#4F240B] bg-gradient-to-br from-[#F5D38A] to-[#C87D4B] shadow-xs"
             />
 
             {/* Stitched leather trolley gliding to center and bouncing on catch */}
@@ -125,7 +126,7 @@ export default function AddToCartButton({
               animate={{
                 x: [-36, 0, 0],
                 rotate: [-6, 4, 0],
-                scale: [0.95, 1, 1.22, 0.94, 1.04],
+                scale: [0.95, 1, 1.25, 0.95, 1.05],
               }}
               transition={{
                 x: { duration: 0.28, ease: 'easeOut' },
@@ -134,7 +135,7 @@ export default function AddToCartButton({
               }}
               className="inline-flex items-center justify-center"
             >
-              <LeatherIcon name="cart" className={iconSize} />
+              <LeatherIcon name="cart" className={dropIconSize} />
             </motion.span>
           </motion.span>
         ) : phase === 'added' ? (
