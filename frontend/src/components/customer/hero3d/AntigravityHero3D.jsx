@@ -942,9 +942,9 @@ export default function AntigravityHero3D({ hero3d }) {
 
       {/* Top Editorial Bar */}
       <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-6 lg:px-8">
-        <span className="inline-flex items-center gap-2 rounded-full border border-beige-300 bg-ivory-50/90 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-leather-600 backdrop-blur-sm">
-          <Sparkles className="h-3.5 w-3.5" />
-          {copy.zeroGravityLeatherShowroom}
+        <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-beige-300 bg-ivory-50/90 px-3 py-1 text-[9.5px] font-medium uppercase tracking-[0.12em] text-leather-600 backdrop-blur-sm sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.18em]">
+          <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+          <span className="truncate">{copy.zeroGravityLeatherShowroom}</span>
         </span>
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-1.5 text-[11px] font-medium text-espresso-700 sm:inline-flex">
@@ -1023,10 +1023,10 @@ export default function AntigravityHero3D({ hero3d }) {
                 exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.35 }}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-leather-600">
+                <p className="truncate whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.18em] text-leather-600 sm:text-[11px] sm:tracking-[0.2em]">
                   {currentItem?.categoryName}
                 </p>
-                <h1 className="mt-1 font-serif text-2xl font-semibold leading-tight text-espresso-900 sm:text-4xl">
+                <h1 className="mt-1 truncate whitespace-nowrap font-serif text-[21px] font-semibold leading-tight text-espresso-900 sm:whitespace-normal sm:text-4xl">
                   {currentItem?.headline}
                 </h1>
                 <p className="mt-1.5 max-w-lg text-xs text-espresso-700 sm:text-sm">

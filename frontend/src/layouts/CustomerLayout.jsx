@@ -70,9 +70,9 @@ export default function CustomerLayout() {
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}
-          className="block border-b border-beige-200 bg-espresso-900 px-3 py-1.5 text-center text-[10px] font-medium tracking-wider text-ivory-50 sm:text-[11px]"
+          className="block border-b border-beige-200 bg-espresso-900 px-2 py-1.5 text-center text-[9.5px] font-medium tracking-wide text-ivory-50 sm:px-3 sm:text-[11px] sm:tracking-wider"
         >
-          <span className="storefront-width block">
+          <span className="storefront-width block truncate whitespace-nowrap">
             {settings?.announcementBar?.text ||
               'TIMELESS ARTISTRY IN LEATHER • PAN-INDIA SHIPPING • UPI & CARD PAYMENTS'}
           </span>
