@@ -13,7 +13,6 @@ export default function SignatureCollectionsSection() {
       subtitle: copy.fullGrainBriefcasesSlimBifoldsHand,
       image: copy.imageImagesCollectionsMensCollectionJpg,
       to: copy.routeShopCategoryLaptopBags,
-      count: copy.text18Pieces,
     },
     {
       id: 'womens-collection',
@@ -22,7 +21,6 @@ export default function SignatureCollectionsSection() {
       subtitle: copy.structuredDomeBagsPastelTotesSolid,
       image: copy.imageImagesCollectionsWomensCollectionJpg,
       to: copy.routeShopCategoryLeatherBags,
-      count: copy.text24Pieces,
     },
     {
       id: 'travel-carry',
@@ -31,7 +29,6 @@ export default function SignatureCollectionsSection() {
       subtitle: copy.cabinDuffelsSuppleBackpacksHandLasted,
       image: copy.imageImagesCollectionsTravelCarryCollectionJpg,
       to: copy.routeShopCategoryTravelBags,
-      count: copy.text16Pieces,
     },
   ];
 
@@ -82,11 +79,6 @@ export default function SignatureCollectionsSection() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E140F]/85 via-[#1E140F]/20 to-transparent transition-opacity duration-300 group-hover:from-[#1E140F]/90"
               />
-
-              {/* Top-right piece count pill */}
-              <span className="absolute right-4 top-4 rounded-full border border-ivory-100/25 bg-[#1E140F]/55 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ivory-50 backdrop-blur-sm">
-                {item.count}
-              </span>
 
               {/* Animated bottom text overlay */}
               <div className="absolute inset-x-0 bottom-0 p-6 text-left">
