@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
+import ApiError from '../utils/ApiError.js';
 import { getNextMemorySequenceId } from '../utils/sequenceId.js';
 
 export function getRazorpayKeyId() {
@@ -13,24 +14,24 @@ function getRazorpayClient() {
   return new Razorpay({ key_id: keyId, key_secret: keySecret });
 }
 
-export async function createRazorpayTestOrder({ amountPaise, receipt }) {
-  const client = getRazorpayClient();
-  if (!client) {
-    return {
-      id: getNextMemorySequenceId('TG-PAY'),
-      amount: amountPaise,
-      currency: 'INR',
-      receipt,
-      mode: 'test_simulated',
-    };
+export function checkoutKey() {
+  const key = getRazorpayKeyId();
+  const mode = process.env.RAZORPAY_MODE || 'test';
+  if (!key.startsWith(`rzp_${mode}_`) || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new ApiError(503, 'Razorpay is unavailable. Please contact the store.');
   }
+  return key;
+}
 
+export async function createRazorpayOrder({ amountPaise, receipt }) {
+  checkoutKey();
+  const client = getRazorpayClient();
   const order = await client.orders.create({
     amount: amountPaise,
     currency: 'INR',
     receipt,
   });
-  return { ...order, mode: 'test_gateway' };
+  return order;
 }
 
 export function verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature }) {

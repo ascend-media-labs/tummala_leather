@@ -6,9 +6,9 @@ import {
   commitOrderPaymentReservations,
 } from '../services/order.service.js';
 import {
-  createRazorpayTestOrder,
+  createRazorpayOrder,
   fetchRazorpayOrderPayments,
-  getRazorpayKeyId,
+  checkoutKey,
 } from '../services/razorpay.service.js';
 
 export const initiateOrderPayment = asyncHandler(async (req, res) => {
@@ -17,27 +17,28 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Order not found');
   }
 
-  if (order.paymentStatus === 'captured') {
-    throw new ApiError(400, 'Order payment has already been captured');
+  if (order.status !== 'pending_payment' || !['created', 'failed'].includes(order.paymentStatus)) {
+    throw new ApiError(409, 'This order is not awaiting payment. Please refresh My Orders.');
   }
 
-  if (order.status === 'cancelled') {
-    throw new ApiError(400, 'Cannot initiate payment for a cancelled order');
+  const keyId = checkoutKey();
+  let payment = await Payment.findOne({ order: order._id, gateway: 'razorpay' });
+  if (payment && !['created', 'failed'].includes(payment.status)) {
+    throw new ApiError(409, 'Payment already received or processing. Check My Orders.');
   }
 
-  let payment = await Payment.findOne({ order: order._id, status: 'created' });
-
-  if (!payment) {
+  if (!payment || !payment.razorpayOrderId?.startsWith('order_') ||
+      payment.razorpayOrderId.startsWith('order_test_')) {
     const payablePaise =
       order.pricing?.codAdvancePaise > 0
         ? order.pricing.codAdvancePaise
         : order.pricing.grandTotalPaise;
-    const gatewayOrder = await createRazorpayTestOrder({
+    const gatewayOrder = await createRazorpayOrder({
       amountPaise: payablePaise,
       receipt: order.orderNumber,
     });
 
-    payment = await Payment.create({
+    const fields = {
       order: order._id,
       user: req.user._id,
       gateway: 'razorpay',
@@ -46,7 +47,13 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
       currency: 'INR',
       status: 'created',
       razorpayOrderId: gatewayOrder.id,
-    });
+    };
+    if (payment) {
+      Object.assign(payment, fields);
+      await payment.save();
+    } else {
+      payment = await Payment.create(fields);
+    }
   }
 
   return res.status(200).json(
@@ -58,10 +65,8 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
         razorpayOrderId: payment.razorpayOrderId,
         amountPaise: payment.amountPaise,
         currency: 'INR',
-        keyId: getRazorpayKeyId(),
-        mode: payment.razorpayOrderId?.startsWith('order_test_')
-          ? 'test_simulated'
-          : 'test_gateway',
+        keyId,
+        mode: keyId.startsWith('rzp_live_') ? 'live_gateway' : 'test_gateway',
       },
       'Payment session ready'
     )

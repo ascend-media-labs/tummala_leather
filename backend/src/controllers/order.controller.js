@@ -21,7 +21,7 @@ import {
   placeOrderFromCart,
 } from '../services/order.service.js';
 import { sendOrderEmail } from '../services/email.service.js';
-import { verifyRazorpaySignature } from '../services/razorpay.service.js';
+import { checkoutKey, fetchRazorpayOrderPayments, verifyRazorpaySignature } from '../services/razorpay.service.js';
 
 export const getCheckoutQuote = asyncHandler(async (req, res) => {
   const quote = await calculateCheckoutQuote({
@@ -91,20 +91,23 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
       .json(new ApiResponse(200, { order, payment, idempotent: true }, 'Payment already verified'));
   }
 
-  const isTestSimulated =
-    (razorpayOrderId.startsWith('order_test_') || razorpayOrderId.startsWith('TG-PAY-')) &&
-    !process.env.RAZORPAY_KEY_SECRET;
-  const valid =
-    isTestSimulated ||
-    verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
+  if (order.status !== 'pending_payment' || order.paymentStatus === 'captured') {
+    throw new ApiError(409, 'Order is no longer awaiting payment.');
+  }
 
-  if (!valid) {
-    payment.status = 'failed';
-    payment.failureReason = 'Signature verification failed';
-    await payment.save();
-    order.paymentStatus = 'failed';
-    await order.save();
+  const keyId = checkoutKey();
+  if (!verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature })) {
     throw new ApiError(400, 'Payment signature verification failed');
+  }
+
+  const transactions = await fetchRazorpayOrderPayments(razorpayOrderId);
+  const captured = transactions.some((item) =>
+    item.id === razorpayPaymentId && item.order_id === razorpayOrderId &&
+    item.status === 'captured' && item.amount === payment.amountPaise &&
+    item.currency === payment.currency
+  );
+  if (!captured) {
+    throw new ApiError(409, 'Payment is not confirmed yet. Check My Orders before retrying.');
   }
 
   await commitOrderPaymentReservations({ orderId: order._id, userId: req.user._id });
@@ -119,7 +122,9 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
     order.status = 'confirmed';
     order.timeline.push({
       status: 'confirmed',
-      note: 'Payment verified via Razorpay (Test Mode)',
+      note: keyId.startsWith('rzp_test_')
+        ? 'Razorpay test payment verified. No money was charged.'
+        : 'Payment verified via Razorpay',
       createdAt: new Date(),
       updatedBy: req.user._id,
     });

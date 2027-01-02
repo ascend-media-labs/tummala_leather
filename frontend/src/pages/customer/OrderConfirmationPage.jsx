@@ -1,6 +1,6 @@
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { CheckCircle2, MapPin, Package, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge } from '../../components/common/index.js';
@@ -25,10 +25,10 @@ export default function OrderConfirmationPage() {
   const order = data?.data?.order;
 
   useEffect(() => {
-    if (order?.orderNumber) {
+    if (order?.orderNumber && !['pending_payment', 'cancelled'].includes(order.status)) {
       trackPurchase(order);
     }
-  }, [order?.orderNumber]);
+  }, [order?.orderNumber, order?.status]);
 
   if (isLoading) {
     return (
@@ -47,6 +47,10 @@ export default function OrderConfirmationPage() {
         <ErrorState title={copy.orderNotFound} onRetry={refetch} />
       </div>
     );
+  }
+
+  if (['pending_payment', 'cancelled'].includes(order.status)) {
+    return <Navigate to={`/orders/${id}`} replace />;
   }
 
   const items = Array.isArray(order.items) ? order.items : [];

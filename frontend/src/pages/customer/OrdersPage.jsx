@@ -1,3 +1,4 @@
+import PayOrderButton from '../../components/customer/PayOrderButton.jsx';
 import { useMemo, useState } from 'react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
@@ -154,13 +155,7 @@ export default function OrdersPage() {
                   <span className="text-sm font-semibold text-espresso-900">
                     {formatInr(order.pricing?.grandTotalPaise)}
                   </span>
-                  {order.status === 'pending_payment' && (
-                    <Link to={`/payment-pending/${order._id}`}>
-                      <Button variant="editorial" size="sm">
-                        Complete Payment
-                      </Button>
-                    </Link>
-                  )}
+                  <PayOrderButton order={order} />
                   {isReviewEligible &&
                     (hasUnreviewedItem ? (
                       <Button

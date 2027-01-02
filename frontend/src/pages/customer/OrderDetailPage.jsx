@@ -1,3 +1,4 @@
+import PayOrderButton from '../../components/customer/PayOrderButton.jsx';
 import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchDocumentWithReauth } from '../../utils/fetchDocument.js';
 import { deliveryTimeline } from '../../utils/deliveryTimeline.js';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, CreditCard, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
+import { CheckCircle2, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import OrderProgress from '../../components/customer/OrderProgress.jsx';
@@ -229,12 +230,7 @@ export default function OrderDetailPage() {
                   {order.status.replace(/_/g, ' ')}
                 </Badge>
               </Link>
-              <Link to={`/payment-pending/${order._id}`}>
-                <Button variant="editorial" size="sm">
-                  <CreditCard className="h-4 w-4" />
-                  Complete Payment
-                </Button>
-              </Link>
+              <PayOrderButton order={order} />
             </>
           ) : (
             <Badge variant="espresso">{order.status.replace(/_/g, ' ')}</Badge>

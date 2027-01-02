@@ -514,7 +514,6 @@
     "paymentPending": "Payment Pending",
     "order": "Order",
     "hasReservedYourLeatherItemsFor": "has reserved your leather items for 15 minutes. Your order will be confirmed only after payment verification.",
-    "payWithRazorpayTestMode": "Pay with Razorpay (Test Mode)",
     "cancelOrderReleaseStock": "Cancel Order & Release Stock"
   },
   "Policy": {

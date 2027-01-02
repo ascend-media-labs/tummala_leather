@@ -16,7 +16,7 @@ import {
 } from '../models/index.js';
 import { matchDeliveryChargeByState, revalidateAndSummarizeCart } from './cart.service.js';
 import { redeemCouponAtomically } from './coupon.service.js';
-import { createRazorpayTestOrder } from './razorpay.service.js';
+import { createRazorpayOrder } from './razorpay.service.js';
 
 const RESERVATION_TTL_MINUTES = 15;
 
@@ -239,7 +239,7 @@ export async function placeOrderFromCart({
 
   let gatewayOrder = null;
   if (requiresOnlinePayment) {
-    gatewayOrder = await createRazorpayTestOrder({
+    gatewayOrder = await createRazorpayOrder({
       amountPaise: isCod ? codAdvancePaise : grandTotalPaise,
       receipt: orderNumber,
     });

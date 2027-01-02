@@ -1,20 +1,16 @@
+import PayOrderButton from '../../components/customer/PayOrderButton.jsx';
 import { useEffect, useState } from 'react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { useSelector } from 'react-redux';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Clock, Lock, MapPin, ShieldCheck } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Clock, Lock, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
-import { selectCurrentUser } from '../../features/auth/authSlice.js';
 import {
   useCancelOrderMutation,
   useGetOrderByIdQuery,
-  useInitiatePaymentMutation,
-  useVerifyPaymentMutation,
 } from '../../features/customer/orderApi.js';
-import { loadRazorpayScript } from '../../utils/loadRazorpay.js';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
 function formatInr(paise = 0) {
@@ -51,10 +47,7 @@ export default function PaymentPendingPage() {
 
   const { id } = useParams();
   const navigate = useNavigate();
-  const user = useSelector(selectCurrentUser);
   const { data, isLoading, isError, refetch } = useGetOrderByIdQuery(id);
-  const [initiatePayment, { isLoading: initiating }] = useInitiatePaymentMutation();
-  const [verifyPayment, { isLoading: verifying }] = useVerifyPaymentMutation();
   const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
 
   const order = data?.data?.order;
@@ -79,67 +72,9 @@ export default function PaymentPendingPage() {
     );
   }
 
-  const handlePayNow = async () => {
-    try {
-      const initRes = await initiatePayment({ orderId: order._id }).unwrap();
-      const session = initRes.data;
-
-      if (session.mode === 'test_gateway' && session.keyId) {
-        const loaded = await loadRazorpayScript();
-        if (!loaded || !window.Razorpay) {
-          toast.error('Unable to load Razorpay Checkout');
-          return;
-        }
-
-        const rzp = new window.Razorpay({
-          key: session.keyId,
-          amount: session.amountPaise,
-          currency: session.currency,
-          name: 'Tummala Group',
-          description: `Order ${session.orderNumber}`,
-          order_id: session.razorpayOrderId,
-          prefill: {
-            name: user?.name || order.shippingAddress?.fullName,
-            email: user?.email,
-            contact: order.shippingAddress?.phone,
-          },
-          theme: { color: '#010101' },
-          handler: async (response) => {
-            try {
-              await verifyPayment({
-                orderId: order._id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              }).unwrap();
-              toast.success('Payment verified!');
-              navigate(`/order-confirmation/${order._id}`, { replace: true });
-            } catch {
-              navigate(`/payment-failed/${order._id}`, { replace: true });
-            }
-          },
-          modal: {
-            ondismiss: () => toast('Payment window closed. You can retry safely.'),
-          },
-        });
-        rzp.open();
-        return;
-      }
-
-      // Simulated test mode when Razorpay test keys are not yet configured in backend/.env
-      await verifyPayment({
-        orderId: order._id,
-        razorpayOrderId: session.razorpayOrderId,
-        razorpayPaymentId: `pay_test_${Date.now()}`,
-        razorpaySignature: 'test_mode_signature',
-      }).unwrap();
-      toast.success('Payment verified (Razorpay Test Simulation)');
-      navigate(`/order-confirmation/${order._id}`, { replace: true });
-    } catch (err) {
-      toast.error(err?.data?.message || 'Payment verification failed');
-      navigate(`/payment-failed/${order._id}`, { replace: true });
-    }
-  };
+  if (order.paymentStatus === 'captured' || order.status !== 'pending_payment') {
+    return <Navigate to={`/orders/${order._id}`} replace />;
+  }
 
   const handleCancel = async () => {
     try {
@@ -236,16 +171,7 @@ export default function PaymentPendingPage() {
 
               {/* Action Buttons */}
               <div className="space-y-3 pt-1">
-                <Button
-                  variant="editorial"
-                  size="lg"
-                  className="w-full min-w-0 max-sm:px-3! whitespace-normal rounded-xl py-3.5 text-sm font-semibold tracking-wide shadow-sm"
-                  isLoading={initiating || verifying}
-                  onClick={handlePayNow}
-                >
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0">{copy.payWithRazorpayTestMode}</span>
-                </Button>
+                <PayOrderButton order={order} fullWidth />
 
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                   <Button

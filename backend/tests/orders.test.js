@@ -20,6 +20,7 @@ import {
   releaseExpiredStockReservations,
 } from '../src/services/order.service.js';
 import { signAccessToken } from '../src/utils/tokens.js';
+import * as razorpay from '../src/services/razorpay.service.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -71,6 +72,7 @@ describe('Checkout Quote, Stock Reservations, Idempotency & Expiration', () => {
   });
 
   it('creates unpaid UPI order as pending_payment with StockReservation (never confirmed)', async () => {
+    vi.spyOn(razorpay, 'createRazorpayOrder').mockResolvedValue({ id: 'order_fixture' });
     const userId = new mongoose.Types.ObjectId();
     const prodId = new mongoose.Types.ObjectId();
     const addrId = new mongoose.Types.ObjectId();
