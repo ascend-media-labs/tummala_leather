@@ -239,8 +239,8 @@
 }
 @media (max-width: 767px) {
   .style-hero {
-    min-height: 250px;
-    padding-block: 16px 14px;
+    min-height: 220px;
+    padding-block: 14px;
   }
   .style-art {
     position: absolute;
@@ -250,66 +250,63 @@
   }
   .style-art .style-photo {
     object-fit: cover;
-    object-position: 78% center;
-    -webkit-mask-image: linear-gradient(to right, transparent 34%, black 66%);
-    mask-image: linear-gradient(to right, transparent 34%, black 66%);
+    object-position: right center;
+    -webkit-mask-image: linear-gradient(to right, transparent 36%, black 60%);
+    mask-image: linear-gradient(to right, transparent 36%, black 60%);
   }
   .style-hero .style-product {
-    width: 45%;
-    height: 68%;
-    top: 6%;
-    bottom: auto;
-    right: 2%;
-    left: auto;
+    width: 42%;
+    height: 86%;
+    inset: 7% 2% 7% auto;
   }
   .style-intro {
-    width: 55%;
+    width: 56%;
     padding: 0;
   }
   .style-intro .style-kicker {
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
-    gap: 0.5em;
+    font-size: clamp(7px, 2vw, 10px);
+    letter-spacing: 0.06em;
+    gap: 0.4em;
+    white-space: nowrap;
   }
   .style-intro .style-kicker:after {
-    max-width: 2.5em;
+    max-width: 2em;
   }
   .style-intro h2 {
-    font-size: clamp(22px, 6.2vw, 34px);
-    line-height: 1.03;
-    margin: 0.22em 0;
+    font-size: clamp(20px, 5.4vw, 32px);
+    line-height: 1.02;
+    margin: 0.2em 0;
   }
   .style-intro h2 + p {
-    font-size: clamp(11px, 3vw, 13.5px);
-    line-height: 1.35;
-    max-width: 28ch;
+    font-size: clamp(9.5px, 2.6vw, 13px);
+    line-height: 1.32;
+    max-width: 30ch;
   }
   .style-intro .style-btn {
-    font-size: clamp(11px, 3vw, 13px);
-    padding: 0.6em 1.15em;
-    margin-top: 10px;
-    min-height: 34px;
+    font-size: clamp(9.5px, 2.6vw, 12px);
+    padding: 0.55em 1.1em;
+    margin-top: 8px;
+    min-height: 30px;
   }
   .style-tabs {
-    width: 100%;
-    margin: 14px 0 0;
+    width: 64%;
+    margin: 10px 0 0 -1%;
   }
   .style-tabs a {
-    font-size: clamp(9.5px, 2.5vw, 12px);
+    font-size: clamp(7.5px, 2.1vw, 11px);
+    line-height: 1.15;
     margin-inline: 2%;
-    padding: 0.45em 0.2em;
-    background: #fff7efcc;
-    backdrop-filter: blur(4px);
+    padding: 0.35em 0.15em;
+    gap: 0.25em;
+    border-radius: 0.65em;
+    background: transparent;
   }
   .style-tabs svg {
-    width: 1.75em;
-    height: 1.75em;
-  }
-  .style-tabs a:before {
-    display: none;
+    width: 1.65em;
+    height: 1.65em;
   }
   .style-tabs a[data-selected='true'] {
-    background: #f8ddc3e6;
+    background: #fbe4cd96;
   }
   .style-card {
     min-height: clamp(174px, 50vw, 360px);
