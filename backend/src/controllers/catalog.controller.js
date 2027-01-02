@@ -52,7 +52,7 @@ export const listProducts = asyncHandler(async (req, res) => {
   } = req.query;
 
   const pageNum = Math.max(1, Number(page) || 1);
-  const limitNum = Math.min(48, Math.max(1, Number(limit) || 12));
+  const limitNum = Math.min(500, Math.max(1, Number(limit) || 12));
 
   if (!isDbReady()) {
     return res.status(200).json(

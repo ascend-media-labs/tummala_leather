@@ -14,7 +14,6 @@ import {
   Button,
   Drawer,
   Input,
-  Pagination,
   ProductCard,
   ProductCardSkeleton,
   SelectDropdown,
@@ -86,7 +85,8 @@ export default function ShopPage({ mode = 'shop' }) {
       featured: searchParams.get('featured') || '',
       bestseller: searchParams.get('bestseller') || '',
       sort: searchParams.get('sort') || 'newest',
-      page: Number(searchParams.get('page')) || 1,
+      page: 1,
+      limit: 500,
     }),
     [routeCategorySlug, searchParams]
   );
@@ -103,7 +103,6 @@ export default function ShopPage({ mode = 'shop' }) {
   const chosen = options.length === 1 ? options[0] : options.find((v) => v.sku === selectedSku);
   const inStock = options.some(availableUnits);
 
-  const pagination = data?.data?.pagination || { page: 1, totalPages: 0, total: 0 };
   const facets = data?.data?.facets || { colors: [], sizes: [] };
 
   const wishlistedIds = useMemo(
@@ -530,24 +529,16 @@ export default function ShopPage({ mode = 'shop' }) {
               }
             />
           ) : (
-            <div className="space-y-8">
-              <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
-                {products.map((product) => (
-                  <div key={product._id} className="min-w-0">
-                    <ProductCard
-                      product={product}
-                      isWishlisted={wishlistedIds.has(product._id)}
-                      onWishlistToggle={handleWishlistToggle}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <Pagination
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                onPageChange={(nextPage) => updateFilter('page', nextPage)}
-              />
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
+              {products.map((product) => (
+                <div key={product._id} className="min-w-0">
+                  <ProductCard
+                    product={product}
+                    isWishlisted={wishlistedIds.has(product._id)}
+                    onWishlistToggle={handleWishlistToggle}
+                  />
+                </div>
+              ))}
             </div>
           )}
         </div>
