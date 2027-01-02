@@ -483,8 +483,8 @@ function OrbitingStudioImageNode({
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${isCenter
-                  ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
-                  : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
+                ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
+                : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
                 }`}
             />
           ) : null}
@@ -1014,7 +1014,7 @@ export default function AntigravityHero3D({ hero3d }) {
       {/* Bottom Typography & Interactive Category Rail */}
       <div className="relative z-10 w-full px-4 pb-4 sm:px-6 lg:px-8">
         <div className="grid items-end gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentItem?.categorySlug || safeIndex}
@@ -1023,13 +1023,13 @@ export default function AntigravityHero3D({ hero3d }) {
                 exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.35 }}
               >
-                <p className="truncate whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.18em] text-leather-600 sm:text-[11px] sm:tracking-[0.2em]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-leather-600 sm:text-[11px] sm:tracking-[0.2em]">
                   {currentItem?.categoryName}
                 </p>
-                <h1 className="mt-1 truncate whitespace-nowrap font-serif text-[21px] font-semibold leading-tight text-espresso-900 sm:whitespace-normal sm:text-4xl">
+                <h1 className="mt-1 font-serif text-[clamp(15px,4.5vw,22px)] font-semibold leading-tight text-espresso-900 sm:text-4xl">
                   {currentItem?.headline}
                 </h1>
-                <p className="mt-1.5 max-w-lg text-xs text-espresso-700 sm:text-sm">
+                <p className="mt-1.5 max-w-lg text-[11px] text-espresso-700 sm:text-sm">
                   {currentItem?.tagline}
                 </p>
                 <div className="mt-3.5 flex flex-nowrap items-center gap-2 sm:gap-3">
@@ -1106,8 +1106,8 @@ export default function AntigravityHero3D({ hero3d }) {
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Focus ${dotItem.categoryName}`}
                 className={`h-2 rounded-full transition-all ${active
-                    ? 'w-5 bg-[#7A4928]'
-                    : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
+                  ? 'w-5 bg-[#7A4928]'
+                  : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
                   }`}
               />
             );
@@ -1117,3 +1117,4 @@ export default function AntigravityHero3D({ hero3d }) {
     </section>
   );
 }
+        
