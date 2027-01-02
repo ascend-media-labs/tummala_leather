@@ -44,10 +44,10 @@ export const orderApi = baseApi.injectEndpoints({
       invalidatesTags: ['Cart', 'Order', 'Product'],
     }),
     initiatePayment: builder.mutation({
-      query: ({ orderId, method }) => ({
+      query: ({ orderId, method, retry }) => ({
         url: `/orders/${orderId}/initiate-payment`,
         method: 'POST',
-        body: { method },
+        body: { method, retry },
       }),
     }),
     verifyPayment: builder.mutation({

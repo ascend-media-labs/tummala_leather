@@ -230,7 +230,7 @@ export default function OrderDetailPage() {
                   {order.status.replace(/_/g, ' ')}
                 </Badge>
               </Link>
-              <PayOrderButton order={order} />
+              <PayOrderButton order={order} mode={data.data.razorpayMode} />
             </>
           ) : (
             <Badge variant="espresso">{order.status.replace(/_/g, ' ')}</Badge>

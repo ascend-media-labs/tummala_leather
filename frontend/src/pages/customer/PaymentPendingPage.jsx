@@ -175,7 +175,7 @@ export default function PaymentPendingPage() {
 
               {/* Action Buttons */}
               <div className="space-y-3 pt-1">
-                <PayOrderButton order={order} fullWidth />
+                <PayOrderButton order={order} mode={data.data.razorpayMode} fullWidth />
 
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                   <Button

@@ -155,7 +155,7 @@ export default function OrdersPage() {
                   <span className="text-sm font-semibold text-espresso-900">
                     {formatInr(order.pricing?.grandTotalPaise)}
                   </span>
-                  <PayOrderButton order={order} />
+                  <PayOrderButton order={order} mode={data.data.razorpayMode} />
                   {isReviewEligible &&
                     (hasUnreviewedItem ? (
                       <Button

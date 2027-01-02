@@ -42,9 +42,34 @@ describe('Pay from My Orders', () => {
 
   it('reuses the Razorpay order on retry', async () => {
     payment.status = 'failed';
+    vi.spyOn(gateway, 'fetchRazorpayOrderPayments').mockResolvedValue([{ status: 'failed' }]);
     const result = await call(initiateOrderPayment);
     expect(result.data.razorpayOrderId).toBe('order_fixture');
     expect(result.data.amountPaise).toBe(1200);
+  });
+
+  it.each(['authorized', 'captured', 'refunded'])('stops a retry after a %s attempt', async (status) => {
+    vi.spyOn(gateway, 'fetchRazorpayOrderPayments').mockResolvedValue([{ status: 'failed' }, { status }]);
+    const retry = (request, res, next) =>
+      initiateOrderPayment({ ...request, body: { retry: true } }, res, next);
+    await expect(call(retry)).rejects.toMatchObject({ statusCode: 409 });
+    expect(payment.save).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same test order when a netbanking window closes before authorization', async () => {
+    vi.spyOn(gateway, 'fetchRazorpayOrderPayments').mockResolvedValue([{ status: 'created' }]);
+    const retry = (request, res, next) =>
+      initiateOrderPayment({ ...request, body: { retry: true } }, res, next);
+    const result = await call(retry);
+    expect(result.data.razorpayOrderId).toBe('order_fixture');
+    expect(result.data.mode).toBe('test_gateway');
+    expect(order.status).toBe('pending_payment');
+  });
+
+  it('does not start another attempt if the previous payment cannot be checked', async () => {
+    payment.status = 'failed';
+    vi.spyOn(gateway, 'fetchRazorpayOrderPayments').mockRejectedValue(new Error('gateway unavailable'));
+    await expect(call(initiateOrderPayment)).rejects.toMatchObject({ statusCode: 503 });
   });
 
   it('refuses simulated checkout when keys are missing', async () => {

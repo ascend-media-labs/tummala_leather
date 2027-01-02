@@ -1,4 +1,5 @@
 import { PENDING_ORDER_STATUSES } from '../constants/pendingOrderStatuses.js';
+import env from '../config/env.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -154,7 +155,9 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
 
 export const listMyOrders = asyncHandler(async (req, res) => {
   const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
-  return res.status(200).json(new ApiResponse(200, { orders }, 'Orders fetched'));
+  return res.status(200).json(
+    new ApiResponse(200, { orders, razorpayMode: env.razorpayMode }, 'Orders fetched')
+  );
 });
 
 export const getMyOrder = asyncHandler(async (req, res) => {
@@ -168,7 +171,9 @@ export const getMyOrder = asyncHandler(async (req, res) => {
   ]);
   return res
     .status(200)
-    .json(new ApiResponse(200, { order, payment, shipment }, 'Order details fetched'));
+    .json(new ApiResponse(200, {
+      order, payment, shipment, razorpayMode: env.razorpayMode,
+    }, 'Order details fetched'));
 });
 
 export const getOrderInvoice = asyncHandler(async (req, res) => {

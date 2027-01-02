@@ -27,8 +27,22 @@ export const initiateOrderPayment = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'Payment already received or processing. Check My Orders.');
   }
 
-  if (!payment || !payment.razorpayOrderId?.startsWith('order_') ||
-      payment.razorpayOrderId.startsWith('order_test_')) {
+  const existingId = payment?.razorpayOrderId;
+  const hasGatewayOrder = existingId?.startsWith('order_') && !existingId.startsWith('order_test_');
+  if (hasGatewayOrder && (payment.status === 'failed' || req.body?.retry === true)) {
+    // A bank can authorize a previous attempt after the checkout window closes.
+    let attempts;
+    try {
+      attempts = await fetchRazorpayOrderPayments(existingId);
+    } catch {
+      throw new ApiError(503, 'Unable to check the previous payment. Check My Orders before retrying.');
+    }
+    if (attempts.some((attempt) => ['authorized', 'captured', 'refunded'].includes(attempt.status))) {
+      throw new ApiError(409, 'A previous payment was received or is processing. Do not pay again. Check My Orders.');
+    }
+  }
+
+  if (!hasGatewayOrder) {
     const payablePaise =
       order.pricing?.codAdvancePaise > 0
         ? order.pricing.codAdvancePaise
