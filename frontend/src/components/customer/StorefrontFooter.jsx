@@ -82,10 +82,10 @@ export default function StorefrontFooter({ settings }) {
         className="pointer-events-none absolute inset-0 bg-[#F8EDE0]/82 lg:bg-gradient-to-r lg:from-transparent lg:via-[#F8EDE0]/55 lg:to-transparent"
       />
 
-      <ScrollReveal direction="top" className="storefront-width relative z-10 py-10 sm:py-12 lg:pt-14 lg:pb-10">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-10">
+      <ScrollReveal direction="top" className="storefront-width relative z-10 py-8 sm:py-12 lg:pt-14 lg:pb-10">
+        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr] lg:gap-10">
           {/* Brand Column */}
-          <div>
+          <div className="border-b border-[#3D281F]/15 pb-6 sm:border-b-0 sm:pb-0">
             <Link to="/" className="inline-flex items-center gap-3">
               <img
                 src={settings?.logo?.url || emblem}
@@ -124,37 +124,40 @@ export default function StorefrontFooter({ settings }) {
             </div>
           </div>
 
-          {/* SHOP Column */}
-          <nav aria-label="Shop categories">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E140F]">
-              Shop
-            </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#4A372D]">
-              {SHOP_LINKS.map(([label, to]) => (
-                <li key={to}>
-                  <Link to={to} className="transition-colors hover:text-[#1E140F]">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {/* SHOP + HELP: 2-column side-by-side on mobile, separate grid columns on desktop */}
+          <div className="grid grid-cols-2 gap-6 border-b border-[#3D281F]/15 pb-6 sm:contents">
+            {/* SHOP Column */}
+            <nav aria-label="Shop categories">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E140F]">
+                Shop
+              </h2>
+              <ul className="mt-3 space-y-2 text-[13px] text-[#4A372D] sm:mt-4 sm:space-y-2.5 sm:text-sm">
+                {SHOP_LINKS.map(([label, to]) => (
+                  <li key={to}>
+                    <Link to={to} className="transition-colors hover:text-[#1E140F]">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-          {/* HELP Column */}
-          <nav aria-label="Help and support">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E140F]">
-              Help
-            </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#4A372D]">
-              {helpLinks.map(([label, to]) => (
-                <li key={to}>
-                  <Link to={to} className="transition-colors hover:text-[#1E140F]">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+            {/* HELP Column */}
+            <nav aria-label="Help and support">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E140F]">
+                Help
+              </h2>
+              <ul className="mt-3 space-y-2 text-[13px] text-[#4A372D] sm:mt-4 sm:space-y-2.5 sm:text-sm">
+                {helpLinks.map(([label, to]) => (
+                  <li key={to}>
+                    <Link to={to} className="transition-colors hover:text-[#1E140F]">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
 
           {/* STAY IN THE LOOP Column */}
           <div>
@@ -208,8 +211,11 @@ export default function StorefrontFooter({ settings }) {
         </div>
 
         {/* Trust Strip Row */}
-        <ScrollReveal direction="left" className="mt-10 grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20">
-          <div className="flex items-center justify-center gap-2.5 px-3 text-left">
+        <ScrollReveal
+          direction="left"
+          className="mt-8 grid grid-cols-2 gap-3 rounded-2xl border border-[#3D281F]/15 bg-white/55 p-4 sm:mt-10 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#3D281F]/20 sm:rounded-none sm:border-0 sm:border-t sm:bg-transparent sm:p-0 sm:pt-5"
+        >
+          <div className="flex items-center justify-start gap-2.5 px-1 text-left sm:justify-center sm:px-3">
             <LeatherIcon name="hide" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Premium
@@ -218,7 +224,7 @@ export default function StorefrontFooter({ settings }) {
             </span>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 px-3 text-left">
+          <div className="flex items-center justify-start gap-2.5 px-1 text-left sm:justify-center sm:px-3">
             <LeatherIcon name="truck" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Pan-India
@@ -227,7 +233,7 @@ export default function StorefrontFooter({ settings }) {
             </span>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 px-3 text-left">
+          <div className="flex items-center justify-start gap-2.5 px-1 text-left sm:justify-center sm:px-3">
             <LeatherIcon name="returns" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Easy
@@ -236,7 +242,7 @@ export default function StorefrontFooter({ settings }) {
             </span>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 px-3 text-left">
+          <div className="flex items-center justify-start gap-2.5 px-1 text-left sm:justify-center sm:px-3">
             <LeatherIcon name="shield" className="h-7 w-7 shrink-0" />
             <span className="text-[11px] font-semibold uppercase leading-tight tracking-wider text-[#241611]">
               Secure
@@ -249,7 +255,7 @@ export default function StorefrontFooter({ settings }) {
 
       {/* Bottom Espresso Bar */}
       <div className="relative z-10 bg-[#321C13] text-[#EFE6DC]">
-        <div className="storefront-width flex flex-col items-center justify-between gap-3 py-4 pr-16 text-xs sm:flex-row min-[1420px]:pr-10">
+        <div className="storefront-width flex flex-col items-center justify-between gap-2.5 py-4 text-xs sm:flex-row sm:pr-16 min-[1420px]:pr-10">
           <p className="text-center sm:text-left">
             &copy; {new Date().getFullYear()}{' '}
             {content?.copyrightText || 'Tummala Leather Atelier. All Rights Reserved.'}
