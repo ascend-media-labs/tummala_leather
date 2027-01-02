@@ -753,16 +753,16 @@ export default function ProductDetailPage() {
       />
 
       <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-12 lg:gap-12">
-        {/* Left: Swipeable gallery on mobile, 2x2 Studio Image Gallery on desktop */}
+        {/* Left: 2x2 Side-by-Side Studio Image Gallery */}
         <div className="min-w-0 lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-1.5 sm:overflow-visible sm:pb-0">
+            <div className="grid grid-cols-2 gap-1.5">
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
                   type="button"
                   onClick={() => openPage('image', idx)}
-                  className="group relative aspect-[4/5] w-[78%] shrink-0 snap-center overflow-hidden rounded-2xl bg-[#F7F6F4] text-left sm:w-auto sm:rounded-none"
+                  className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
                 >
                   <img
                     src={img.url}
