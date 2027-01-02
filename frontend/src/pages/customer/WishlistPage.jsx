@@ -73,17 +73,17 @@ export default function WishlistPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => {
             const prod = item.product;
             const firstVariant = prod?.variants?.[0];
             return (
-              <Card key={prod._id} className="flex min-w-0 flex-col overflow-hidden">
+              <Card key={prod._id} className="relative flex w-full min-w-0 max-w-56 flex-col overflow-hidden">
                 <Link
                   to={`/product/${prod.slug}`}
                   className="group block focus-visible:outline-offset-[-3px]"
                 >
-                  <div className="aspect-square overflow-hidden bg-[#f8f6f2]">
+                  <div className="aspect-[5/4] overflow-hidden bg-[#f8f6f2]">
                     <img
                       src={resolveLeatherImage(prod)}
                       alt={prod.images?.[0]?.alt || prod.name}
@@ -97,33 +97,33 @@ export default function WishlistPage() {
                       className="h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
                     />
                   </div>
-                  <h2 className="px-4 pt-4 font-serif text-lg font-semibold text-espresso-900">
+                  <h2 className="px-2.5 pt-2.5 text-sm font-semibold leading-snug text-espresso-900 [overflow-wrap:anywhere] sm:px-3">
                     {prod.name}
                   </h2>
                 </Link>
-                <div className="flex-1 px-4">
-                  <p className="mt-1 text-xs text-espresso-700">{prod.leatherMaterial}</p>
-                  <p className="mt-2 text-sm font-semibold text-espresso-900">
+                <div className="flex-1 px-2.5 sm:px-3">
+                  <p className="mt-1 text-left text-xs text-espresso-700 [overflow-wrap:anywhere]">{prod.leatherMaterial}</p>
+                  <p className="mt-1.5 text-sm font-semibold text-espresso-900">
                     {formatInr(firstVariant?.sellingPricePaise)}
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-2 px-4 pb-4">
+                <div className="mt-3 flex items-center gap-1.5 px-2.5 pb-2.5 sm:px-3 sm:pb-3">
                   <Button
                     variant="editorial"
                     size="sm"
-                    className="flex-1"
+                    className="min-h-9 min-w-0 flex-1 gap-1! px-1! text-[11px]! tracking-normal!"
                     isLoading={moving}
                     onClick={() => handleMoveToCart(item)}
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" />
+                    <ShoppingBag className="hidden h-3.5 w-3.5 xl:block" />
                     {copy.moveToBag}
                   </Button>
                   <button
                     type="button"
                     onClick={() => handleRemove(prod._id)}
                     aria-label={`Remove ${prod.name}`}
-                    className="rounded-xl border border-beige-200 p-2 text-espresso-700 hover:bg-beige-100 hover:text-pastel-terracotta"
+                    className="absolute right-1 top-1 rounded-full bg-white/95 p-2.5 text-espresso-700 hover:bg-beige-100 hover:text-pastel-terracotta sm:static sm:bg-stone-100"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
