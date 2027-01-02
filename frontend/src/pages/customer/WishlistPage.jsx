@@ -85,7 +85,7 @@ export default function WishlistPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
           {items.map((item) => {
             const prod = item.product;
             const firstVariant = prod?.variants?.[0];

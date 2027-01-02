@@ -53,19 +53,21 @@ export default function AccountLayout() {
   return (
     <div className="py-6 sm:py-8">
       <SeoHead title="My Account — Tummala Group" noindex />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E6D9CA] bg-gradient-to-r from-[#FAF4EC] via-[#F6ECE0] to-[#EFE2D2] px-5 py-5 sm:px-7">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#241611] font-serif text-base font-semibold tracking-wider text-[#F7F1E7] shadow-xs">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E6D9CA] bg-gradient-to-r from-[#FAF4EC] via-[#F6ECE0] to-[#EFE2D2] p-4 sm:px-7 sm:py-5">
+        <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#241611] font-serif text-sm font-semibold tracking-wider text-[#F7F1E7] shadow-xs sm:h-12 sm:w-12 sm:text-base">
             {initials || 'TG'}
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C5F44]">
               {copy.customerAccount}
             </p>
-            <h1 className="mt-0.5 font-serif text-2xl font-semibold text-[#1E140F] sm:text-3xl">
+            <h1 className="mt-0.5 truncate font-serif text-xl font-semibold text-[#1E140F] sm:text-3xl">
               {copy.hello} {user?.name || 'Valued Guest'}
             </h1>
-            {user?.email && <p className="mt-0.5 text-xs text-[#5C463A]">{user.email}</p>}
+            {user?.email && (
+              <p className="mt-0.5 truncate text-xs text-[#5C463A]">{user.email}</p>
+            )}
           </div>
         </div>
         <button

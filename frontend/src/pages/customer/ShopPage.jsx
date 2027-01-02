@@ -531,7 +531,7 @@ export default function ShopPage({ mode = 'shop' }) {
             />
           ) : (
             <div className="space-y-8">
-              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => (
                   <div key={product._id} className="min-w-0">
                     <ProductCard

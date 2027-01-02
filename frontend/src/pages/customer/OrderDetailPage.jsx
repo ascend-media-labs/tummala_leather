@@ -271,7 +271,7 @@ export default function OrderDetailPage() {
       {order.status !== 'cancelled' && (
         <Card className="p-6">
           <h2 className="mb-5 text-base font-semibold text-espresso-900">{copy.orderProgress}</h2>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-2">
             {PROGRESS_STEPS.map((step, idx) => {
               const reached = idx <= activeStep;
               return (
