@@ -42,7 +42,9 @@ export default function StorefrontFooter({ settings }) {
     { label: 'YouTube', href: social.youtubeUrl, iconSrc: youtubeIcon },
     {
       label: 'WhatsApp',
-      href: number ? `https://wa.me/${number}` : null,
+      href: number
+        ? `https://wa.me/${number}?text=${encodeURIComponent('Hello Tummala Group, I would like assistance with a leather product.')}`
+        : null,
       iconSrc: whatsappIcon,
     },
   ].filter((item) => /^https?:\/\//i.test(item.href || ''));

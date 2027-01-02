@@ -11,11 +11,12 @@ export default function FloatingWhatsApp() {
     import.meta.env.VITE_WHATSAPP_NUMBER ||
     '';
   const cleanNumber = rawNumber.replace(/\D/g, '');
+  const prefillText = encodeURIComponent(
+    'Hello Tummala Group, I would like assistance with a leather product.'
+  );
   const href = cleanNumber
-    ? `https://wa.me/${cleanNumber}?text=${encodeURIComponent(
-        'Hello Tummala Group, I would like assistance with a leather product.'
-      )}`
-    : 'https://wa.me/';
+    ? `https://wa.me/${cleanNumber}?text=${prefillText}`
+    : `https://wa.me/?text=${prefillText}`;
 
   return (
     <div className="fixed bottom-5 right-5 z-40">

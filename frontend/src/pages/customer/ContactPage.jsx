@@ -236,7 +236,7 @@ export default function ContactPage() {
                       {whatsApp && (
                         <a
                           className="inline-flex items-center gap-1 text-[11px] text-[#D2B694] hover:text-white"
-                          href={`https://wa.me/${whatsApp}`}
+                          href={`https://wa.me/${whatsApp}?text=${encodeURIComponent('Hello Tummala Group, I would like to connect with your team.')}`}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
