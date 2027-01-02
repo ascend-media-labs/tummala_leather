@@ -1,9 +1,8 @@
 import CartItemImage from '../../components/customer/CartItemImage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Breadcrumbs, Button, Card } from '../../components/common/index.js';
@@ -15,9 +14,7 @@ import {
   updateGuestItemQty,
 } from '../../features/customer/guestCartSlice.js';
 import {
-  useApplyCartCouponMutation,
   useGetCartQuery,
-  useRemoveCartCouponMutation,
   useRemoveFromCartMutation,
   useUpdateCartQuantityMutation,
 } from '../../features/customer/catalogApi.js';
@@ -40,15 +37,10 @@ export default function CartPage() {
   const { data, isLoading } = useGetCartQuery(undefined, { skip: !isAuthenticated });
   const [updateCartQuantity] = useUpdateCartQuantityMutation();
   const [removeFromCart] = useRemoveFromCartMutation();
-  const [applyCoupon, { isLoading: applyingCoupon }] = useApplyCartCouponMutation();
-  const [removeCoupon] = useRemoveCartCouponMutation();
-
-  const [couponInput, setCouponInput] = useState('');
 
   const dbCart = data?.data;
   const items = isAuthenticated ? dbCart?.items || [] : guestItems;
   const notices = isAuthenticated ? dbCart?.notices || [] : [];
-  const appliedCouponCode = isAuthenticated ? dbCart?.appliedCouponCode : null;
 
   const subtotalPaise = isAuthenticated
     ? dbCart?.summary?.subtotalPaise || 0
@@ -89,31 +81,6 @@ export default function CartPage() {
       toast.success('Removed from bag');
     } catch (err) {
       toast.error(err?.data?.message || 'Unable to remove item');
-    }
-  };
-
-  const handleApplyCoupon = async (e) => {
-    e.preventDefault();
-    if (!isAuthenticated) {
-      toast('Please sign in to apply promo coupons at checkout');
-      return;
-    }
-    if (!couponInput.trim()) return;
-    try {
-      const res = await applyCoupon(couponInput.trim()).unwrap();
-      toast.success(res.message);
-      setCouponInput('');
-    } catch (err) {
-      toast.error(err?.data?.message || 'Invalid coupon');
-    }
-  };
-
-  const handleRemoveCoupon = async () => {
-    try {
-      await removeCoupon().unwrap();
-      toast.success('Coupon removed');
-    } catch {
-      toast.error('Unable to remove coupon');
     }
   };
 
@@ -224,39 +191,6 @@ export default function CartPage() {
           <div className="lg:col-span-4">
             <Card className="sticky top-24 space-y-5 p-6">
               <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
-
-              {/* Coupon Form */}
-              <div className="border-b border-beige-200 pb-4">
-                {appliedCouponCode ? (
-                  <div className="flex items-center justify-between rounded-xl bg-beige-100 px-3 py-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-leather-700">
-                      <Tag className="h-3.5 w-3.5" />
-                      {appliedCouponCode} {copy.applied}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleRemoveCoupon}
-                      aria-label="Remove coupon"
-                      className="text-espresso-700 hover:text-pastel-terracotta"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value)}
-                      placeholder={copy.promoCode}
-                      className="flex-1 rounded-xl border border-beige-200 bg-ivory-50 px-3 py-2 text-xs uppercase focus:border-leather-500 focus:outline-none"
-                    />
-                    <Button type="submit" variant="secondary" size="sm" isLoading={applyingCoupon}>
-                      {copy.apply}
-                    </Button>
-                  </form>
-                )}
-              </div>
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-espresso-700">
