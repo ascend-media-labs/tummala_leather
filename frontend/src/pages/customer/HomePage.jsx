@@ -193,7 +193,7 @@ export default function HomePage() {
               />
             ) : (
               <>
-                <div className="grid min-w-0 items-center gap-6 lg:grid-cols-12">
+                <div className="grid grid-cols-1 min-w-0 items-center gap-6 lg:grid-cols-12">
                   <AtelierBox
                     brand={copy.tummala}
                     caption={copy.atelierBox}

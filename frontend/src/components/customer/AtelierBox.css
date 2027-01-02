@@ -1,10 +1,15 @@
-﻿.atelier-box {
+.atelier-box {
   display: block;
   margin-inline: auto;
   width: min(100%, 17.5rem);
   border-radius: 1rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 639px) {
+  .atelier-box {
+    width: min(100%, 11.5rem);
+  }
 }
 
 .atelier-box svg {
