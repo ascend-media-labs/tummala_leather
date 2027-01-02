@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import OrderProgress from '../../components/customer/OrderProgress.jsx';
 import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { selectAccessToken } from '../../features/auth/authSlice.js';
@@ -267,36 +268,8 @@ export default function OrderDetailPage() {
         </div>
       </Card>
 
-      {/* Visual Order Progress Stepper */}
       {order.status !== 'cancelled' && (
-        <Card className="p-6">
-          <h2 className="mb-5 text-base font-semibold text-espresso-900">{copy.orderProgress}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-2">
-            {PROGRESS_STEPS.map((step, idx) => {
-              const reached = idx <= activeStep;
-              return (
-                <div key={step.key} className="text-center">
-                  <div
-                    className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
-                      reached
-                        ? 'bg-leather-600 text-ivory-50'
-                        : 'border border-beige-300 bg-ivory-100 text-espresso-700'
-                    }`}
-                  >
-                    {idx + 1}
-                  </div>
-                  <p
-                    className={`mt-2 text-xs font-medium ${
-                      reached ? 'text-espresso-900' : 'text-espresso-700/70'
-                    }`}
-                  >
-                    {step.label}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+        <OrderProgress title={copy.orderProgress} steps={PROGRESS_STEPS} activeStep={activeStep} />
       )}
 
       <div className="grid gap-6 md:grid-cols-2">

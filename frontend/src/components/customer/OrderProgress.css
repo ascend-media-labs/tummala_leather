@@ -1,0 +1,73 @@
+.order-route {
+  position: relative;
+  overflow: hidden;
+  padding-top: 60px;
+}
+
+/* The road spans the centres of the first and last of four equal columns. */
+.order-road {
+  position: absolute;
+  inset: 70px 12.5% auto;
+  height: 4px;
+  background: var(--color-beige-200);
+}
+
+.order-road-fill {
+  height: 100%;
+  background: var(--color-leather-600);
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+}
+
+.truck-position {
+  position: absolute;
+  inset: auto 0 20px;
+  transform: translateX(calc(var(--progress) * 100%));
+}
+
+.delivery-truck {
+  width: clamp(52px, 12vw, 72px);
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .order-route[data-moving='false'] .truck-position {
+    visibility: hidden;
+  }
+
+  .order-route[data-moving='true'] {
+    --drive: var(--duration) cubic-bezier(.25, .55, .35, 1) both;
+  }
+
+  .order-route[data-moving='true'] .truck-position {
+    animation: order-drive var(--drive);
+  }
+
+  .order-route[data-moving='true'] .order-road-fill {
+    animation: order-fill var(--drive);
+  }
+
+  .order-route[data-moving='true'] .truck-spokes {
+    animation: order-roll var(--drive);
+  }
+
+  .order-route[data-moving='true'] .truck-body {
+    animation: order-bounce calc(var(--duration) / 6) ease-in-out 6;
+  }
+}
+
+@keyframes order-drive {
+  from { transform: translateX(calc(-16.667% - 36px)); }
+}
+
+@keyframes order-fill {
+  from { transform: scaleX(0); }
+}
+
+@keyframes order-roll {
+  from { transform: rotate(-4turn); }
+}
+
+@keyframes order-bounce {
+  50% { transform: translateY(-1.5px); }
+}
