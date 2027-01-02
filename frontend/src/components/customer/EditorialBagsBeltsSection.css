@@ -317,18 +317,18 @@
     border-radius: 12px;
   }
   .style-card .style-photo {
-    width: 48%;
-    left: auto;
-    right: 0;
-    object-fit: cover;
+    width: 44%;
+    height: 82%;
+    inset: 9% 2% 9% auto;
+    object-fit: contain;
     object-position: right center;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 30%);
-    mask-image: linear-gradient(to right, transparent 0%, black 30%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 22%);
+    mask-image: linear-gradient(to right, transparent 0%, black 22%);
   }
   .style-card .style-product {
-    width: 40%;
+    width: 36%;
     right: 2%;
-    height: 74%;
+    height: 68%;
   }
   .style-copy {
     width: 58%;
