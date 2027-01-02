@@ -48,6 +48,19 @@ import { buildUtmShareUrl } from '../../utils/utm.js';
 import { trackViewItem } from '../../utils/analytics.js';
 import { resolveLeatherImage } from '../../utils/productImageFallback.js';
 
+function cleanDescriptionText(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function formatInr(paise) {
   if (typeof paise !== 'number') return '₹—';
   return new Intl.NumberFormat('en-IN', {
@@ -413,13 +426,28 @@ export default function ProductDetailPage() {
     }
   }, [product?._id, activeVariant?.sku]);
 
+  const wishlistedIds = useMemo(
+    () => new Set((wishlistData?.data?.items || []).map((i) => i.product?._id || i.product)),
+    [wishlistData]
+  );
+
+  const handleRelatedWishlistToggle = async (targetProduct) => {
+    if (!isAuthenticated) {
+      toast('Please sign in to save items to your wishlist');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await toggleWishlist({ productId: targetProduct._id }).unwrap();
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to update wishlist');
+    }
+  };
+
   const isWishlisted = useMemo(
-    () =>
-      Boolean(
-        product &&
-        (wishlistData?.data?.items || []).some((i) => (i.product?._id || i.product) === product._id)
-      ),
-    [wishlistData, product]
+    () => Boolean(product && wishlistedIds.has(product._id)),
+    [wishlistedIds, product]
   );
 
   const rawBaseUrl =
@@ -724,17 +752,17 @@ export default function ProductDetailPage() {
         ]}
       />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Left: Clean 2x2 Studio Image Gallery */}
-        <div className="lg:col-span-7">
+      <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-12 lg:gap-12">
+        {/* Left: Swipeable gallery on mobile, 2x2 Studio Image Gallery on desktop */}
+        <div className="min-w-0 lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-1.5 sm:overflow-visible sm:pb-0">
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
                   type="button"
                   onClick={() => openPage('image', idx)}
-                  className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
+                  className="group relative aspect-[4/5] w-[78%] shrink-0 snap-center overflow-hidden rounded-2xl bg-[#F7F6F4] text-left sm:w-auto sm:rounded-none"
                 >
                   <img
                     src={img.url}
@@ -768,7 +796,7 @@ export default function ProductDetailPage() {
           <div className="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
             <div className="border-b border-beige-200 pb-5">
               <div className="flex items-start justify-between gap-4">
-                <h1 className="font-sans text-3xl font-semibold tracking-tight text-espresso-900 sm:text-4xl">
+                <h1 className="font-sans text-2xl font-semibold tracking-tight text-espresso-900 sm:text-3xl lg:text-4xl">
                   {product.name?.replace('[DEV SAMPLE] ', '')}
                 </h1>
                 <WishlistHeartButton
@@ -937,7 +965,7 @@ export default function ProductDetailPage() {
             {/* Clean Editorial Description */}
             {product.description && (
               <p className="border-t border-beige-200 pt-5 text-sm leading-relaxed text-espresso-700">
-                {product.description}
+                {cleanDescriptionText(product.description)}
               </p>
             )}
           </div>
@@ -1077,11 +1105,18 @@ export default function ProductDetailPage() {
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-beige-200 pt-12">
-          <h2 className="mb-6 text-2xl font-semibold text-espresso-900">{copy.youMayAlsoLike}</h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-12 border-t border-beige-200 pt-10 sm:mt-16 sm:pt-12">
+          <h2 className="mb-5 text-xl font-semibold text-espresso-900 sm:mb-6 sm:text-2xl">
+            {copy.youMayAlsoLike}
+          </h2>
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
             {relatedProducts.map((item) => (
-              <ProductCard key={item._id} product={item} />
+              <ProductCard
+                key={item._id}
+                product={item}
+                isWishlisted={wishlistedIds.has(item._id)}
+                onWishlistToggle={handleRelatedWishlistToggle}
+              />
             ))}
           </div>
         </section>
