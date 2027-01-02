@@ -153,8 +153,15 @@ export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
           computedFee += extraKg * Number(matched.extraPerKgPaise);
         }
         defaultFee = computedFee;
-        if (matched.freeAbovePaise !== null && matched.freeAbovePaise !== undefined) {
+        if (
+          matched.freeAbovePaise !== null &&
+          matched.freeAbovePaise !== undefined &&
+          Number(matched.freeAbovePaise) > 0
+        ) {
           freeThreshold = Number(matched.freeAbovePaise);
+        } else {
+          // State has an explicit delivery charge without a free-shipping threshold
+          freeThreshold = Number.POSITIVE_INFINITY;
         }
       }
     } catch {
@@ -183,7 +190,7 @@ export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
       discountPaise,
       shippingFeePaise,
       grandTotalPaise,
-      freeShippingThresholdPaise: freeThreshold,
+      freeShippingThresholdPaise: Number.isFinite(freeThreshold) ? freeThreshold : null,
     },
   };
 }

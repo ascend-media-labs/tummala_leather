@@ -219,7 +219,7 @@ export default function CheckoutPage() {
       await applyCartCoupon(code).unwrap();
       setCouponInput('');
       if (selectedAddress?.pincode) {
-        getCheckoutQuote({ pincode: selectedAddress.pincode });
+        getCheckoutQuote({ pincode: selectedAddress.pincode, state: selectedAddress.state });
       }
       toast.success(`Coupon ${code} applied`);
     } catch (err) {
@@ -231,7 +231,7 @@ export default function CheckoutPage() {
     try {
       await removeCartCoupon().unwrap();
       if (selectedAddress?.pincode) {
-        getCheckoutQuote({ pincode: selectedAddress.pincode });
+        getCheckoutQuote({ pincode: selectedAddress.pincode, state: selectedAddress.state });
       }
       toast.success('Coupon removed');
     } catch (err) {
