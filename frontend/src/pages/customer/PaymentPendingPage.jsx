@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Clock, CreditCard, Lock, MapPin, PackageCheck, ShieldCheck, Sparkles } from 'lucide-react';
+import { Clock, Lock, MapPin, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import { Badge, Button } from '../../components/common/index.js';
@@ -231,21 +231,6 @@ export default function PaymentPendingPage() {
                 <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
                   <Lock className="h-3.5 w-3.5" />
                   256-bit SSL
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
-                  <CreditCard className="h-4 w-4 shrink-0 text-leather-600" />
-                  <span className="text-xs font-medium text-espresso-700">UPI, Cards & NetBanking</span>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
-                  <PackageCheck className="h-4 w-4 shrink-0 text-leather-600" />
-                  <span className="text-xs font-medium text-espresso-700">Stock Reserved for You</span>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
-                  <Sparkles className="h-4 w-4 shrink-0 text-leather-600" />
-                  <span className="text-xs font-medium text-espresso-700">Instant Confirmation</span>
                 </div>
               </div>
 
