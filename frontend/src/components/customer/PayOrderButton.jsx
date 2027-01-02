@@ -23,9 +23,12 @@ export default function PayOrderButton({ order, fullWidth = false }) {
     if (busy) return;
     setBusy(true);
     try {
-      const { data: session } = await initiate({ orderId: order._id }).unwrap();
+      const [{ data: session }, ready] = await Promise.all([
+        initiate({ orderId: order._id }).unwrap(),
+        loadRazorpayScript(),
+      ]);
       if (!session.keyId || !session.razorpayOrderId?.startsWith('order_') ||
-          session.mode === 'test_simulated' || !(await loadRazorpayScript())) {
+          session.mode === 'test_simulated' || !ready) {
         throw new Error('Razorpay is unavailable. Please try again later.');
       }
       const checkout = new window.Razorpay({

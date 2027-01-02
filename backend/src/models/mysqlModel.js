@@ -336,7 +336,23 @@ class MySqlQuery {
       throw new ApiError(503, 'Database is not connected');
     }
 
-    const [rows] = await pool.query(`SELECT * FROM \`${this.model.tableName}\``);
+    // Narrow exact lookups before hydration. Still apply the complete filter below,
+    // including ownership, status and any other constraints.
+    const table = this.model.tableName;
+    let sql = `SELECT * FROM \`${table}\``;
+    const params = [];
+    if (typeof this.filter?._id === 'string') {
+      sql += ' WHERE id = ?';
+      params.push(this.filter._id);
+    } else if (table === 'payments' && typeof this.filter?.razorpayOrderId === 'string') {
+      sql += ' WHERE razorpay_order_id = ?';
+      params.push(this.filter.razorpayOrderId);
+    } else if (['payments', 'shipments', 'stock_reservations'].includes(table) &&
+               typeof this.filter?.order === 'string') {
+      sql += ' WHERE order_id = ?';
+      params.push(this.filter.order);
+    }
+    const [rows] = await pool.query(sql, params);
     let docs = rows
       .map((r) => hydrateRow(r, this.model, this.model.hiddenFields))
       .filter((d) => matchesFilter(d, this.filter));

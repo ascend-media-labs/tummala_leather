@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import { loadRazorpayScript } from '../../utils/loadRazorpay.js';
 import Dialog from '../../components/common/Dialog.jsx';
 import CartItemImage from '../../components/customer/CartItemImage.jsx';
 import LeatherIcon from '../../components/common/LeatherIcon.jsx';
@@ -124,6 +125,9 @@ export default function CheckoutPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const checkoutStep = searchParams.get('step') === 'payment' ? 'payment' : 'address';
+  useEffect(() => {
+    if (checkoutStep === 'payment') void loadRazorpayScript();
+  }, [checkoutStep]);
   const setCheckoutStep = (step) => {
     const next = new URLSearchParams(searchParams);
     if (step === 'payment') {
@@ -264,7 +268,6 @@ export default function CheckoutPage() {
     if (truckRolling || placingOrder) return;
 
     setTruckRolling(true);
-    await new Promise((r) => setTimeout(r, 700));
 
     trackBeginCheckout(items, summary.grandTotalPaise, cart?.appliedCoupon?.code);
 

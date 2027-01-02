@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Clock, Lock, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import { loadRazorpayScript } from '../../utils/loadRazorpay.js';
 import { Badge, Button } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import {
@@ -52,6 +53,9 @@ export default function PaymentPendingPage() {
 
   const order = data?.data?.order;
   const countdown = useReservationCountdown(order?.createdAt);
+  useEffect(() => {
+    void loadRazorpayScript();
+  }, []);
 
   if (isLoading) {
     return (
