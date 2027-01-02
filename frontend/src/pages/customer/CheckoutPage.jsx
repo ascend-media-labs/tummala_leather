@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
+import Dialog from '../../components/common/Dialog.jsx';
+import CartItemImage from '../../components/customer/CartItemImage.jsx';
 import LeatherIcon from '../../components/common/LeatherIcon.jsx';
 import { Badge, Breadcrumbs, Button, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
@@ -102,6 +104,7 @@ function formatInr(paise = 0) {
 
 export default function CheckoutPage() {
   const copy = useStoreCopy('Checkout');
+  const [preview, setPreview] = useState(null);
 
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser);
@@ -318,6 +321,15 @@ export default function CheckoutPage() {
   return (
     <div className="py-8">
       <SeoHead title="Checkout — Tummala Group" noindex />
+      <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.name}>
+        {preview && (
+          <img
+            src={preview.src}
+            alt={preview.name}
+            className="max-h-[60dvh] w-full rounded-lg object-contain"
+          />
+        )}
+      </Dialog>
       <Breadcrumbs
         items={[
           { label: copy.home, to: '/' },
@@ -644,11 +656,13 @@ export default function CheckoutPage() {
             <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
             <ul className="divide-y divide-beige-200 text-xs">
               {items.map((item) => (
-                <li key={item.variantSku} className="flex justify-between gap-3 py-2.5">
-                  <span className="text-espresso-800">
-                    {item.product?.name} × {item.quantity}
+                <li key={item.variantSku} className="flex items-center gap-3 py-2.5">
+                  <CartItemImage item={item} onPreview={setPreview} />
+                  <span className="min-w-0 flex-1 text-espresso-800">
+                    {item.product?.name || item.productName || item.variantSku}{' '}
+                    <span className="whitespace-nowrap">× {item.quantity}</span>
                   </span>
-                  <span className="font-medium text-espresso-900">
+                  <span className="shrink-0 font-medium text-espresso-900">
                     {formatInr(item.lineTotalPaise)}
                   </span>
                 </li>
