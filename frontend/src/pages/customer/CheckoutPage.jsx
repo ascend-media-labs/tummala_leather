@@ -17,7 +17,7 @@ import {
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import LeatherIcon from '../../components/common/LeatherIcon.jsx';
-import { Badge, Breadcrumbs, Button, Card, Input } from '../../components/common/index.js';
+import { Badge, Breadcrumbs, Button, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { selectCurrentUser } from '../../features/auth/authSlice.js';
 import {
@@ -359,10 +359,10 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="mt-6 grid gap-6 [overflow-wrap:anywhere] [&_p]:text-left lg:grid-cols-12 lg:gap-10">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Customer Info */}
-          <Card className="p-4 sm:p-6">
+          <section>
             <h2 className="text-base font-semibold text-espresso-900 sm:text-lg">
               {copy.text1CustomerInformation}
             </h2>
@@ -370,11 +370,11 @@ export default function CheckoutPage() {
               {copy.signedInAs} <strong className="text-espresso-900">{user?.name}</strong> (
               {user?.email})
             </p>
-          </Card>
+          </section>
 
           {checkoutStep === 'address' ? (
             /* Step 1: Shipping Address + Pincode Check */
-            <Card className="p-4 sm:p-6">
+            <section className="border-t border-black/10 pt-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-espresso-900">
                   <MapPin className="h-4 w-4 text-leather-600" />
@@ -404,7 +404,7 @@ export default function CheckoutPage() {
               </div>
 
               {addresses.length > 0 && !showAllAddresses && selectedAddress && (
-                <div className="mt-4 rounded-xl border border-leather-600 bg-beige-100/70 p-4 text-xs ring-1 ring-leather-600">
+                <div className="mt-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold text-espresso-900">
                       {selectedAddress.fullName} ({selectedAddress.label})
@@ -448,10 +448,10 @@ export default function CheckoutPage() {
                           checkPincode(addr.pincode);
                           getCheckoutQuote({ pincode: addr.pincode, state: addr.state });
                         }}
-                        className={`rounded-xl border p-4 text-left text-xs transition-all ${
+                        className={`border-l-2 py-2 pl-3 text-left text-xs transition-all ${
                           selected
-                            ? 'border-leather-600 bg-beige-100/70 ring-1 ring-leather-600'
-                            : 'border-beige-200 bg-ivory-50 hover:bg-beige-100/40'
+                            ? 'border-espresso-900'
+                            : 'border-black/10 hover:bg-beige-100/40'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -537,12 +537,12 @@ export default function CheckoutPage() {
                   Continue to Payment
                 </Button>
               </div>
-            </Card>
+            </section>
           ) : (
             <>
               {/* Confirmed Address Summary */}
               {selectedAddress && (
-                <Card className="p-4 sm:p-6">
+                <section className="border-t border-black/10 pt-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
@@ -560,47 +560,37 @@ export default function CheckoutPage() {
                         {copy.mobile} {selectedAddress.phone}
                       </p>
                     </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
+                      className="py-1 text-sm font-medium underline underline-offset-4"
                       onClick={() => setCheckoutStep('address')}
                     >
                       Change Address
-                    </Button>
+                    </button>
                   </div>
-                </Card>
+                </section>
               )}
 
               {/* Step 2: Payment Method */}
-              <Card className="p-4 sm:p-6">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-espresso-900 text-xs font-semibold text-ivory-50">
-                    2
-                  </span>
-                  <div>
-                    <h2 className="text-lg font-semibold text-espresso-900">
-                      {copy.text3PaymentMethod || 'Payment Method'}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-espresso-600">
-                      Pay securely online via Razorpay (UPI, Cards, NetBanking &amp; Wallets).
-                    </p>
-                  </div>
-                </div>
+              <section className="border-t border-black/10 pt-5">
+                <h2 className="text-lg font-semibold text-espresso-900">
+                  {copy.text3PaymentMethod || 'Payment Method'}
+                </h2>
+                <p className="mt-0.5 text-xs text-espresso-600">
+                  Pay securely online via Razorpay (UPI, Cards, NetBanking &amp; Wallets).
+                </p>
 
                 <div className="mt-5 space-y-3">
                   {/* Online Payment (Razorpay) */}
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('upi')}
-                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                      paymentMethod !== 'cod'
-                        ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
-                        : 'border-beige-200 bg-white hover:border-beige-300'
-                    }`}
+                    aria-pressed={paymentMethod !== 'cod'}
+                    className="w-full py-1 text-left"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8A4820]/30 bg-[#FAF4EC]">
+                        <div className="flex shrink-0 items-center">
                           <LeatherIcon name="card" className="h-6 w-6" />
                         </div>
                         <div>
@@ -643,14 +633,14 @@ export default function CheckoutPage() {
                     placeholder={copy.giftWrapOrDeliveryInstructions}
                   />
                 </div>
-              </Card>
+              </section>
             </>
           )}
         </div>
 
         {/* Order Summary */}
         <div className="min-w-0 lg:col-span-4">
-          <Card className="sticky top-24 space-y-4 p-4 sm:p-6">
+          <section className="sticky top-24 space-y-4 border-t border-black/10 pt-5 lg:border-t-0 lg:pt-0">
             <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
             <ul className="divide-y divide-beige-200 text-xs">
               {items.map((item) => (
@@ -862,7 +852,7 @@ export default function CheckoutPage() {
               </Link>{' '}
               policies.
             </p>
-          </Card>
+          </section>
         </div>
       </div>
     </div>
