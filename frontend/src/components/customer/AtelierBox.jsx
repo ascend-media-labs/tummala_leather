@@ -1,4 +1,4 @@
-﻿import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import './AtelierBox.css';
 
@@ -17,7 +17,7 @@ export default function AtelierBox({ brand, caption, replayLabel }) {
     lining: ['#3c160c', '#8d4922', '#e8ac58'],
   };
   return (
-    <div ref={ref} className="flex items-center justify-center lg:col-span-3">
+    <div ref={ref} className="flex w-full min-w-0 items-center justify-center lg:col-span-3">
       <button
         className="atelier-box"
         type="button"

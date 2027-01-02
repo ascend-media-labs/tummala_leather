@@ -193,14 +193,14 @@ export default function HomePage() {
               />
             ) : (
               <>
-                <div className="grid items-center gap-6 lg:grid-cols-12">
+                <div className="grid min-w-0 items-center gap-6 lg:grid-cols-12">
                   <AtelierBox
                     brand={copy.tummala}
                     caption={copy.atelierBox}
                     replayLabel={copy.replayBox}
                   />
                   {/* Mobile: 3 cards per row x 2 rows with left/right scroll buttons */}
-                  <div className="sm:hidden">
+                  <div className="min-w-0 w-full sm:hidden">
                     {categories.length > 6 && (
                       <div className="mb-3 flex items-center justify-end gap-2">
                         <button
