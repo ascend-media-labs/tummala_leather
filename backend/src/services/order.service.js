@@ -14,7 +14,7 @@ import {
   SiteSettings,
   StockReservation,
 } from '../models/index.js';
-import { revalidateAndSummarizeCart } from './cart.service.js';
+import { matchDeliveryChargeByState, revalidateAndSummarizeCart } from './cart.service.js';
 import { redeemCouponAtomically } from './coupon.service.js';
 import { createRazorpayTestOrder } from './razorpay.service.js';
 
@@ -48,9 +48,7 @@ export async function calculateCheckoutQuote({ userId, pincode, state }) {
   if (stateInput) {
     try {
       const allCharges = await DeliveryCharge.find({ isActive: true }).lean();
-      const matched = allCharges.find(
-        (c) => String(c.stateName || '').trim().toLowerCase() === stateInput.toLowerCase()
-      );
+      const matched = matchDeliveryChargeByState(allCharges, stateInput);
       if (matched) {
         estimatedDaysMin = Number(matched.estimatedDaysMin ?? 3);
         estimatedDaysMax = Number(matched.estimatedDaysMax ?? 6);

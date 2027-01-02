@@ -4,6 +4,63 @@ import { findBestAutomaticCoupon, validateCouponForItems } from './coupon.servic
 const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 199900;
 const DEFAULT_SHIPPING_FEE_PAISE = 9900;
 
+const STATE_ABBREVIATIONS = {
+  ap: 'andhrapradesh',
+  ts: 'telangana',
+  tg: 'telangana',
+  tn: 'tamilnadu',
+  ka: 'karnataka',
+  mh: 'maharashtra',
+  dl: 'delhi',
+  kl: 'kerala',
+  gj: 'gujarat',
+  rj: 'rajasthan',
+  up: 'uttarpradesh',
+  wb: 'westbengal',
+  mp: 'madhyapradesh',
+  hr: 'haryana',
+  pb: 'punjab',
+  br: 'bihar',
+  od: 'odisha',
+  or: 'odisha',
+  as: 'assam',
+  jh: 'jharkhand',
+  cg: 'chhattisgarh',
+  ct: 'chhattisgarh',
+  uk: 'uttarakhand',
+  ut: 'uttarakhand',
+  ga: 'goa',
+  hp: 'himachalpradesh',
+};
+
+function normalizeStateKey(val) {
+  const cleaned = String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return STATE_ABBREVIATIONS[cleaned] || cleaned;
+}
+
+export function matchDeliveryChargeByState(charges = [], stateInput = '') {
+  const target = normalizeStateKey(stateInput);
+  if (!target || !Array.isArray(charges) || charges.length === 0) return null;
+
+  const exact = charges.find((c) => normalizeStateKey(c.stateName) === target);
+  if (exact) return exact;
+
+  const partial = charges.find((c) => {
+    const k = normalizeStateKey(c.stateName);
+    return k && (k.includes(target) || target.includes(k));
+  });
+  if (partial) return partial;
+
+  return (
+    charges.find((c) =>
+      ['default', 'restofindia', 'allindia', 'other', 'all'].includes(normalizeStateKey(c.stateName))
+    ) || null
+  );
+}
+
 export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
   if (!cartDoc) {
     return {
@@ -141,9 +198,7 @@ export async function revalidateAndSummarizeCart(cartDoc, options = {}) {
   if (stateInput) {
     try {
       const allCharges = await DeliveryCharge.find({ isActive: true }).lean();
-      const matched = allCharges.find(
-        (c) => String(c.stateName || '').trim().toLowerCase() === stateInput.toLowerCase()
-      );
+      const matched = matchDeliveryChargeByState(allCharges, stateInput);
       if (matched) {
         let computedFee = Number(matched.chargePaise ?? defaultFee);
         if (matched.chargeMode === 'weight' && Number(matched.extraPerKgPaise || 0) > 0) {
