@@ -483,8 +483,8 @@ function OrbitingStudioImageNode({
               }
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className={`h-[90%] w-[90%] object-contain transition-all duration-300 ${isCenter
-                ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
-                : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
+                  ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_30px_42px_rgba(45,28,18,0.36)]'
+                  : 'drop-shadow-[0_14px_20px_rgba(61,40,31,0.14)]'
                 }`}
             />
           ) : null}
@@ -1106,8 +1106,8 @@ export default function AntigravityHero3D({ hero3d }) {
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Focus ${dotItem.categoryName}`}
                 className={`h-2 rounded-full transition-all ${active
-                  ? 'w-5 bg-[#7A4928]'
-                  : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
+                    ? 'w-5 bg-[#7A4928]'
+                    : 'w-2 border border-leather-500/60 bg-transparent hover:bg-leather-400/50'
                   }`}
               />
             );
@@ -1117,4 +1117,3 @@ export default function AntigravityHero3D({ hero3d }) {
     </section>
   );
 }
-        
