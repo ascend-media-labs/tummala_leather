@@ -155,7 +155,7 @@ export default function PaymentPendingPage() {
   const addr = order.shippingAddress;
 
   return (
-    <div className="mx-auto max-w-5xl py-8 sm:py-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl py-5 [overflow-wrap:anywhere] [&_p]:text-left sm:py-12">
       <SeoHead title={`Complete Payment ${order.orderNumber} — Tummala Group`} />
 
       {/* Top Atelier Checkout Header */}
@@ -168,7 +168,7 @@ export default function PaymentPendingPage() {
             {copy.paymentPending}
           </h1>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {countdown && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
               <Clock className="h-3.5 w-3.5 text-amber-700" />
@@ -179,13 +179,13 @@ export default function PaymentPendingPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Payment Action Card */}
-        <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-2xl border border-beige-200 bg-white shadow-sm">
-            <div className="border-b border-beige-200 bg-gradient-to-br from-[#FAF6F0] via-[#F6EFE4] to-[#EFE5D6] px-6 py-6 sm:px-8">
+        <div className="min-w-0 lg:col-span-7">
+          <div className="sm:rounded-2xl sm:border sm:border-beige-200 sm:bg-white sm:shadow-sm">
+            <div className="border-b border-black/10 pb-5 sm:bg-[#FAF6F0] sm:px-8 sm:pt-6">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-leather-200 bg-white text-leather-600 shadow-xs">
+                <div className="hidden h-12 w-12 shrink-0 sm:flex items-center justify-center rounded-xl border border-leather-200 bg-white text-leather-600 shadow-xs">
                   <Clock className="h-6 w-6" />
                 </div>
                 <div className="min-w-0">
@@ -193,7 +193,7 @@ export default function PaymentPendingPage() {
                     <span className="text-xs font-semibold uppercase tracking-wider text-espresso-600">
                       Order Reference
                     </span>
-                    <span className="rounded-md bg-white/90 px-2 py-0.5 font-mono text-xs font-semibold text-espresso-900 ring-1 ring-beige-300">
+                    <span className="min-w-0 font-mono text-sm font-semibold text-espresso-900">
                       {order.orderNumber}
                     </span>
                   </div>
@@ -205,9 +205,9 @@ export default function PaymentPendingPage() {
               </div>
             </div>
 
-            <div className="space-y-6 p-6 sm:p-8">
+            <div className="space-y-4 pt-5 sm:space-y-6 sm:p-8">
               {/* Amount & Security Highlights */}
-              <div className="flex items-center justify-between rounded-xl border border-beige-200 bg-[#FCF9F4] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-espresso-500">
                     {order.pricing?.codAdvancePaise > 0
@@ -228,7 +228,7 @@ export default function PaymentPendingPage() {
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-emerald-800">
                   <Lock className="h-3.5 w-3.5" />
                   256-bit SSL
                 </div>
@@ -239,19 +239,19 @@ export default function PaymentPendingPage() {
                 <Button
                   variant="editorial"
                   size="lg"
-                  className="w-full rounded-xl py-3.5 text-sm font-semibold tracking-wide shadow-sm"
+                  className="w-full min-w-0 max-sm:px-3! whitespace-normal rounded-xl py-3.5 text-sm font-semibold tracking-wide shadow-sm"
                   isLoading={initiating || verifying}
                   onClick={handlePayNow}
                 >
-                  <ShieldCheck className="h-4 w-4" />
-                  {copy.payWithRazorpayTestMode}
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0">{copy.payWithRazorpayTestMode}</span>
                 </Button>
 
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                   <Button
                     variant="secondary"
                     size="md"
-                    className="w-full rounded-xl border-beige-300 text-espresso-700 hover:bg-beige-100 sm:w-auto"
+                    className="w-full min-w-0 max-sm:px-3! whitespace-normal rounded-xl border-beige-300 text-espresso-700 hover:bg-beige-100 sm:w-auto"
                     isLoading={cancelling}
                     onClick={handleCancel}
                   >
@@ -270,8 +270,8 @@ export default function PaymentPendingPage() {
         </div>
 
         {/* Right: Order Summary Card */}
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-beige-200 bg-[#FAF6F0]/70 p-6 shadow-xs">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="border-t border-black/10 pt-5 sm:rounded-2xl sm:border sm:border-beige-200 sm:bg-[#FAF6F0]/70 sm:p-6">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-espresso-900">
               Order Summary
             </h2>
@@ -304,7 +304,7 @@ export default function PaymentPendingPage() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-espresso-900">{title}</p>
+                        <p className="text-sm font-medium text-espresso-900">{title}</p>
                         <p className="mt-0.5 text-xs text-espresso-600">
                           {[item.color, item.size].filter(Boolean).join(' · ') || 'Standard'} ×{' '}
                           {qty}
@@ -349,7 +349,7 @@ export default function PaymentPendingPage() {
             </div>
 
             {addr && (
-              <div className="mt-5 rounded-xl border border-beige-200 bg-white p-4">
+              <div className="mt-5 border-t border-black/10 pt-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-espresso-600">
                   <MapPin className="h-3.5 w-3.5 text-leather-600" />
                   Delivering To

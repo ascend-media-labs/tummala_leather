@@ -2,7 +2,7 @@ import whatsappIcon from '../../assets/whatsapp-icon.svg';
 import Tooltip from '../common/Tooltip.jsx';
 import { useGetHomepageDataQuery } from '../../features/customer/storefrontApi.js';
 
-export default function FloatingWhatsApp() {
+export default function FloatingWhatsApp({ inlineOnMobile = false }) {
   const { data } = useGetHomepageDataQuery();
   const settings = data?.data?.settings;
   const rawNumber =
@@ -19,7 +19,7 @@ export default function FloatingWhatsApp() {
     : `https://wa.me/?text=${prefillText}`;
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className={inlineOnMobile ? 'flex justify-end px-4 pb-4 sm:fixed sm:bottom-5 sm:right-5 sm:z-40 sm:p-0' : 'fixed bottom-5 right-5 z-40'}>
       <Tooltip content="Chat on WhatsApp">
         <a
           href={href}
