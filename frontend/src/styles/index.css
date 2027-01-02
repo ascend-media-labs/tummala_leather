@@ -2,6 +2,25 @@
 @import '@fontsource-variable/inter/index.css';
 @import '@fontsource-variable/inter/wght-italic.css';
 
+/* Razorpay mounts its checkout directly under body. Keep short screens scrollable. */
+@media (max-width: 639px) {
+  .razorpay-container:has(iframe.razorpay-checkout-frame) {
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  .razorpay-container iframe.razorpay-checkout-frame {
+    min-height: 608px !important;
+  }
+}
+
+/* Give checkout a 360px layout viewport on a 320px phone. */
+@media (max-width: 359px) {
+  .razorpay-container iframe.razorpay-checkout-frame {
+    zoom: 0.888;
+  }
+}
+
 @utility storefront-width {
   @apply mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-8 xl:px-10;
 }
