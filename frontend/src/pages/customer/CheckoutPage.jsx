@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   CreditCard,
@@ -118,8 +118,18 @@ export default function CheckoutPage() {
   const availableCoupons = publicCouponsData?.data?.coupons || [];
 
   const addresses = addrData?.data?.addresses || [];
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedAddressId, setSelectedAddressId] = useState('');
-  const [checkoutStep, setCheckoutStep] = useState('address'); // 'address' | 'payment'
+  const checkoutStep = searchParams.get('step') === 'payment' ? 'payment' : 'address';
+  const setCheckoutStep = (step) => {
+    const next = new URLSearchParams(searchParams);
+    if (step === 'payment') {
+      next.set('step', 'payment');
+    } else {
+      next.delete('step');
+    }
+    setSearchParams(next);
+  };
   const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');

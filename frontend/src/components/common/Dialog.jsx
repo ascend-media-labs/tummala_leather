@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useBackToClose } from '../../utils/useBackToClose.js';
 
 export default function Dialog({ open, onClose, title, description, children, maxWidth = 'max-w-lg' }) {
   const prefersReduced = useReducedMotion();
+  useBackToClose(open, onClose);
 
   useEffect(() => {
     if (!open) return;
