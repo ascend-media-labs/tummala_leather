@@ -27,7 +27,7 @@ import {
   ProductCard,
   SkeletonBox,
 } from '../../components/common/index.js';
-import { EmptyState, ErrorState } from '../../components/FeedbackStates.jsx';
+import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
 import {
   selectGuestCartItems,
@@ -39,7 +39,6 @@ import {
   useGetProductBySlugQuery,
   useGetWishlistQuery,
   useLazyCheckPincodeQuery,
-  useSubmitProductReviewMutation,
   useToggleWishlistMutation,
   useUpdateCartQuantityMutation,
 } from '../../features/customer/catalogApi.js';
@@ -344,10 +343,6 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const { action, id, openPage, back } = useActionPage();
   const [pincode, setPincode] = useState('');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewTitle, setReviewTitle] = useState('');
-  const [reviewComment, setReviewComment] = useState('');
-  const [submitReview, { isLoading: submittingReview }] = useSubmitProductReviewMutation();
 
   const variants = useMemo(
     () => (product?.variants || []).filter((v) => v.isActive !== false),
@@ -577,27 +572,6 @@ export default function ProductDetailPage() {
   const handlePincodeCheck = (e) => {
     e.preventDefault();
     checkPincode(pincode.trim());
-  };
-
-  const handleReviewSubmit = async (e) => {
-    e.preventDefault();
-    if (!reviewComment.trim()) {
-      toast.error('Please enter your review comment');
-      return;
-    }
-    try {
-      const res = await submitReview({
-        productId: product._id,
-        rating: reviewRating,
-        title: reviewTitle.trim(),
-        comment: reviewComment.trim(),
-      }).unwrap();
-      toast.success(res.message || 'Review submitted for moderation');
-      setReviewTitle('');
-      setReviewComment('');
-    } catch (err) {
-      toast.error(err?.data?.message || 'Unable to submit review');
-    }
   };
 
   const whatsappNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
@@ -1081,66 +1055,16 @@ export default function ProductDetailPage() {
         </div>
       </section>
 
-      {/* Reviews */}
-      <section className="mt-16 border-t border-beige-200 pt-12">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-2xl font-semibold text-espresso-900">{copy.customerReviews}</h2>
-          {product.ratingsCount > 0 && (
-            <Badge variant="tan">
-              {product.ratingsAverage} ★ ({product.ratingsCount} {copy.verified}
-            </Badge>
-          )}
-        </div>
-
-        {isAuthenticated && (
-          <Card className="mt-6 max-w-xl p-5">
-            <h3 className="font-serif text-lg font-semibold text-espresso-900">
-              {copy.writeAReviewVerifiedPurchasers}
-            </h3>
-            <form onSubmit={handleReviewSubmit} className="mt-3 space-y-3">
-              <div className="flex items-center gap-2 text-xs">
-                <span>{copy.rating}</span>
-                {[1, 2, 3, 4, 5].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => setReviewRating(num)}
-                    className={`rounded-lg px-2.5 py-1 font-medium ${
-                      reviewRating === num
-                        ? 'bg-espresso-900 text-ivory-50'
-                        : 'bg-beige-100 text-espresso-800'
-                    }`}
-                  >
-                    {num} ★
-                  </button>
-                ))}
-              </div>
-              <Input
-                value={reviewTitle}
-                onChange={(e) => setReviewTitle(e.target.value)}
-                placeholder={copy.reviewHeadlineOptional}
-              />
-              <Input
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder={copy.shareYourExperienceWithTheLeather}
-                required
-              />
-              <Button type="submit" variant="secondary" size="sm" isLoading={submittingReview}>
-                {copy.submitReview}
-              </Button>
-            </form>
-          </Card>
-        )}
-
-        {reviews.length === 0 ? (
-          <div className="mt-6">
-            <EmptyState
-              title={copy.noReviewsYet}
-              description={copy.verifiedCustomerReviewsForThisPiece}
-            />
+      {reviews.length > 0 && (
+        <section className="mt-16 border-t border-beige-200 pt-12">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl font-semibold text-espresso-900">{copy.customerReviews}</h2>
+            {product.ratingsCount > 0 && (
+              <Badge variant="tan">
+                {product.ratingsAverage} ★ ({product.ratingsCount} {copy.verified}
+              </Badge>
+            )}
           </div>
-        ) : (
           <div className="mt-6 grid gap-6 md:grid-cols-3">
             {reviews.map((rev) => (
               <Card key={rev._id} className="p-5">
@@ -1159,8 +1083,8 @@ export default function ProductDetailPage() {
               </Card>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
