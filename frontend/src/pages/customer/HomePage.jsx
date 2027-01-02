@@ -90,11 +90,19 @@ export default function HomePage() {
   const reviews = home.reviews || [];
   const displayedReviews = reviews.length > 0 ? reviews : SAMPLE_REVIEWS;
   const reviewsRowRef = useRef(null);
+  const mobileCategoriesRef = useRef(null);
 
   const scrollReviews = (dir) => {
     const el = reviewsRowRef.current;
     if (!el) return;
     const step = Math.max(280, el.clientWidth * 0.75);
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+
+  const scrollMobileCategories = (dir) => {
+    const el = mobileCategoriesRef.current;
+    if (!el) return;
+    const step = Math.max(240, el.clientWidth * 0.85);
     el.scrollBy({ left: dir * step, behavior: 'smooth' });
   };
 
@@ -191,7 +199,56 @@ export default function HomePage() {
                     caption={copy.atelierBox}
                     replayLabel={copy.replayBox}
                   />
-                  <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:col-span-9 lg:grid-cols-5 lg:gap-6">
+                  {/* Mobile: 3 cards per row x 2 rows with left/right scroll buttons */}
+                  <div className="sm:hidden">
+                    {categories.length > 6 && (
+                      <div className="mb-3 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => scrollMobileCategories(-1)}
+                          aria-label="Scroll categories left"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => scrollMobileCategories(1)}
+                          aria-label="Scroll categories right"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                    <div
+                      ref={mobileCategoriesRef}
+                      className="grid auto-cols-[calc((100%-20px)/3)] grid-flow-col grid-rows-2 gap-2.5 overflow-x-auto pb-2 scroll-smooth"
+                    >
+                      {categories.map((cat) => (
+                        <Link
+                          key={cat._id || cat.slug}
+                          to={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                          className="group flex flex-col items-center text-center"
+                        >
+                          <div className="aspect-square w-full overflow-hidden rounded-xl bg-ivory-50 p-2 shadow-[0_8px_18px_-6px_rgba(1,1,1,0.14)]">
+                            <img
+                              src={resolveLeatherImage(cat)}
+                              alt={cat.name}
+                              loading="lazy"
+                              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </div>
+                          <span className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-tight text-espresso-900">
+                            {cat.name}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tablet & Desktop: unchanged */}
+                  <div className="hidden sm:grid sm:grid-cols-3 sm:gap-5 lg:col-span-9 lg:grid-cols-5 lg:gap-6">
                     {(showAllCategories ? categories : categories.slice(0, 5)).map((cat, idx) => (
                       <motion.div
                         key={cat._id || cat.slug}
@@ -228,7 +285,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex justify-center">
+                <div className="mt-5 hidden justify-center sm:flex">
                   {categories.length > 5 ? (
                     <button
                       type="button"
