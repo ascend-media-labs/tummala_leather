@@ -25,6 +25,20 @@
   @apply mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-8 xl:px-10;
 }
 
+/* Reserve the fixed mobile header's full height, including the device inset. */
+@media (width < 48rem) {
+  .storefront-layout {
+    --nav-inset: env(safe-area-inset-top, 0px);
+    --nav-height: calc(clamp(3.5rem, 11vw, 4.25rem) + 1px + var(--nav-inset));
+    padding-top: var(--nav-height);
+  }
+
+  .storefront-header {
+    height: var(--nav-height);
+    padding-top: var(--nav-inset);
+  }
+}
+
 @theme {
   --color-ink: #1c1512;
   --color-paper: #ffffff;

@@ -66,21 +66,21 @@ export default function CustomerLayout() {
   }, []);
 
   return (
-    <div className="@container flex min-h-screen flex-col bg-ivory-100 text-espresso-900">
+    <div className="storefront-layout @container flex min-h-screen flex-col bg-ivory-100 text-espresso-900">
       {settings?.announcementBar?.isActive !== false && (
         <Link
           to={settings?.announcementBar?.link || '/shop'}
           className="block border-b border-beige-200 bg-espresso-900 px-2 py-1.5 text-center text-[clamp(8px,2.35vw,11px)] font-medium tracking-normal text-ivory-50 sm:px-3 sm:tracking-wider"
         >
-          <span className="storefront-width block whitespace-nowrap">
+          <span className="storefront-width block text-balance">
             {settings?.announcementBar?.text ||
               'TIMELESS ARTISTRY IN LEATHER • PAN-INDIA SHIPPING • UPI & CARD PAYMENTS'}
           </span>
         </Link>
       )}
 
-      <header className="sticky top-0 z-40 border-b border-beige-200 bg-ivory-50/95 backdrop-blur-md">
-        <div className="storefront-width flex items-center justify-between gap-2 py-3 sm:py-3.5">
+      <header className="storefront-header fixed inset-x-0 top-0 z-40 border-b border-beige-200 bg-ivory-50 md:sticky md:bg-ivory-50/95 md:backdrop-blur-md">
+        <div className="storefront-width flex items-center justify-between gap-2 max-md:h-full md:py-3.5">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
