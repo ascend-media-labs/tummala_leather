@@ -613,21 +613,9 @@ export default function CheckoutPage() {
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-espresso-600">
-                            100% secure payment via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards &
+                            100% secure payment via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards &amp;
                             NetBanking.
                           </p>
-                          <div className="mt-2.5 flex flex-wrap gap-1.5">
-                            {['UPI / QR', 'PhonePe', 'Google Pay', 'Paytm', 'Cards & NetBanking'].map(
-                              (chip) => (
-                                <span
-                                  key={chip}
-                                  className="rounded-md border border-beige-200 bg-white px-2 py-0.5 text-[11px] font-medium text-espresso-700"
-                                >
-                                  {chip}
-                                </span>
-                              )
-                            )}
-                          </div>
                         </div>
                       </div>
                       <span
