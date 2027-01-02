@@ -65,10 +65,8 @@ export default function PolicyPage({ policyKey = 'returnPolicy' }) {
 
         <div className="mt-8 flex flex-wrap gap-5 border-t border-beige-200 pt-5 text-sm font-medium underline underline-offset-4">
           <Link to="/contact">{copy.contactUs}</Link>
-          {['cookiePolicy', 'privacyPolicy'].includes(policyKey) ? (
+          {['cookiePolicy', 'privacyPolicy'].includes(policyKey) && (
             <Link to="/privacy-center">{copy.visitThePrivacyConsentCenter}</Link>
-          ) : (
-            <Link to="/track-order">{copy.trackOrder}</Link>
           )}
         </div>
       </Card>

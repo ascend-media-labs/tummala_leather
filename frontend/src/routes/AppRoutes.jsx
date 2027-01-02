@@ -20,7 +20,6 @@ const OrderDetailPage = lazy(() => import('../pages/customer/OrderDetailPage.jsx
 const OrderConfirmationPage = lazy(() => import('../pages/customer/OrderConfirmationPage.jsx'));
 const PaymentPendingPage = lazy(() => import('../pages/customer/PaymentPendingPage.jsx'));
 const PaymentFailedPage = lazy(() => import('../pages/customer/PaymentFailedPage.jsx'));
-const TrackOrderPage = lazy(() => import('../pages/customer/TrackOrderPage.jsx'));
 const AboutPage = lazy(() => import('../pages/customer/AboutPage.jsx'));
 const ContactPage = lazy(() => import('../pages/customer/ContactPage.jsx'));
 const PolicyPage = lazy(() => import('../pages/customer/PolicyPage.jsx'));
@@ -79,7 +78,7 @@ export default function AppRoutes() {
             <Route path="/category/:slug" element={<ShopPage mode="category" />} />
             <Route path="/search" element={<ShopPage mode="search" />} />
             <Route path="/product/:slug" element={<ProductDetailPage />} />
-            <Route path="/track-order" element={<TrackOrderPage />} />
+            <Route path="/track-order" element={<Navigate to="/account/orders" replace />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/faqs" element={<FaqPage />} />
@@ -101,7 +100,7 @@ export default function AppRoutes() {
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="addresses" element={<AccountAddressesPage />} />
                 <Route path="orders" element={<OrdersPage />} />
-                <Route path="track" element={<TrackOrderPage />} />
+                <Route path="track" element={<Navigate to="/account/orders" replace />} />
                 <Route path="wishlist" element={<WishlistPage />} />
                 <Route path="notifications" element={<AccountNotificationsPage />} />
                 <Route path="returns" element={<AccountReturnsPage />} />

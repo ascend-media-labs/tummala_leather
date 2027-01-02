@@ -9,7 +9,6 @@ import {
   MapPin,
   Package,
   RotateCcw,
-  Truck,
   User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -24,7 +23,6 @@ export default function AccountLayout() {
     { to: '/account/profile', label: copy.myProfile, icon: User },
     { to: '/account/addresses', label: copy.savedAddresses, icon: MapPin },
     { to: '/account/orders', label: copy.myOrders, icon: Package },
-    { to: '/account/track', label: copy.orderTracking, icon: Truck },
     { to: '/account/wishlist', label: copy.wishlist, icon: Heart },
     { to: '/account/notifications', label: copy.notifications, icon: Bell },
     { to: '/account/returns', label: copy.returnsRefunds, icon: RotateCcw },

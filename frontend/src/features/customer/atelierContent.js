@@ -18,7 +18,7 @@ export const policies = {
 Enter your six-digit PIN code on the product page to check delivery to your area in India. Review the delivery estimate and any shipping charges before placing your order. Include your building name, street, locality and a reachable phone number.
 
 Tracking a parcel
-Open Track Order and enter your order number and the phone number used for delivery. Once shipment details are available, you can follow the parcel through the delivery timeline.
+Sign in and open My Orders. Select your order to see the latest updates in the delivery timeline.
 
 Delivery problems
 If tracking stops updating, a parcel arrives damaged or a delivery is marked complete but has not reached you, contact us with the order number and a short description. Keep the packaging and any photos of damage while we look into it.`,

@@ -18,8 +18,6 @@
     "about": "About",
     "routeContact": "/contact",
     "contact": "Contact",
-    "routeTrackOrder": "/track-order",
-    "trackOrder": "Track Order",
     "menu": "Menu"
   },
   "AuthLayout": {
@@ -37,7 +35,6 @@
     "myProfile": "My Profile",
     "savedAddresses": "Saved Addresses",
     "myOrders": "My Orders",
-    "orderTracking": "Order Tracking",
     "wishlist": "Wishlist",
     "notifications": "Notifications",
     "returnsRefunds": "Returns & Refunds",
@@ -174,8 +171,6 @@
     "faqs": "FAQs",
     "routeFaqs": "/faqs",
     "customerCare": "Customer Care",
-    "trackOrder": "Track Order",
-    "routeTrackOrder": "/track-order",
     "shippingPolicy": "Shipping Policy",
     "routeShippingPolicy": "/shipping-policy",
     "returnsRefunds": "Returns & Refunds",
@@ -342,7 +337,6 @@
     "hours": "Hours",
     "productAdvice": "Looking for a bag that fits your laptop, the right belt size or advice on caring for leather? Send us the product name or link and tell us what you need.",
     "orderSupport": "For an order, delivery or return, include your order number and a brief description. Please leave out passwords, one-time codes and card details.",
-    "trackOrder": "Track an order",
     "returns": "Returns & refunds",
     "faqs": "Frequently asked questions"
   },
@@ -534,8 +528,7 @@
     "updated": "• Updated",
     "loadingPolicy": "Loading policy...",
     "visitThePrivacyConsentCenter": "Visit the Privacy & Consent Center",
-    "contactUs": "Contact us",
-    "trackOrder": "Track an order"
+    "contactUs": "Contact us"
   },
   "PrivacyCenter": {
     "home": "Home",
@@ -689,20 +682,6 @@
     "adding": "Adding?",
     "soldOut": "Out of Stock",
     "chooseOption": "Choose an option"
-  },
-  "TrackOrder": {
-    "home": "Home",
-    "trackOrder": "Track Order",
-    "trackYourOrder": "Track Your Order",
-    "enterYourOrderNumberAndShipping": "Enter your order number and shipping phone number to check live status.",
-    "orderNumber": "Order Number",
-    "tg20261224Abcd": "TG-ORD-001",
-    "phoneNumber": "Phone Number",
-    "text9876543210": "9876543210",
-    "courier": "Courier:",
-    "awb": "• AWB:",
-    "shipmentStatus": "Shipment Status:",
-    "deliveryTimeline": "Delivery Timeline"
   },
   "VerifyEmail": {
     "emailVerification": "Email Verification",

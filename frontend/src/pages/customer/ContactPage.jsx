@@ -281,13 +281,6 @@ export default function ContactPage() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                to="/track-order"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs text-[#F7F1E7] transition-colors hover:bg-white hover:text-[#241611]"
-              >
-                {copy.trackOrder}
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-              <Link
                 to="/policies/returns"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs text-[#F7F1E7] transition-colors hover:bg-white hover:text-[#241611]"
               >

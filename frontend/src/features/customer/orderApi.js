@@ -73,10 +73,6 @@ export const orderApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Order', 'Product'],
     }),
-    trackOrderPublic: builder.query({
-      query: ({ orderNumber, phone }) =>
-        `/orders/track?orderNumber=${encodeURIComponent(orderNumber)}&phone=${encodeURIComponent(phone)}`,
-    }),
     getAdminOrders: builder.query({
       query: (arg) => {
         if (!arg) return '/admin/orders';
@@ -243,7 +239,6 @@ export const {
   useGetMyOrdersQuery,
   useGetOrderByIdQuery,
   useCancelOrderMutation,
-  useLazyTrackOrderPublicQuery,
   useGetAdminOrdersQuery,
   useUpdateAdminOrderStatusMutation,
   useUpdateAdminOrderTrackingMutation,
