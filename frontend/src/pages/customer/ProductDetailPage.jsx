@@ -16,7 +16,6 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import WishlistHeartButton from '../../components/common/WishlistHeartButton.jsx';
-import AddToCartButton from '../../components/common/AddToCartButton.jsx';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -332,7 +331,7 @@ export default function ProductDetailPage() {
   const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
   const [toggleWishlist] = useToggleWishlistMutation();
   const [updateCartQuantity, { isLoading: updatingCartQty }] = useUpdateCartQuantityMutation();
-  const { addProduct, isLoading: addingToCart } = useAddProduct();
+  const { buyNow, isLoading: addingToCart } = useAddProduct();
   const [checkPincode, { data: pincodeData, isFetching: checkingPincode, error: pincodeError }] =
     useLazyCheckPincodeQuery();
 
@@ -518,19 +517,12 @@ export default function ProductDetailPage() {
     setQuantity(1);
   };
 
-  const handleAddToCart = async (redirectToCart = false) => {
-    if (!activeVariant?.sku) return false;
+  const handleBuyNow = async () => {
+    if (!activeVariant?.sku) return;
     if (inBagQuantity > 0) {
       if (quantity === inBagQuantity) {
-        if (redirectToCart) {
-          navigate('/cart');
-        } else {
-          toast.success(
-            `${quantity} unit${quantity === 1 ? '' : 's'} already in your bag`,
-            { id: 'cart-sync' }
-          );
-        }
-        return true;
+        navigate('/cart');
+        return;
       }
 
       if (isAuthenticated) {
@@ -558,13 +550,11 @@ export default function ProductDetailPage() {
       }
 
       toast.success(`Updated ${product?.name} to ${quantity} in your bag`, { id: 'cart-sync' });
-      if (redirectToCart) navigate('/cart');
-      return true;
+      navigate('/cart');
+      return;
     }
 
-    const added = await addProduct(product, activeVariant, quantity);
-    if (added && redirectToCart) navigate('/cart');
-    return added;
+    await buyNow(product, activeVariant, quantity);
   };
 
   const handleWishlist = async () => {
@@ -964,9 +954,9 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Quantity + Full-Pill Add to Cart + Express Buy Now */}
+            {/* Quantity and Buy Now */}
             <div className="space-y-3 pt-1">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="inline-flex h-12 items-center rounded-full border border-beige-300 bg-ivory-50 px-1.5">
                   <button
                     type="button"
@@ -991,29 +981,15 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
 
-                <AddToCartButton
-                  variant="detail"
-                  inStock={availableStock > 0}
-                  isAdding={addingToCart || updatingCartQty}
-                  addLabel={
-                    inBagQuantity > 0 && quantity !== inBagQuantity
-                      ? 'Update Bag'
-                      : copy.addToCart
-                  }
-                  addingLabel={copy.adding}
-                  outOfStockLabel={copy.outOfStock}
-                  onAdd={() => handleAddToCart(false)}
-                />
+                <button
+                  type="button"
+                  disabled={availableStock < 1 || addingToCart || updatingCartQty}
+                  onClick={handleBuyNow}
+                  className="inline-flex h-12 min-w-32 flex-1 items-center justify-center rounded-full bg-espresso-900 px-4 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {availableStock < 1 ? copy.outOfStock : copy.buyNow}
+                </button>
               </div>
-
-              <button
-                type="button"
-                disabled={availableStock < 1 || addingToCart || updatingCartQty}
-                onClick={() => handleAddToCart(true)}
-                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-espresso-900 px-6 text-sm font-medium text-ivory-50 transition-colors hover:bg-espresso-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {copy.buyNowUpiCard}
-              </button>
 
               <div className="flex items-center justify-center gap-4 pt-1 text-xs text-espresso-700">
                 <a

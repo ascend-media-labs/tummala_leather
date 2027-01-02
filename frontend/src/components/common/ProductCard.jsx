@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Badge } from './Card.jsx';
 import WishlistHeartButton from './WishlistHeartButton.jsx';
-import AddToCartButton from './AddToCartButton.jsx';
 import { resolveInStyleImage, resolveLeatherImage } from '../../utils/productImageFallback.js';
 import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
 
@@ -18,7 +17,7 @@ function formatInr(paise) {
 
 export default function ProductCard({ product, onWishlistToggle, isWishlisted = false }) {
   const copy = useStoreCopy('ProductCard');
-  const { addProduct, pendingId } = useAddProduct();
+  const { buyNow, pendingId } = useAddProduct();
 
   const prefersReduced = useReducedMotion();
   const primaryImage = resolveLeatherImage(product);
@@ -110,12 +109,14 @@ export default function ProductCard({ product, onWishlistToggle, isWishlisted = 
       </div>
 
       <div className="px-0.5 pb-0.5">
-        <AddToCartButton
-          variant="card"
-          inStock={inStock}
-          isAdding={isAdding}
-          onAdd={() => (activeVariant ? addProduct(product, activeVariant, 1) : false)}
-        />
+        <button
+          type="button"
+          disabled={!inStock || isAdding}
+          onClick={() => buyNow(product, activeVariant)}
+          className="mt-2 flex h-9 w-full items-center justify-center bg-[#4F240B] px-2 text-[10px] font-medium uppercase tracking-[0.12em] text-[#FBF5EE] transition-colors hover:bg-[#7A3F1C] disabled:bg-beige-100 disabled:text-espresso-700"
+        >
+          {inStock ? copy.buyNow : copy.outOfStock}
+        </button>
       </div>
     </motion.article>
   );

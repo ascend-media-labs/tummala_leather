@@ -49,6 +49,8 @@
     "leatherAtelier": "Leather Atelier"
   },
   "ProductCard": {
+    "buyNow": "Buy Now",
+    "outOfStock": "Out of Stock",
     "inStyle": "In Style",
     "bestseller": "Bestseller",
     "featured": "Featured"
@@ -117,7 +119,7 @@
     "shopBelts": "Shop Belts",
     "productBadge": "New Piece",
     "fallbackTitle": "Signature Leather Belt",
-    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
     "soldOut": "Sold out",
     "chooseOptions": "Select options",
     "categories": "Leather collections"
@@ -566,8 +568,7 @@
     "size": "Size",
     "sizeChart": "Size Chart",
     "adding": "Adding...",
-    "addToCart": "Add to cart",
-    "buyNowUpiCard": "Buy Now • UPI / Card",
+    "buyNow": "Buy Now",
     "enquireOnWhatsapp": "Enquire on WhatsApp",
     "shareLink": "Share link",
     "checkPanIndiaDelivery": "Check Pan-India Delivery",
@@ -677,7 +678,7 @@
     "quickView": "Quick View",
     "filterCollection": "Filter Collection",
     "viewFullDetails": "View Full Details",
-    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
     "adding": "Adding?",
     "soldOut": "Out of Stock",
     "chooseOption": "Choose an option"

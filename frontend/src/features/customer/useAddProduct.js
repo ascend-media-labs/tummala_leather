@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { selectIsAuthenticated } from '../auth/authSlice.js';
@@ -11,12 +12,13 @@ export function availableUnits(variant) {
 }
 
 export function useAddProduct() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const signedIn = useSelector(selectIsAuthenticated);
   const guestItems = useSelector(selectGuestCartItems);
   const [addToCart, { isLoading, originalArgs }] = useAddToCartMutation();
 
-  async function addProduct(product, variant, quantity = 1) {
+  async function buyNow(product, variant, quantity = 1) {
     if (isLoading) return false;
     const stock = availableUnits(variant);
     if (!stock || quantity > stock) {
@@ -61,8 +63,9 @@ export function useAddProduct() {
     }
     toast.success(`Added ${product.name} to your bag`);
     trackAddToCart(product, variant, quantity);
+    navigate('/cart');
     return true;
   }
 
-  return { addProduct, isLoading, pendingId: isLoading ? originalArgs?.productId : null };
+  return { buyNow, isLoading, pendingId: isLoading ? originalArgs?.productId : null };
 }

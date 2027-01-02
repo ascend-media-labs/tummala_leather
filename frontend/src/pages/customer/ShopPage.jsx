@@ -6,7 +6,7 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
 import {
@@ -63,7 +63,7 @@ export default function ShopPage({ mode = 'shop' }) {
   const { action, id, openPage, back } = useActionPage();
 
   const [selectedSku, setSelectedSku] = useState('');
-  const { addProduct, isLoading: adding } = useAddProduct();
+  const { buyNow, isLoading: adding } = useAddProduct();
   function openPreview(product) {
     const variants = activeVariants(product);
     setSelectedSku(variants.length === 1 ? variants[0].sku : '');
@@ -395,12 +395,9 @@ export default function ShopPage({ mode = 'shop' }) {
                 variant="editorial"
                 className="mt-auto w-full"
                 disabled={!availableUnits(chosen) || adding}
-                onClick={async () => {
-                  if (await addProduct(quickPreviewProduct, chosen)) back();
-                }}
+                onClick={() => buyNow(quickPreviewProduct, chosen)}
               >
-                <ShoppingBag size={15} aria-hidden="true" />
-                {!inStock ? copy.soldOut : adding ? copy.adding : copy.addToCart}
+                {inStock ? copy.buyNow : copy.soldOut}
               </Button>
               <Link
                 to={`/product/${quickPreviewProduct.slug}`}

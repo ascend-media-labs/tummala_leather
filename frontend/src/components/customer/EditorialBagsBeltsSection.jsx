@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Backpack, BriefcaseBusiness, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Backpack, BriefcaseBusiness } from 'lucide-react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useGetProductsQuery } from '../../features/customer/catalogApi.js';
 import { availableUnits, useAddProduct } from '../../features/customer/useAddProduct.js';
@@ -52,7 +52,7 @@ const variantsOf = (product) =>
   (product?.variants || []).filter((v) => v.sku && v.isActive !== false);
 
 function BeltSpotlight({ products, copy }) {
-  const { addProduct, isLoading } = useAddProduct();
+  const { buyNow, isLoading } = useAddProduct();
   const featured = products.filter(isBelt);
   const { data } = useGetProductsQuery(
     { category: 'leather-belts', limit: 8 },
@@ -95,10 +95,9 @@ function BeltSpotlight({ products, copy }) {
             className="style-btn"
             type="button"
             disabled={!availableUnits(variant) || isLoading}
-            onClick={() => addProduct(product, variant)}
+            onClick={() => buyNow(product, variant)}
           >
-            {availableUnits(variant) ? copy.addToCart : copy.soldOut}
-            <ShoppingBag aria-hidden="true" />
+            {availableUnits(variant) ? copy.buyNow : copy.soldOut}
           </button>
         ) : (
           <Link to={link} className="style-btn">

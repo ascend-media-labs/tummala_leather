@@ -149,10 +149,11 @@ test.describe('Phase 20: Storefront, Legal, Admin Login & Responsiveness', () =>
       page.getByRole('link', { name: 'Pastel Blush Leather Tote', exact: true })
     ).toBeVisible();
 
-    // 3. Product Detail Page & Guest Add to Cart
+    // 3. Product Detail Page & Guest Buy Now
     await page.goto('/product/pastel-blush-leather-tote');
     await expect(page.getByRole('heading', { name: 'Pastel Blush Leather Tote' })).toBeVisible();
-    await page.getByRole('button', { name: /Add to Bag/i }).click();
+    await page.getByRole('button', { name: /^Buy Now$/i }).first().click();
+    await expect(page).toHaveURL(/\/cart$/);
 
     // 4. Legal & FAQ Pages
     await page.goto('/faqs');
