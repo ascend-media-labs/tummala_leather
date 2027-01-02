@@ -501,8 +501,7 @@
     "noOrdersPlacedYet": "No orders placed yet",
     "onceYouPlaceAnOrderYou": "Once you place an order, you can track and manage it here.",
     "startShopping": "Start Shopping",
-    "itemS": "item(s)",
-    "viewDetails": "View Details"
+    "itemS": "item(s)"
   },
   "PaymentFailed": {
     "paymentCouldNotBeVerified": "Payment Could Not Be Verified",

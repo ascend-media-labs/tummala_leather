@@ -134,9 +134,12 @@ export default function OrdersPage() {
                 className="flex flex-wrap items-center justify-between gap-4 p-5"
               >
                 <div>
-                  <p className="font-serif text-lg font-semibold text-espresso-900">
+                  <Link
+                    to={`/orders/${order._id}`}
+                    className="font-serif text-lg font-semibold text-espresso-900 underline-offset-4 hover:underline"
+                  >
                     {order.orderNumber}
-                  </p>
+                  </Link>
                   <p className="mt-0.5 text-xs text-espresso-700">
                     {new Date(order.createdAt).toLocaleDateString('en-IN')} • {order.items.length}{' '}
                     {copy.itemS}
@@ -169,11 +172,6 @@ export default function OrdersPage() {
                     ) : (
                       <Badge variant="neutral">Reviewed</Badge>
                     ))}
-                  <Link to={`/orders/${order._id}`}>
-                    <Button variant="secondary" size="sm">
-                      {copy.viewDetails}
-                    </Button>
-                  </Link>
                 </div>
               </Card>
             );
