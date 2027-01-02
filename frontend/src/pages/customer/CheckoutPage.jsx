@@ -582,13 +582,13 @@ export default function CheckoutPage() {
                       {copy.text3PaymentMethod || 'Payment Method'}
                     </h2>
                     <p className="mt-0.5 text-xs text-espresso-600">
-                      Choose Full Online Payment via Razorpay or Cash on Delivery.
+                      Pay securely online via Razorpay (UPI, Cards, NetBanking &amp; Wallets).
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-3">
-                  {/* Online Payment (Full) */}
+                  {/* Online Payment (Razorpay) */}
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('upi')}
@@ -644,54 +644,7 @@ export default function CheckoutPage() {
                     </div>
                   </button>
 
-                  {/* Cash on Delivery (COD) */}
-                  {codEnabled && (
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('cod')}
-                      className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                        paymentMethod === 'cod'
-                          ? 'border-espresso-900 bg-[#FAF6F0]/80 ring-1 ring-espresso-900'
-                          : 'border-beige-200 bg-white hover:border-beige-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8A4820]/30 bg-[#FAF4EC]">
-                            <LeatherIcon name="cod" className="h-6 w-6" />
-                          </div>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-semibold text-espresso-900">
-                                Cash on Delivery (COD)
-                              </span>
-                              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
-                                {Number(codCfg.advancePercent ?? 20) > 0
-                                  ? `${Number(codCfg.advancePercent ?? 20)}% Advance Online`
-                                  : 'Pay on Delivery'}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-espresso-600">
-                              {Number(codCfg.advancePercent ?? 20) > 0
-                                ? `Pay ${Number(codCfg.advancePercent ?? 20)}% advance online via Razorpay now and the remaining ${100 - Number(codCfg.advancePercent ?? 20)}% on delivery.`
-                                : 'Pay in cash or via UPI at your doorstep when your handcrafted parcel is delivered.'}
-                            </p>
-                          </div>
-                        </div>
-                        <span
-                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                            paymentMethod === 'cod'
-                              ? 'border-espresso-900'
-                              : 'border-beige-300'
-                          }`}
-                        >
-                          {paymentMethod === 'cod' && (
-                            <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
-                          )}
-                        </span>
-                      </div>
-                    </button>
-                  )}
+                  {/* Cash on Delivery temporarily hidden — Razorpay only */}
                 </div>
 
                 <div className="mt-5">
