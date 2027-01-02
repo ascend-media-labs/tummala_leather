@@ -1,6 +1,6 @@
 import ActionPage, { useActionPage } from '../../components/common/ActionPage.jsx';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -420,6 +420,16 @@ export default function ProductDetailPage() {
     }
   }, [activeVariant?.sku, inBagQuantity, availableStock]);
 
+  const [activeMobileImageIdx, setActiveMobileImageIdx] = useState(0);
+  const mobileGalleryRef = useRef(null);
+
+  useEffect(() => {
+    setActiveMobileImageIdx(0);
+    if (mobileGalleryRef.current) {
+      mobileGalleryRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+  }, [product?._id, activeVariant?.sku]);
+
   useEffect(() => {
     if (product?._id && activeVariant?.sku) {
       trackViewItem(product, activeVariant);
@@ -753,35 +763,108 @@ export default function ProductDetailPage() {
       />
 
       <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-12 lg:gap-12">
-        {/* Left: 2x2 Side-by-Side Studio Image Gallery */}
+        {/* Left: Mobile Swipeable Main Image + Thumbnails, Desktop 2x2 Studio Gallery */}
         <div className="min-w-0 lg:col-span-7">
           {galleryImages.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              {galleryImages.map((img, idx) => (
-                <button
-                  key={`${img.url}-${idx}`}
-                  type="button"
-                  onClick={() => openPage('image', idx)}
-                  className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
+            <>
+              <div className="sm:hidden">
+                <div
+                  ref={mobileGalleryRef}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    if (!el.clientWidth) return;
+                    const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
+                    if (nextIdx !== activeMobileImageIdx) {
+                      setActiveMobileImageIdx(nextIdx);
+                    }
+                  }}
+                  className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
-                  <img
-                    src={img.url}
-                    alt={img.alt || `${product.name} view ${idx + 1}`}
-                    className={`h-full w-full transition-all duration-500 group-hover:scale-105 ${
-                      img.imgClass || 'object-cover object-center'
-                    }`}
-                  />
-                  {img.isTryOn && (
-                    <span className="absolute left-3 top-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 backdrop-blur-sm">
-                      {copy.onModelStyledFit}
+                  {galleryImages.map((img, idx) => (
+                    <button
+                      key={`mobile-main-${img.url}-${idx}`}
+                      type="button"
+                      onClick={() => openPage('image', idx)}
+                      className="group relative aspect-[4/5] w-full shrink-0 snap-center overflow-hidden bg-[#F7F6F4] text-left"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.alt || `${product.name} view ${idx + 1}`}
+                        className={`h-full w-full ${img.imgClass || 'object-cover object-center'}`}
+                      />
+                      {img.isTryOn && (
+                        <span className="absolute left-3 top-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 backdrop-blur-sm">
+                          {copy.onModelStyledFit}
+                        </span>
+                      )}
+                      <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 shadow-sm">
+                        <ZoomIn className="h-4 w-4" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {galleryImages.length > 1 && (
+                  <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {galleryImages.map((img, idx) => {
+                      const isActive = idx === activeMobileImageIdx;
+                      return (
+                        <button
+                          key={`mobile-thumb-${img.url}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setActiveMobileImageIdx(idx);
+                            const el = mobileGalleryRef.current;
+                            if (el) {
+                              el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+                            }
+                          }}
+                          aria-label={`View image ${idx + 1}`}
+                          className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F7F6F4] transition-all ${
+                            isActive
+                              ? 'border-espresso-900 ring-1 ring-espresso-900/20'
+                              : 'border-beige-200 opacity-75 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={img.url}
+                            alt=""
+                            className={`h-full w-full ${img.imgClass || 'object-cover object-center'}`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="hidden sm:grid sm:grid-cols-2 sm:gap-1.5">
+                {galleryImages.map((img, idx) => (
+                  <button
+                    key={`${img.url}-${idx}`}
+                    type="button"
+                    onClick={() => openPage('image', idx)}
+                    className="group relative aspect-[4/5] overflow-hidden bg-[#F7F6F4] text-left"
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.alt || `${product.name} view ${idx + 1}`}
+                      className={`h-full w-full transition-all duration-500 group-hover:scale-105 ${
+                        img.imgClass || 'object-cover object-center'
+                      }`}
+                    />
+                    {img.isTryOn && (
+                      <span className="absolute left-3 top-3 rounded-full bg-espresso-900/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory-50 backdrop-blur-sm">
+                        {copy.onModelStyledFit}
+                      </span>
+                    )}
+                    <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                      <ZoomIn className="h-4 w-4" />
                     </span>
-                  )}
-                  <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-ivory-50/90 text-espresso-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
-                    <ZoomIn className="h-4 w-4" />
-                  </span>
-                </button>
-              ))}
-            </div>
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="flex aspect-[4/5] items-center justify-center border border-dashed border-beige-300 bg-ivory-50 p-10 text-center">
               <div>
