@@ -74,6 +74,7 @@ export default function CartDrawer({ open, onClose }) {
 
   return (
     <Drawer
+      borderless
       open={open}
       onClose={onClose}
       title={`Your Shopping Bag (${count})`}
@@ -103,15 +104,15 @@ export default function CartDrawer({ open, onClose }) {
             {copy.exploreOurHandcraftedPastelLeatherBags}
           </p>
           <Link to="/shop" onClick={onClose} className="mt-5">
-            <Button variant="secondary" size="sm">
+            <Button variant="ghost" size="sm" className="bg-stone-100">
               {copy.browseCollection}
             </Button>
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-beige-200">
+        <ul className="space-y-4">
           {items.map((item) => (
-            <li key={item.variantSku} className="flex items-start justify-between gap-3 py-4">
+            <li key={item.variantSku} className="storefront-card flex items-start justify-between gap-2 p-3 [overflow-wrap:anywhere]">
               <CartItemImage item={item} compact onClose={onClose} />
               <div className="min-w-0 flex-1">
                 <Link
@@ -124,8 +125,8 @@ export default function CartDrawer({ open, onClose }) {
                 <p className="mt-0.5 text-xs text-espresso-700">
                   {copy.sku} {item.variantSku}
                 </p>
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center rounded-full border border-beige-300 bg-ivory-50">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center rounded-full bg-[#F7F4F0]">
                     <button
                       type="button"
                       onClick={() => handleQtyChange(item.variantSku, item.quantity - 1)}

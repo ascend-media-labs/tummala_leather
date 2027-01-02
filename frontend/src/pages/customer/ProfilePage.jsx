@@ -44,9 +44,9 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 [overflow-wrap:anywhere] [&_p]:text-left">
       <SeoHead title="My Account — Tummala Group" />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6D9CA] bg-[#FAF6F0] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 storefront-card px-4 sm:px-5 py-3.5">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
             Account Overview
@@ -54,10 +54,10 @@ export default function ProfilePage() {
           <p className="text-sm font-medium text-[#1E140F]">{user?.email}</p>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${
             user?.isEmailVerified
-              ? 'border-green-200 bg-green-50 text-green-900'
-              : 'border-[#E6D9CA] bg-white text-[#7A4928]'
+              ? 'bg-green-50 text-green-900'
+              : 'bg-[#FAF6F0] text-[#7A4928]'
           }`}
         >
           <ShieldCheck className="h-4 w-4" />
@@ -65,8 +65,8 @@ export default function ProfilePage() {
         </span>
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-[#E6D9CA] bg-white p-6 shadow-soft">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DA] pb-3">
+      <div className="storefront-card space-y-5 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
               Personal Info
@@ -79,7 +79,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setIsEditingProfile(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD2C3] bg-[#FAF6F0] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#241611] transition-colors hover:border-[#7A4928] hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF6F0] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#241611] transition-colors hover:bg-[#EFE4D8]"
             >
               <Pencil className="h-3.5 w-3.5" />
               Edit
@@ -89,7 +89,7 @@ export default function ProfilePage() {
 
         {!isEditingProfile ? (
           <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3">
+            <div>
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
                 {copy.fullName}
               </dt>
@@ -97,7 +97,7 @@ export default function ProfilePage() {
                 {user?.name || '—'}
               </dd>
             </div>
-            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3">
+            <div>
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
                 {copy.mobileNumber}
               </dt>
@@ -105,7 +105,7 @@ export default function ProfilePage() {
                 {user?.phone || 'Not added'}
               </dd>
             </div>
-            <div className="rounded-xl border border-[#EFE6DA] bg-[#FCF9F5] px-4 py-3 sm:col-span-2">
+            <div className="sm:col-span-2">
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
                 Email Address
               </dt>
@@ -123,7 +123,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 {...profileForm.register('name')}
-                className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl bg-[#F7F4F0] px-4 py-2.5 text-sm text-[#1E140F] focus-visible:outline-2 focus-visible:outline-leather-600"
               />
               {profileForm.formState.errors.name && (
                 <p className="mt-1 text-xs text-red-700">
@@ -141,7 +141,7 @@ export default function ProfilePage() {
                 maxLength={10}
                 {...profileForm.register('phone')}
                 placeholder={copy.text9876543210}
-                className="mt-1.5 w-full rounded-xl border border-[#DFD2C3] bg-[#FCF9F5] px-4 py-2.5 text-sm text-[#1E140F] focus:border-[#7A4928] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl bg-[#F7F4F0] px-4 py-2.5 text-sm text-[#1E140F] focus-visible:outline-2 focus-visible:outline-leather-600"
               />
               {profileForm.formState.errors.phone && (
                 <p className="mt-1 text-xs text-red-700">
@@ -161,7 +161,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={handleCancelEdit}
                 disabled={savingProfile}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD2C3] bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#4A372D] transition-colors hover:bg-[#FAF6F0] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#4A372D] transition-colors hover:bg-[#FAF6F0] disabled:opacity-60"
               >
                 <X className="h-3.5 w-3.5" />
                 Cancel

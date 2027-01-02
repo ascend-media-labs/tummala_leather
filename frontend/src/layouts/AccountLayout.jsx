@@ -51,7 +51,7 @@ export default function AccountLayout() {
   return (
     <div className="py-6 sm:py-8">
       <SeoHead title="My Account — Tummala Group" noindex />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E6D9CA] bg-gradient-to-r from-[#FAF4EC] via-[#F6ECE0] to-[#EFE2D2] p-4 sm:px-7 sm:py-5">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 storefront-card bg-gradient-to-r from-[#FFFDF9] to-[#F7EFE5] p-4 sm:px-7 sm:py-5">
         <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#241611] font-serif text-sm font-semibold tracking-wider text-[#F7F1E7] shadow-xs sm:h-12 sm:w-12 sm:text-base">
             {initials || 'TG'}
@@ -71,7 +71,7 @@ export default function AccountLayout() {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 rounded-full border border-[#3D281F]/20 bg-white/85 px-4 py-2 text-xs font-medium text-[#241611] shadow-xs transition-colors hover:bg-[#241611] hover:text-white"
+          className="inline-flex items-center gap-2 rounded-full bg-white/85 px-4 py-2 text-xs font-medium text-[#241611] shadow-xs transition-colors hover:bg-[#241611] hover:text-white"
         >
           <LogOut className="h-3.5 w-3.5" />
           {copy.signOut}
@@ -90,10 +90,10 @@ export default function AccountLayout() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium ${
+                `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium ${
                   isActive
-                    ? 'border-espresso-900 bg-espresso-900 text-ivory-50'
-                    : 'border-beige-200 bg-ivory-50 text-espresso-800'
+                    ? 'bg-espresso-900 text-ivory-50'
+                    : 'bg-white shadow-xs text-espresso-800'
                 }`
               }
             >
@@ -104,12 +104,12 @@ export default function AccountLayout() {
         })}
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Desktop sidebar */}
         <aside className="hidden lg:col-span-3 lg:block">
           <nav
             aria-label="Account navigation"
-            className="sticky top-24 space-y-1 rounded-2xl border border-[#E6D9CA] bg-[#FAF6F0] p-3 shadow-soft"
+            className="sticky top-24 space-y-1 storefront-card p-3"
           >
             {ACCOUNT_LINKS.map((item) => {
               const Icon = item.icon;

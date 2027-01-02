@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Breadcrumbs, Button, Card } from '../../components/common/index.js';
+import { Breadcrumbs, Button } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { selectIsAuthenticated } from '../../features/auth/authSlice.js';
 import {
@@ -85,11 +85,11 @@ export default function CartPage() {
   };
 
   return (
-    <div className="py-8">
+    <div className="py-8 [overflow-wrap:anywhere] [&_p]:text-left">
       <SeoHead title="Shopping Bag — Tummala Group" noindex />
       <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.shoppingBag }]} />
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-beige-200 pb-5">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold text-espresso-900">{copy.yourShoppingBag}</h1>
           <p className="mt-1 text-sm text-espresso-700">{copy.allPricesAndStockAreVerified}</p>
@@ -100,7 +100,7 @@ export default function CartPage() {
       </div>
 
       {notices.length > 0 && (
-        <div className="mt-4 rounded-xl border border-beige-300 bg-rose-100/60 p-4 text-xs text-espresso-900">
+        <div className="mt-4 rounded-xl bg-rose-100/60 p-4 text-xs text-espresso-900">
           {notices.map((n, idx) => (
             <p key={idx}>• {n}</p>
           ))}
@@ -110,7 +110,7 @@ export default function CartPage() {
       {isLoading ? (
         <p className="py-12 text-center text-sm text-espresso-700">{copy.loadingYourBag}</p>
       ) : items.length === 0 ? (
-        <div className="py-14">
+        <div className="py-14 [&_.card-pastel]:border-0">
           <EmptyState
             title={copy.yourShoppingBagIsEmpty}
             description={copy.discoverHandcraftedPastelLeatherBagsWallets}
@@ -122,14 +122,14 @@ export default function CartPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
             {items.map((item) => {
               const name = item.product?.name || item.productName || item.variantSku;
               const slug = item.product?.slug || item.productSlug || '';
               const sku = item.variantSku;
               return (
-                <Card key={sku} className="flex flex-wrap items-center gap-3 p-3 sm:gap-4 sm:p-5">
+                <div key={sku} className="storefront-card flex flex-wrap items-center gap-3 p-3 sm:gap-4 sm:p-5">
                   <CartItemImage item={item} />
                   <div className="min-w-0 flex-1">
                     <Link
@@ -149,7 +149,7 @@ export default function CartPage() {
                   </div>
 
                   <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-4">
-                    <div className="inline-flex items-center rounded-xl border border-beige-200 bg-ivory-50">
+                    <div className="inline-flex items-center rounded-full bg-[#F7F4F0]">
                       <button
                         type="button"
                         onClick={() => handleQtyChange(sku, item.quantity - 1)}
@@ -183,13 +183,13 @@ export default function CartPage() {
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
 
           <div className="lg:col-span-4">
-            <Card className="sticky top-24 space-y-5 p-6">
+            <div className="storefront-card sticky top-24 space-y-5 p-4 sm:p-6">
               <h2 className="text-xl font-semibold text-espresso-900">{copy.orderSummary}</h2>
 
               <div className="space-y-2.5 text-sm">
@@ -207,13 +207,13 @@ export default function CartPage() {
                   <span>{copy.shipping}</span>
                   <span>
                     {shippingFeePaise === 0 ? (
-                      <Badge variant="sage">{copy.free}</Badge>
+                      <span className="font-medium text-emerald-800">{copy.free}</span>
                     ) : (
                       formatInr(shippingFeePaise)
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
+                <div className="flex justify-between pt-2 text-base font-semibold text-espresso-900">
                   <span>{copy.total}</span>
                   <span>{formatInr(grandTotalPaise)}</span>
                 </div>
@@ -225,7 +225,7 @@ export default function CartPage() {
                   {isAuthenticated ? copy.proceedToCheckout : copy.signInToCheckout}
                 </Button>
               </Link>
-            </Card>
+            </div>
           </div>
         </div>
       )}
