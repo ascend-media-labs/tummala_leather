@@ -158,6 +158,10 @@ export const catalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Review', 'Product'],
     }),
+    getMyReviews: builder.query({
+      query: () => '/reviews/my',
+      providesTags: ['Review'],
+    }),
     getSizeCharts: builder.query({
       query: () => '/catalog/size-charts',
       providesTags: ['Product'],
@@ -189,4 +193,5 @@ export const {
   useToggleCouponStatusMutation,
   useDeleteCouponMutation,
   useSubmitProductReviewMutation,
+  useGetMyReviewsQuery,
 } = catalogApi;
