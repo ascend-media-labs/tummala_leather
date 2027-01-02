@@ -40,8 +40,8 @@ export default function Drawer({
             animate={{ x: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { x: offset }}
             transition={{ type: 'tween', duration: prefersReduced ? 0 : 0.25 }}
-            className={`relative z-10 flex h-full w-full max-w-md flex-col border-beige-200 bg-ivory-50 shadow-soft ${
-              side === 'left' ? 'mr-auto border-r' : 'ml-auto border-l'
+            className={`relative z-10 flex h-full w-full flex-col border-beige-200 bg-ivory-50 shadow-soft ${
+              side === 'left' ? 'mr-auto max-w-[330px] border-r' : 'ml-auto max-w-md border-l'
             }`}
           >
             <div className="flex items-center justify-between border-b border-beige-200 px-5 py-4">

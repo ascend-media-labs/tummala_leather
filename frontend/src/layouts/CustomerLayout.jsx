@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { ChevronRight, Menu } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import LeatherIcon from '../components/common/LeatherIcon.jsx';
 import Drawer from '../components/common/Drawer.jsx';
@@ -39,6 +39,7 @@ export default function CustomerLayout() {
   const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !isAuthenticated });
   const { data: homeData } = useGetHomepageDataQuery();
   const settings = homeData?.data?.settings;
+  const navCategories = (homeData?.data?.categories || []).slice(0, 8);
   const cartCount = isAuthenticated ? cartData?.data?.itemCount || 0 : guestCount;
   const wishlistCount = isAuthenticated ? wishlistData?.data?.items?.length || 0 : 0;
 
@@ -232,26 +233,183 @@ export default function CustomerLayout() {
         </div>
       </header>
 
-      <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} side="left" title={copy.menu}>
-        <nav className="flex flex-col gap-2">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === '/'}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `rounded-xl px-4 py-3 text-sm font-medium ${
-                  isActive
-                    ? 'bg-espresso-900 text-ivory-50'
-                    : 'text-espresso-800 hover:bg-beige-100/60'
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
+      <Drawer
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        side="left"
+        title="Tummala Atelier"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C463A]">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/faq"
+                onClick={() => setMobileOpen(false)}
+                className="font-medium hover:text-[#241611]"
+              >
+                FAQ
+              </Link>
+              <span aria-hidden="true" className="opacity-40">•</span>
+              <Link
+                to="/policies/returns"
+                onClick={() => setMobileOpen(false)}
+                className="font-medium hover:text-[#241611]"
+              >
+                Returns
+              </Link>
+              <span aria-hidden="true" className="opacity-40">•</span>
+              <Link
+                to="/policies/shipping"
+                onClick={() => setMobileOpen(false)}
+                className="font-medium hover:text-[#241611]"
+              >
+                Shipping
+              </Link>
+            </div>
+            <span className="text-[10px] uppercase tracking-wider text-[#8C5F44]">
+              Handcrafted India
+            </span>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {/* Primary Navigation */}
+          <div>
+            <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8C5F44]">
+              Explore
+            </p>
+            <nav className="flex flex-col gap-1.5">
+              {navLinks.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.to === '/'}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium transition-all ${
+                      isActive
+                        ? 'border border-[#4F240B] bg-gradient-to-r from-[#3A1D0E] via-[#4F240B] to-[#3A1D0E] text-[#FBF5EE] outline-dashed outline-1 outline-[#F7E7D4]/60 -outline-offset-[3px]'
+                        : 'text-[#241611] hover:bg-[#FAF4EC]'
+                    }`
+                  }
+                >
+                  <span>{link.label}</span>
+                  <ChevronRight className="h-4 w-4 opacity-60" />
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          {/* Shop by Category */}
+          {navCategories.length > 0 && (
+            <div className="border-t border-[#EFE6DA] pt-4">
+              <div className="mb-2.5 flex items-center justify-between px-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8C5F44]">
+                  Collections
+                </p>
+                <Link
+                  to="/shop"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-[11px] font-medium text-[#7A4928] underline underline-offset-4"
+                >
+                  View All
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {navCategories.map((cat) => (
+                  <Link
+                    key={cat._id || cat.slug}
+                    to={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-full border border-[#DFD2C3] bg-[#FAF6F0] px-3 py-1.5 text-xs font-medium text-[#241611] transition-colors hover:border-[#8A4820] hover:bg-white"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quick Actions: Wishlist, Bag, Account / Orders */}
+          <div className="border-t border-[#EFE6DA] pt-4">
+            <p className="mb-2.5 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8C5F44]">
+              Your Atelier
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                to="/wishlist"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between rounded-xl border border-[#E6D9CA] bg-[#FAF6F0] px-3 py-2.5 text-xs font-medium text-[#241611] hover:border-[#8A4820]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <LeatherIcon name="wishlist" className="h-4 w-4" />
+                  Wishlist
+                </span>
+                {wishlistCount > 0 && (
+                  <span className="rounded-full bg-[#3A1D0E] px-1.5 py-0.5 text-[10px] font-semibold text-[#FBF5EE]">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setCartOpen(true);
+                }}
+                className="flex items-center justify-between rounded-xl border border-[#E6D9CA] bg-[#FAF6F0] px-3 py-2.5 text-xs font-medium text-[#241611] hover:border-[#8A4820]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <LeatherIcon name="cart" className="h-4 w-4" />
+                  Bag
+                </span>
+                {cartCount > 0 && (
+                  <span className="rounded-full bg-[#3A1D0E] px-1.5 py-0.5 text-[10px] font-semibold text-[#FBF5EE]">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {isAuthenticated ? (
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl border border-[#E6D9CA] bg-white px-3 py-2.5 text-xs font-medium text-[#241611] hover:border-[#8A4820]"
+                >
+                  <LeatherIcon name="account" className="h-4 w-4" />
+                  <span className="truncate">{user?.name?.split(' ')[0] || 'Profile'}</span>
+                </Link>
+                <Link
+                  to="/orders"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-xl border border-[#E6D9CA] bg-white px-3 py-2.5 text-xs font-medium text-[#241611] hover:border-[#8A4820]"
+                >
+                  <span>My Orders</span>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-center rounded-xl border border-[#4F240B] bg-[#3A1D0E] px-3 py-2.5 text-xs font-semibold text-[#FBF5EE]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-center rounded-xl border border-[#DFD2C3] bg-white px-3 py-2.5 text-xs font-semibold text-[#241611]"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
       </Drawer>
 
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
