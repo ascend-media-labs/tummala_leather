@@ -724,14 +724,14 @@ export async function ensureStarterCatalog() {
   const existingDeliveryCount = await DeliveryCharge.countDocuments({});
   if (existingDeliveryCount === 0) {
     const starterStateCharges = [
-      { stateName: 'Andhra Pradesh', chargePaise: 6000, freeAbovePaise: 199900, estimatedDaysMin: 2, estimatedDaysMax: 4, isActive: true },
-      { stateName: 'Telangana', chargePaise: 6000, freeAbovePaise: 199900, estimatedDaysMin: 2, estimatedDaysMax: 4, isActive: true },
-      { stateName: 'Karnataka', chargePaise: 7900, freeAbovePaise: 199900, estimatedDaysMin: 3, estimatedDaysMax: 5, isActive: true },
-      { stateName: 'Tamil Nadu', chargePaise: 7900, freeAbovePaise: 199900, estimatedDaysMin: 3, estimatedDaysMax: 5, isActive: true },
-      { stateName: 'Maharashtra', chargePaise: 9900, freeAbovePaise: 199900, estimatedDaysMin: 3, estimatedDaysMax: 6, isActive: true },
-      { stateName: 'Delhi', chargePaise: 11900, freeAbovePaise: 249900, estimatedDaysMin: 4, estimatedDaysMax: 7, isActive: true },
-      { stateName: 'Kerala', chargePaise: 8900, freeAbovePaise: 199900, estimatedDaysMin: 3, estimatedDaysMax: 6, isActive: true },
-      { stateName: 'Gujarat', chargePaise: 9900, freeAbovePaise: 199900, estimatedDaysMin: 4, estimatedDaysMax: 6, isActive: true },
+      { stateName: 'Andhra Pradesh', chargePaise: 6000, freeAbovePaise: null, estimatedDaysMin: 2, estimatedDaysMax: 4, isActive: true },
+      { stateName: 'Telangana', chargePaise: 6000, freeAbovePaise: null, estimatedDaysMin: 2, estimatedDaysMax: 4, isActive: true },
+      { stateName: 'Karnataka', chargePaise: 7900, freeAbovePaise: null, estimatedDaysMin: 3, estimatedDaysMax: 5, isActive: true },
+      { stateName: 'Tamil Nadu', chargePaise: 7900, freeAbovePaise: null, estimatedDaysMin: 3, estimatedDaysMax: 5, isActive: true },
+      { stateName: 'Maharashtra', chargePaise: 9900, freeAbovePaise: null, estimatedDaysMin: 3, estimatedDaysMax: 6, isActive: true },
+      { stateName: 'Delhi', chargePaise: 11900, freeAbovePaise: null, estimatedDaysMin: 4, estimatedDaysMax: 7, isActive: true },
+      { stateName: 'Kerala', chargePaise: 8900, freeAbovePaise: null, estimatedDaysMin: 3, estimatedDaysMax: 6, isActive: true },
+      { stateName: 'Gujarat', chargePaise: 9900, freeAbovePaise: null, estimatedDaysMin: 4, estimatedDaysMax: 6, isActive: true },
     ];
     for (const sc of starterStateCharges) {
       await DeliveryCharge.create(sc);
