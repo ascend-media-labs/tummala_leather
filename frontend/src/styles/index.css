@@ -68,6 +68,19 @@
     color: var(--color-espresso-900);
   }
 
+  main p:not(.text-center):not(.text-right),
+  footer p:not(.text-center):not(.text-right) {
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  .admin-theme main p,
+  .admin-theme p,
+  button p,
+  nav p {
+    text-align: inherit;
+  }
+
   ::selection {
     background: var(--color-ink);
     color: var(--color-paper);
