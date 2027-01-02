@@ -124,13 +124,16 @@ export default function App() {
             </SessionRestorer>
           </RouteErrorBoundary>
           <Toaster
-            position="top-center"
+            position="bottom-center"
+            containerStyle={{ bottom: 20 }}
             toastOptions={{
+              duration: 2500,
               iconTheme: { primary: '#010101', secondary: '#ffffff' },
               style: {
                 background: '#ffffff',
                 color: '#010101',
                 border: '1px solid #010101',
+                fontSize: '13px',
               },
             }}
           />
