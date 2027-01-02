@@ -419,7 +419,12 @@ export default function CustomerLayout() {
         <Outlet />
       </main>
 
-      <FloatingWhatsApp inlineOnMobile={location.pathname.startsWith('/payment-pending/')} />
+      <FloatingWhatsApp
+        inlineOnMobile={
+          location.pathname.startsWith('/payment-pending/') ||
+          location.pathname.startsWith('/order-confirmation/')
+        }
+      />
       <CookieConsentBanner />
 
       <StorefrontFooter settings={settings} />

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, MapPin, Package, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button } from '../../components/common/index.js';
+import { Badge } from '../../components/common/index.js';
 import { ErrorState } from '../../components/FeedbackStates.jsx';
 import { useGetOrderByIdQuery } from '../../features/customer/orderApi.js';
 import { trackPurchase } from '../../utils/analytics.js';
@@ -53,7 +53,7 @@ export default function OrderConfirmationPage() {
   const addr = order.shippingAddress;
 
   return (
-    <div className="mx-auto max-w-5xl py-8 sm:py-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl py-5 [overflow-wrap:anywhere] [&_p]:text-left sm:py-12">
       <SeoHead title={`Order Confirmed ${order.orderNumber} — Tummala Group`} noindex />
 
       {/* Top Atelier Header */}
@@ -69,13 +69,13 @@ export default function OrderConfirmationPage() {
         <Badge variant="sage">{order.status.replace(/_/g, ' ')}</Badge>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Confirmation & Next Steps */}
-        <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-2xl border border-beige-200 bg-white shadow-sm">
-            <div className="border-b border-beige-200 bg-gradient-to-br from-[#FAF6F0] via-[#F6EFE4] to-[#EFE5D6] px-6 py-6 sm:px-8">
+        <div className="min-w-0 lg:col-span-7">
+          <div className="sm:rounded-2xl sm:border sm:border-beige-200 sm:bg-white sm:shadow-sm">
+            <div className="border-b border-black/10 pb-5 sm:rounded-t-2xl sm:bg-[#FAF6F0] sm:px-8 sm:pt-6">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white text-emerald-700 shadow-xs">
+                <div className="hidden h-12 w-12 shrink-0 sm:flex items-center justify-center rounded-xl border border-emerald-200 bg-white text-emerald-700 shadow-xs">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="min-w-0">
@@ -83,7 +83,7 @@ export default function OrderConfirmationPage() {
                     <span className="text-xs font-semibold uppercase tracking-wider text-espresso-600">
                       Order Reference
                     </span>
-                    <span className="rounded-md bg-white/90 px-2 py-0.5 font-mono text-xs font-semibold text-espresso-900 ring-1 ring-beige-300">
+                    <span className="min-w-0 font-mono text-sm font-semibold text-espresso-900">
                       {order.orderNumber}
                     </span>
                   </div>
@@ -96,9 +96,9 @@ export default function OrderConfirmationPage() {
               </div>
             </div>
 
-            <div className="space-y-6 p-6 sm:p-8">
+            <div className="space-y-5 pt-5 sm:p-8">
               {/* Highlighted Total */}
-              <div className="flex items-center justify-between rounded-xl border border-beige-200 bg-[#FCF9F4] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-espresso-500">
                     {copy.totalPaidPayable}
@@ -107,7 +107,7 @@ export default function OrderConfirmationPage() {
                     {formatInr(order.pricing?.grandTotalPaise)}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-emerald-800">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Confirmed
                 </div>
@@ -115,40 +115,34 @@ export default function OrderConfirmationPage() {
 
               {/* Next Steps */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                   <span className="text-xs font-medium text-espresso-700">Order Confirmed</span>
                 </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Sparkles className="h-4 w-4 shrink-0 text-leather-600" />
                   <span className="text-xs font-medium text-espresso-700">Atelier Inspection</span>
                 </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-beige-200/80 bg-white px-3.5 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Truck className="h-4 w-4 shrink-0 text-leather-600" />
                   <span className="text-xs font-medium text-espresso-700">Insured Dispatch</span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link to={`/orders/${order._id}`} className="flex-1 sm:flex-none">
-                  <Button
-                    variant="editorial"
-                    size="lg"
-                    className="w-full rounded-xl px-6 py-3 text-sm font-semibold tracking-wide shadow-sm"
-                  >
-                    <Package className="h-4 w-4" />
-                    {copy.viewOrderDetails}
-                  </Button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+                <Link
+                  to={`/orders/${order._id}`}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-espresso-900 px-3 py-3 text-center text-sm font-semibold uppercase tracking-wide text-ivory-50 hover:bg-leather-700"
+                >
+                  <Package className="h-4 w-4 shrink-0" />
+                  {copy.viewOrderDetails}
                 </Link>
-                <Link to="/shop" className="flex-1 sm:flex-none">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    className="w-full rounded-xl border-beige-300 px-6 py-3 text-sm font-medium text-espresso-800 hover:bg-beige-100"
-                  >
-                    {copy.continueShopping}
-                  </Button>
+                <Link
+                  to="/shop"
+                  className="flex min-h-12 items-center justify-center px-3 py-3 text-center text-sm font-medium text-espresso-800 underline underline-offset-4 hover:text-espresso-900"
+                >
+                  {copy.continueShopping}
                 </Link>
               </div>
             </div>
@@ -156,8 +150,8 @@ export default function OrderConfirmationPage() {
         </div>
 
         {/* Right: Order Summary */}
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-beige-200 bg-[#FAF6F0]/70 p-6 shadow-xs">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="border-t border-black/10 pt-5 sm:rounded-2xl sm:border sm:border-beige-200 sm:bg-[#FAF6F0]/70 sm:p-6">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-espresso-900">
               Order Summary
             </h2>
@@ -190,7 +184,7 @@ export default function OrderConfirmationPage() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-espresso-900">{title}</p>
+                        <p className="text-sm font-medium text-espresso-900">{title}</p>
                         <p className="mt-0.5 text-xs text-espresso-600">
                           {[item.color, item.size].filter(Boolean).join(' · ') || 'Standard'} ×{' '}
                           {qty}
@@ -228,14 +222,14 @@ export default function OrderConfirmationPage() {
                   </span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-beige-200 pt-3 text-base font-semibold text-espresso-900">
                 <span>{copy.totalPaidPayable}</span>
                 <span>{formatInr(order.pricing?.grandTotalPaise)}</span>
               </div>
             </div>
 
             {addr && (
-              <div className="mt-5 rounded-xl border border-beige-200 bg-white p-4">
+              <div className="mt-5 border-t border-black/10 pt-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-espresso-600">
                   <MapPin className="h-3.5 w-3.5 text-leather-600" />
                   {copy.deliveringTo}
