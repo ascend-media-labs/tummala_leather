@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Check, MapPin, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, Card, Input } from '../../components/common/index.js';
+import { Badge, Button, Input } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import {
   useCreateAddressMutation,
@@ -73,7 +73,7 @@ export default function AccountAddressesPage() {
 
   if (action === 'add')
     return (
-      <ActionPage onBack={back} title={copy.addShippingAddress}>
+      <ActionPage plain onBack={back} title={copy.addShippingAddress}>
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <Input label={copy.fullName} {...register('fullName')} error={errors.fullName?.message} />
           <Input label={copy.mobileNumber} {...register('phone')} error={errors.phone?.message} />
@@ -98,8 +98,8 @@ export default function AccountAddressesPage() {
   return (
     <div className="space-y-6">
       <SeoHead title="Saved Addresses — Tummala Group" />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-semibold text-espresso-900">{copy.savedAddresses}</h2>
+      <div className="account-heading">
+        <h1>{copy.savedAddresses}</h1>
         <Button variant="primary" size="sm" onClick={() => openPage('add')}>
           <Plus className="h-4 w-4" />
           {copy.addAddress}
@@ -114,11 +114,14 @@ export default function AccountAddressesPage() {
           description={copy.saveYourPanIndiaDeliveryAddresses}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="account-list">
           {addresses.map((addr) => (
-            <Card key={addr._id} className="flex flex-col justify-between p-5">
+            <article
+              key={addr._id}
+              className="flex flex-wrap items-center justify-between gap-3 py-4"
+            >
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-espresso-900">
                     <MapPin className="h-4 w-4 text-leather-600" />
                     {addr.fullName}
@@ -135,7 +138,7 @@ export default function AccountAddressesPage() {
                 </p>
               </div>
 
-              <div className="mt-4 flex items-center gap-2 border-t border-beige-200 pt-3">
+              <div className="flex items-center gap-2">
                 {!addr.isDefault && (
                   <Button variant="secondary" size="sm" onClick={() => setDefault(addr._id)}>
                     <Check className="h-3.5 w-3.5" />
@@ -151,7 +154,7 @@ export default function AccountAddressesPage() {
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            </Card>
+            </article>
           ))}
         </div>
       )}

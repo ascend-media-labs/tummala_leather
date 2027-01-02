@@ -127,6 +127,39 @@
 }
 
 @layer components {
+  .account-panel {
+    @apply rounded-2xl bg-white lg:rounded-[28px];
+    box-shadow: 0 0 0 1px #eee8e1, 0 4px 12px rgb(54 33 16 / 7%);
+  }
+
+  .account-content {
+    overflow-wrap: anywhere;
+  }
+
+  .account-content p:not(.text-center) {
+    text-align: left;
+  }
+
+  .account-heading {
+    @apply flex flex-wrap items-center justify-between gap-4 border-b border-[#EEE9E4] pb-5;
+  }
+
+  .account-heading h1 {
+    @apply text-2xl font-bold tracking-tight text-[#492914] sm:text-3xl;
+  }
+
+  .account-list > * + * {
+    border-top: 1px solid #eee9e4;
+  }
+
+  .account-content .card-pastel {
+    @apply max-w-none rounded-none border-0 bg-transparent px-2 py-8 shadow-none;
+  }
+
+  .account-content .card-pastel p {
+    text-align: center;
+  }
+
   .storefront-card {
     @apply rounded-2xl bg-white;
     box-shadow: 0 2px 6px rgb(70 40 20 / 4%), 0 8px 24px rgb(70 40 20 / 5%);

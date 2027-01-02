@@ -2,10 +2,10 @@ import PayOrderButton from '../../components/customer/PayOrderButton.jsx';
 import { useMemo, useState } from 'react';
 import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Link } from 'react-router-dom';
-import { Star, X } from 'lucide-react';
+import { Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Breadcrumbs, Button, Card } from '../../components/common/index.js';
+import { Badge, Button } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import { useGetMyOrdersQuery } from '../../features/customer/orderApi.js';
 import {
@@ -30,6 +30,18 @@ export default function OrdersPage() {
   const { data: myReviewsData } = useGetMyReviewsQuery();
   const [submitReview, { isLoading: submittingReview }] = useSubmitProductReviewMutation();
   const orders = data?.data?.orders || [];
+
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const query = search.trim().replace(/^#/, '').toLowerCase();
+  const statuses = [...new Set(orders.map((order) => order.status))];
+  const filteredOrders = orders.filter(
+    (order) =>
+      (!status || order.status === status) &&
+      String(order.orderNumber || '')
+        .toLowerCase()
+        .includes(query)
+  );
 
   const reviewedProductIds = useMemo(
     () =>
@@ -95,31 +107,78 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="py-8">
+    <div>
       <SeoHead title="My Orders — Tummala Group" />
-      <Breadcrumbs items={[{ label: copy.home, to: '/' }, { label: copy.myOrders }]} />
-
-      <h1 className="mt-4 border-b border-beige-200 pb-5 text-3xl font-semibold text-espresso-900">
-        {copy.myOrders}
-      </h1>
+      <div className="account-heading">
+        <div>
+          <h1>{copy.myOrders}</h1>
+          <p className="mt-1 text-xs text-espresso-600">
+            Track deliveries, download invoices and manage your orders.
+          </p>
+        </div>
+        <div className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto">
+          <label className="flex min-w-32 flex-1 items-center gap-2 rounded-full border border-[#E4DCD5] px-3 sm:w-48">
+            <Search size={15} className="shrink-0 text-espresso-600" />
+            <input
+              aria-label="Search by order number"
+              type="search"
+              placeholder="Search order #"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="min-w-0 flex-1 py-2.5 text-sm"
+            />
+          </label>
+          <select
+            aria-label="Filter by order status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className="min-w-0 max-w-full rounded-full border border-[#E4DCD5] bg-white px-3 py-2.5 text-xs capitalize"
+          >
+            <option value="">All orders</option>
+            {statuses.map((value) => (
+              <option value={value} key={value}>
+                {value.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {isLoading ? (
         <p className="py-12 text-center text-sm text-espresso-700">{copy.loadingYourOrders}</p>
       ) : orders.length === 0 ? (
-        <div className="py-14">
+        <div className="mt-6">
           <EmptyState
             title={copy.noOrdersPlacedYet}
             description={copy.onceYouPlaceAnOrderYou}
             action={
               <Link to="/shop">
-                <Button variant="editorial">{copy.startShopping}</Button>
+                <span className="inline-block rounded-full bg-[#492914] px-6 py-2.5 text-sm font-semibold text-white">
+                  {copy.startShopping}
+                </span>
               </Link>
             }
           />
         </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="py-10 text-center">
+          <p role="status" className="text-center text-sm">
+            No matching orders
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setStatus('');
+            }}
+            className="mt-3 text-sm font-medium underline underline-offset-4"
+          >
+            Clear filters
+          </button>
+        </div>
       ) : (
-        <div className="mt-6 space-y-4">
-          {orders.map((order) => {
+        <div className="account-list">
+          {filteredOrders.map((order) => {
             const isReviewEligible = REVIEW_ELIGIBLE_STATUSES.has(order.status);
             const hasUnreviewedItem =
               isReviewEligible &&
@@ -129,14 +188,14 @@ export default function OrdersPage() {
               });
 
             return (
-              <Card
+              <article
                 key={order._id}
-                className="flex flex-wrap items-center justify-between gap-4 p-5"
+                className="flex flex-wrap items-center justify-between gap-4 py-5"
               >
                 <div>
                   <Link
                     to={`/orders/${order._id}`}
-                    className="font-serif text-lg font-semibold text-espresso-900 underline-offset-4 hover:underline"
+                    className="text-base font-semibold text-espresso-900 underline-offset-4 hover:underline"
                   >
                     {order.orderNumber}
                   </Link>
@@ -161,11 +220,7 @@ export default function OrdersPage() {
                   <PayOrderButton order={order} mode={data.data.razorpayMode} />
                   {isReviewEligible &&
                     (hasUnreviewedItem ? (
-                      <Button
-                        variant="editorial"
-                        size="sm"
-                        onClick={() => openReviewModal(order)}
-                      >
+                      <Button variant="editorial" size="sm" onClick={() => openReviewModal(order)}>
                         <Star className="h-3.5 w-3.5" />
                         Write Review
                       </Button>
@@ -173,7 +228,7 @@ export default function OrdersPage() {
                       <Badge variant="neutral">Reviewed</Badge>
                     ))}
                 </div>
-              </Card>
+              </article>
             );
           })}
         </div>
@@ -195,9 +250,7 @@ export default function OrdersPage() {
                 >
                   Write a Review
                 </h2>
-                <p className="mt-0.5 text-xs text-espresso-600">
-                  Order {reviewOrder.orderNumber}
-                </p>
+                <p className="mt-0.5 text-xs text-espresso-600">Order {reviewOrder.orderNumber}</p>
               </div>
               <button
                 type="button"
@@ -248,9 +301,7 @@ export default function OrdersPage() {
                     >
                       <Star
                         className={`h-6 w-6 ${
-                          star <= rating
-                            ? 'fill-leather-500 text-leather-500'
-                            : 'text-beige-300'
+                          star <= rating ? 'fill-leather-500 text-leather-500' : 'text-beige-300'
                         }`}
                       />
                     </button>

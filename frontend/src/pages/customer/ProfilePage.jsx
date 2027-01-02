@@ -46,18 +46,11 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5 [overflow-wrap:anywhere] [&_p]:text-left">
       <SeoHead title="My Account — Tummala Group" />
-      <div className="flex flex-wrap items-center justify-between gap-3 storefront-card px-4 sm:px-5 py-3.5">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
-            Account Overview
-          </p>
-          <p className="text-sm font-medium text-[#1E140F]">{user?.email}</p>
-        </div>
+      <div className="account-heading">
+        <h1>{copy.profileDetails}</h1>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${
-            user?.isEmailVerified
-              ? 'bg-green-50 text-green-900'
-              : 'bg-[#FAF6F0] text-[#7A4928]'
+            user?.isEmailVerified ? 'bg-green-50 text-green-900' : 'bg-[#FAF6F0] text-[#7A4928]'
           }`}
         >
           <ShieldCheck className="h-4 w-4" />
@@ -65,16 +58,9 @@ export default function ProfilePage() {
         </span>
       </div>
 
-      <div className="storefront-card space-y-5 p-4 sm:p-6">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8C5F44]">
-              Personal Info
-            </p>
-            <h2 className="mt-0.5 font-serif text-xl font-semibold text-[#1E140F]">
-              {copy.profileDetails}
-            </h2>
-          </div>
+          <h2 className="text-lg font-semibold">Personal information</h2>
           {!isEditingProfile && (
             <button
               type="button"
@@ -93,9 +79,7 @@ export default function ProfilePage() {
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
                 {copy.fullName}
               </dt>
-              <dd className="mt-1 text-sm font-medium text-[#1E140F]">
-                {user?.name || '—'}
-              </dd>
+              <dd className="mt-1 text-sm font-medium text-[#1E140F]">{user?.name || '—'}</dd>
             </div>
             <div>
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
@@ -109,9 +93,7 @@ export default function ProfilePage() {
               <dt className="text-[11px] font-medium uppercase tracking-wider text-[#705e52]">
                 Email Address
               </dt>
-              <dd className="mt-1 text-sm font-medium text-[#1E140F]">
-                {user?.email || '—'}
-              </dd>
+              <dd className="mt-1 text-sm font-medium text-[#1E140F]">{user?.email || '—'}</dd>
             </div>
           </dl>
         ) : (

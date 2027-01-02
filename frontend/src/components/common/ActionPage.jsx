@@ -60,7 +60,7 @@ export function usePageDraft(action, id, record, initialize) {
   }, [action, id, record, initialize]);
 }
 
-export default function ActionPage({ title, description, onBack, children, disabled = false }) {
+export default function ActionPage({ title, description, onBack, children, disabled = false, plain = false }) {
   const heading = useRef(null);
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -87,7 +87,7 @@ export default function ActionPage({ title, description, onBack, children, disab
         </h1>
         {description && <p className="mt-2 text-sm text-espresso-700">{description}</p>}
       </div>
-      <div className="min-w-0 rounded-2xl border border-beige-200 bg-ivory-50 p-4 sm:p-7">
+      <div className={plain ? 'min-w-0' : 'min-w-0 rounded-2xl border border-beige-200 bg-ivory-50 p-4 sm:p-7'}>
         {children}
       </div>
     </section>

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Button, Card, Input } from '../../components/common/index.js';
+import { Button, Input } from '../../components/common/index.js';
 import { changePasswordFormSchema } from '../../features/auth/authSchemas.js';
 import {
   useChangePasswordMutation,
@@ -48,8 +48,10 @@ export default function AccountSecurityPage() {
     <div className="space-y-6">
       <SeoHead title="Security & Password — Tummala Group" />
 
-      <Card className="p-6">
-        <h2 className="text-xl font-semibold text-espresso-900">{copy.changePassword}</h2>
+      <section>
+        <div className="account-heading">
+          <h1>{copy.changePassword}</h1>
+        </div>
         <form onSubmit={handleSubmit(onChangePassword)} className="mt-4 max-w-md space-y-4">
           <Input
             label={copy.currentPassword}
@@ -73,9 +75,9 @@ export default function AccountSecurityPage() {
             {copy.updatePassword}
           </Button>
         </form>
-      </Card>
+      </section>
 
-      <Card className="p-6">
+      <section>
         <h2 className="text-xl font-semibold text-espresso-900">{copy.activeSessions}</h2>
         {loadingSessions ? (
           <p className="mt-3 text-sm text-espresso-700">{copy.loadingSessions}</p>
@@ -107,7 +109,7 @@ export default function AccountSecurityPage() {
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

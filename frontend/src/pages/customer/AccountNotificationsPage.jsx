@@ -2,7 +2,7 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { Bell, CheckCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SeoHead from '../../components/common/SeoHead.jsx';
-import { Badge, Button, Card } from '../../components/common/index.js';
+import { Badge, Button } from '../../components/common/index.js';
 import { EmptyState } from '../../components/FeedbackStates.jsx';
 import {
   useGetMyNotificationsQuery,
@@ -27,8 +27,8 @@ export default function AccountNotificationsPage() {
   return (
     <div className="space-y-6">
       <SeoHead title="Notifications — Tummala Group" />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-semibold text-espresso-900">{copy.notifications}</h2>
+      <div className="account-heading">
+        <h1>{copy.notifications}</h1>
         {notifications.some((n) => !n.isRead) && (
           <Button variant="secondary" size="sm" isLoading={markingAll} onClick={handleMarkAll}>
             <CheckCheck className="h-4 w-4" />
@@ -45,15 +45,15 @@ export default function AccountNotificationsPage() {
           description={copy.orderUpdatesShippingAlertsAndRefund}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="account-list">
           {notifications.map((n) => (
-            <Card
+            <article
               key={n._id}
-              className={`flex items-start justify-between gap-4 p-4 ${
-                !n.isRead ? 'border-leather-400 bg-rose-100/30' : ''
+              className={`flex flex-wrap items-start justify-between gap-4 py-4 ${
+                !n.isRead ? 'text-leather-600' : ''
               }`}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-40 flex-1 items-start gap-3">
                 <Bell className="mt-0.5 h-4 w-4 text-leather-600" />
                 <div>
                   <p className="text-sm font-semibold text-espresso-900">{n.title}</p>
@@ -70,7 +70,7 @@ export default function AccountNotificationsPage() {
               ) : (
                 <Badge variant="default">{copy.read}</Badge>
               )}
-            </Card>
+            </article>
           ))}
         </div>
       )}
