@@ -309,6 +309,46 @@
     background: #fbe4cd96;
   }
   .style-card {
-    min-height: clamp(174px, 50vw, 360px);
+    min-height: clamp(120px, 34vw, 220px);
+    padding: 6% 5.5%;
+    border-radius: 12px;
+  }
+  .style-card .style-photo {
+    object-fit: cover;
+    object-position: 75% center;
+    -webkit-mask-image: linear-gradient(to right, transparent 28%, black 58%);
+    mask-image: linear-gradient(to right, transparent 28%, black 58%);
+  }
+  .style-card .style-product {
+    width: 46%;
+    right: 2%;
+    height: 84%;
+  }
+  .style-copy {
+    width: 56%;
+    gap: 4px;
+  }
+  .style-copy .style-kicker {
+    font-size: clamp(7px, 4.4cqw, 11px);
+    letter-spacing: 0.06em;
+  }
+  .style-copy .style-badge {
+    padding: 0.25em 0.65em;
+  }
+  .style-copy h3 {
+    font-size: clamp(11px, 7cqw, 20px);
+    line-height: 1.08;
+  }
+  .style-copy strong {
+    font-size: clamp(10px, 5.8cqw, 16px);
+  }
+  .style-copy .style-btn {
+    font-size: clamp(8.5px, 4.6cqw, 13px);
+    padding: 0.45em 0.85em;
+    min-height: 24px;
+  }
+  .style-rule {
+    width: 2em;
+    margin-block: 0.2em;
   }
 }

@@ -203,7 +203,7 @@ export default function EditorialBagsBeltsSection({ products = [] }) {
           </nav>
         </div>
       </div>
-      <div className="storefront-width grid gap-4 py-5 md:grid-cols-2 lg:gap-6 lg:py-6">
+      <div className="storefront-width grid grid-cols-2 gap-2.5 py-4 sm:gap-4 sm:py-5 lg:gap-6 lg:py-6">
         <Link className="style-card" to={copy.routeShopCategoryLeatherBelts2}>
           <img
             className="style-photo"
