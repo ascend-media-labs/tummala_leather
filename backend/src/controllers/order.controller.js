@@ -120,6 +120,7 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
     order.timeline.push({
       status: 'confirmed',
       note: 'Payment verified via Razorpay (Test Mode)',
+      createdAt: new Date(),
       updatedBy: req.user._id,
     });
   }

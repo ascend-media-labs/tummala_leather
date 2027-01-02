@@ -210,6 +210,7 @@ export const reconcilePendingPayments = asyncHandler(async (req, res) => {
           order.timeline.push({
             status: 'confirmed',
             note: 'Payment reconciled via Razorpay API',
+            createdAt: new Date(),
             updatedBy: req.user._id,
           });
         }

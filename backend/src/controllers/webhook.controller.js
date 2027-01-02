@@ -92,6 +92,7 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
               order.timeline.push({
                 status: 'confirmed',
                 note: `Payment captured via webhook (${razorpayPaymentId})`,
+                createdAt: new Date(),
               });
             }
             await order.save();

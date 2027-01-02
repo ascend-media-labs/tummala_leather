@@ -316,6 +316,7 @@ export async function placeOrderFromCart({
           refundStatus: 'none',
           timeline: [
             {
+              createdAt: new Date(),
               status: requiresOnlinePayment ? 'pending_payment' : 'confirmed',
               note: !requiresOnlinePayment
                 ? 'Order confirmed (Cash on Delivery)'

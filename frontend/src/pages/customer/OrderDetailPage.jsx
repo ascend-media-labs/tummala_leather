@@ -3,6 +3,7 @@ import { useStoreCopy } from '../../features/customer/useStoreCopy.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchDocumentWithReauth } from '../../utils/fetchDocument.js';
+import { deliveryTimeline } from '../../utils/deliveryTimeline.js';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, FileDown, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -323,17 +324,15 @@ export default function OrderDetailPage() {
           <p className="mt-1 text-xs text-espresso-700">{copy.shipmentWillBeDispatchedOnceOrder}</p>
         )}
         <ul className="mt-4 space-y-2 border-l-2 border-beige-300 pl-4 text-xs text-espresso-700">
-          {(shipment?.trackingEvents?.length ? shipment.trackingEvents : order.timeline || []).map(
-            (ev, idx) => (
-              <li key={idx}>
-                <strong className="text-espresso-900">{ev.status.replace(/_/g, ' ')}</strong> —{' '}
-                {ev.description || ev.note}{' '}
-                <span className="block text-[11px] opacity-75">
-                  {new Date(ev.timestamp).toLocaleString('en-IN')}
-                </span>
-              </li>
-            )
-          )}
+          {deliveryTimeline(order, shipment).map((ev, idx) => (
+            <li key={idx}>
+              <strong className="text-espresso-900">{ev.status.replace(/_/g, ' ')}</strong> —{' '}
+              {ev.description || ev.note}{' '}
+              {ev.displayDate && (
+                <span className="block text-[11px] opacity-75">{ev.displayDate}</span>
+              )}
+            </li>
+          ))}
         </ul>
       </Card>
 
