@@ -172,7 +172,7 @@ export default function HomePage() {
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-leather-500">
                 {copy.curatedCategories}
               </p>
-              <h2 className="mt-1 font-serif text-3xl font-semibold text-espresso-900">
+              <h2 className="mt-1 whitespace-nowrap font-serif text-[22px] font-semibold text-espresso-900 sm:text-3xl">
                 {copy.shopByCategory}
               </h2>
             </ScrollReveal>
@@ -199,15 +199,15 @@ export default function HomePage() {
                     caption={copy.atelierBox}
                     replayLabel={copy.replayBox}
                   />
-                  {/* Mobile: 3 cards per row x 2 rows with left/right scroll buttons */}
+                  {/* Mobile: 2 cards per row x 2 rows with left/right scroll buttons */}
                   <div className="min-w-0 w-full sm:hidden">
-                    {categories.length > 6 && (
+                    {categories.length > 4 && (
                       <div className="mb-3 flex items-center justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => scrollMobileCategories(-1)}
                           aria-label="Scroll categories left"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-leather-300 bg-white text-espresso-900 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
@@ -215,7 +215,7 @@ export default function HomePage() {
                           type="button"
                           onClick={() => scrollMobileCategories(1)}
                           aria-label="Scroll categories right"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-beige-300 bg-white text-espresso-800 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-leather-300 bg-white text-espresso-900 shadow-xs transition-colors hover:border-espresso-900 hover:bg-beige-100"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </button>
@@ -223,7 +223,7 @@ export default function HomePage() {
                     )}
                     <div
                       ref={mobileCategoriesRef}
-                      className="grid auto-cols-[calc((100%-20px)/3)] grid-flow-col grid-rows-2 gap-2.5 overflow-x-auto pb-2 scroll-smooth"
+                      className="grid auto-cols-[calc((100%-12px)/2)] grid-flow-col grid-rows-2 gap-3 overflow-x-auto pb-2 scroll-smooth"
                     >
                       {categories.map((cat) => (
                         <Link

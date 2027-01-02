@@ -1,4 +1,6 @@
 ﻿.atelier-box {
+  display: block;
+  margin-inline: auto;
   width: min(100%, 17.5rem);
   border-radius: 1rem;
   cursor: pointer;
