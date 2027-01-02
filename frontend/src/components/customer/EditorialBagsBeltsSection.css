@@ -249,13 +249,13 @@
     height: 100%;
   }
   .style-art .style-photo {
-    width: 48%;
+    width: 50%;
     left: auto;
     right: 0;
     object-fit: cover;
-    object-position: center;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 35%);
-    mask-image: linear-gradient(to right, transparent 0%, black 35%);
+    object-position: right center;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 30%);
+    mask-image: linear-gradient(to right, transparent 0%, black 30%);
   }
   .style-hero .style-product {
     width: 38%;
@@ -317,13 +317,13 @@
     border-radius: 12px;
   }
   .style-card .style-photo {
-    width: 46%;
+    width: 48%;
     left: auto;
     right: 0;
     object-fit: cover;
-    object-position: center;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 35%);
-    mask-image: linear-gradient(to right, transparent 0%, black 35%);
+    object-position: right center;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 30%);
+    mask-image: linear-gradient(to right, transparent 0%, black 30%);
   }
   .style-card .style-product {
     width: 40%;
