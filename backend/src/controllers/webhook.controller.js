@@ -1,7 +1,8 @@
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { AuditLog, Notification, Order, Payment, Shipment, WebhookEvent } from '../models/index.js';
+import { AuditLog, Notification, Order, Payment, Shipment, User, WebhookEvent } from '../models/index.js';
+import { sendOrderEmail } from '../services/email.service.js';
 import { commitOrderPaymentReservations } from '../services/order.service.js';
 import { verifyRazorpayWebhookSignature } from '../services/razorpay.service.js';
 import { verifyShiprocketWebhookToken } from '../services/shiprocket.service.js';
@@ -94,6 +95,23 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
               });
             }
             await order.save();
+            User.findById(order.user)
+              .select('name email')
+              .lean()
+              .then((u) => {
+                if (u?.email) {
+                  return sendOrderEmail({
+                    to: u.email,
+                    name: u.name,
+                    order,
+                    event: 'confirmed',
+                  });
+                }
+                return null;
+              })
+              .catch((err) => {
+                console.error('[MAIL:WEBHOOK_ORDER_CONFIRMED]', err?.message || err);
+              });
             await Notification.create({
               audience: 'admin',
               type: 'PAYMENT_SUCCESS',

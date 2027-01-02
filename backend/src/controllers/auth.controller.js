@@ -93,7 +93,11 @@ export const register = asyncHandler(async (req, res) => {
     lastLoginAt: new Date(),
   });
 
-  await sendVerificationEmail({ to: user.email, name: user.name, token: rawVerifyToken });
+  try {
+    await sendVerificationEmail({ to: user.email, name: user.name, token: rawVerifyToken });
+  } catch (mailErr) {
+    console.error('[MAIL:REGISTER]', mailErr?.message || mailErr);
+  }
   try {
     await Notification.create({
       audience: 'admin',

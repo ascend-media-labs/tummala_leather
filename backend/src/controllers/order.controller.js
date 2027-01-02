@@ -20,6 +20,7 @@ import {
   commitOrderPaymentReservations,
   placeOrderFromCart,
 } from '../services/order.service.js';
+import { sendOrderEmail } from '../services/email.service.js';
 import { verifyRazorpaySignature } from '../services/razorpay.service.js';
 
 export const getCheckoutQuote = asyncHandler(async (req, res) => {
@@ -45,6 +46,17 @@ export const checkout = asyncHandler(async (req, res) => {
     notes: req.body.notes,
     io,
   });
+
+  if (!result.idempotentReplay && result.order) {
+    sendOrderEmail({
+      to: req.user.email,
+      name: req.user.name,
+      order: result.order,
+      event: result.order.status === 'confirmed' ? 'confirmed' : 'placed',
+    }).catch((err) => {
+      console.error('[MAIL:ORDER_PLACED]', err?.message || err);
+    });
+  }
 
   return res.status(result.idempotentReplay ? 200 : 201).json(
     new ApiResponse(
@@ -112,6 +124,15 @@ export const verifyOrderPayment = asyncHandler(async (req, res) => {
     });
   }
   await order.save();
+
+  sendOrderEmail({
+    to: req.user.email,
+    name: req.user.name,
+    order,
+    event: 'confirmed',
+  }).catch((err) => {
+    console.error('[MAIL:ORDER_CONFIRMED]', err?.message || err);
+  });
 
   const io = req.app.get('io');
   if (io) {
